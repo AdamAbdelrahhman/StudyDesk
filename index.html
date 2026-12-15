@@ -528,6 +528,34 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
   .toast.show{transform:translateY(0)}
 }
 
+
+/* ---------- StudyDesk AI tutor ---------- */
+.ai-fab{position:fixed;right:20px;bottom:20px;z-index:60;display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:999px;padding:12px 17px;background:linear-gradient(140deg,#1B1613,#12100E);color:var(--gold-bright);font:600 12.5px/1 var(--sans);letter-spacing:.05em;box-shadow:0 18px 44px #000000b3,inset 0 1px 0 rgba(227,200,143,.18);cursor:pointer;transition:border-color .2s,color .2s}
+.ai-fab .sp{font-size:15px;color:var(--gold)}
+.ai-fab:hover{border-color:var(--gold-dim);color:#fff}
+.ai-fab.hide{display:none}
+.chat-panel{display:flex;flex-direction:column}
+.chat-log{display:flex;flex-direction:column;gap:12px;padding:18px 2px 6px;overflow-y:auto;max-height:min(54vh,470px);min-height:240px}
+.msg{max-width:88%;padding:12px 15px;border-radius:16px;font-size:13.5px;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--panel-2);border:1px solid var(--line-soft);border-top-left-radius:5px}
+.msg.me{align-self:flex-end;background:rgba(201,169,106,.14);border:1px solid var(--line);border-top-right-radius:5px}
+.msg .src{margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--muted);line-height:1.6}
+.thinking{align-self:flex-start;color:var(--muted);font-size:12px;letter-spacing:.06em}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 14px}
+.chips button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 13px;font-size:11.5px;cursor:pointer;font-family:var(--sans)}
+.chips button:hover{color:var(--gold-bright);border-color:var(--gold-dim)}
+.chat-form{display:flex;gap:10px;align-items:flex-end;border-top:1px solid var(--line-soft);padding-top:14px}
+.chat-form textarea{flex:1;min-height:48px;max-height:132px;resize:none;background:var(--bg-2);border:1px solid var(--line-soft);border-radius:12px;color:var(--text);font:400 13.5px/1.55 var(--sans);padding:13px 14px;outline:none}
+.chat-form textarea:focus{border-color:var(--gold-dim)}
+.chat-form .btn{flex:0 0 auto}
+.chat-foot{margin:11px 0 0;font-size:11px;color:var(--muted-2)}
+@media (max-width:650px){
+  .ai-fab{right:14px;bottom:14px;padding:11px 15px;font-size:11.5px}
+  .chat-log{max-height:34vh;min-height:0}
+  .msg{max-width:94%}
+  .chips{padding:10px 0 12px}
+  .chat-form{padding-top:12px}
+}
 </style>
 </head>
 <body>
@@ -552,13 +580,14 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
         <a href="#exams">Exams</a>
         <a href="#notes">Notes</a>
         <a href="#curriculum">Curriculum</a>
+        <a href="#chat">AI tutor</a>
       </nav>
 
       <div class="top-actions">
         <button class="ghost icon" title="Theme">◐</button>
         <button class="ghost">العربية</button>
         <button class="ghost icon" title="Backup">↥</button>
-        <span class="avatar">A</span>
+        <span class="avatar">✦</span>
       </div>
     </div>
 
@@ -576,7 +605,7 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
     <section class="page on" id="p-overview">
       <div class="page-head">
         <div>
-          <div class="eyebrow">Good evening, Adam</div>
+          <div class="eyebrow" id="greet">Welcome back</div>
           <h1>Your study overview</h1>
           <p>Plan your day, stay focused, and make every session count.</p>
         </div>
@@ -871,11 +900,45 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
           <h1>My curriculum</h1>
           <p>Your subjects, with the lessons each one has in your timetable.</p>
         </div>
-        <span class="pill">Secondary 1 · Term 1</span>
+        <span class="pill">Term 1 · 2026–2027</span>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Subjects</h2><span class="pill" id="subjPill">0 subjects</span></div>
         <div class="subj-grid" id="subjGrid"></div>
+      </div>
+    </section>
+
+
+    <!-- ================= AI TUTOR ================= -->
+    <section class="page" id="p-chat">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Assistant</div>
+          <h1>StudyDesk AI</h1>
+          <p>Ask about a lesson, get a summary, or plan your study day.</p>
+        </div>
+        <span class="pill gold">Gemini</span>
+      </div>
+      <div class="panel gold chat-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Ask anything</h2>
+            <div class="sub" id="chatStatus">Answers come from the StudyDesk backend</div>
+          </div>
+          <button class="ghost" id="chatClear" type="button">Clear</button>
+        </div>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chips" id="chatChips">
+          <button type="button">Explain a lesson</button>
+          <button type="button">Quiz me</button>
+          <button type="button">Plan my study day</button>
+          <button type="button">Summarise a unit</button>
+        </div>
+        <form class="chat-form" id="chatForm">
+          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask StudyDesk AI…" aria-label="Message"></textarea>
+          <button class="btn solid" id="chatSend" type="submit">Send</button>
+        </form>
+        <p class="chat-foot">Your message and the study data in this browser are sent to Gemini when you press Send. Nothing is saved on the server.</p>
       </div>
     </section>
 
@@ -918,10 +981,11 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
       </div>
     </div>
     <div class="toast" id="toast"></div>
+    <button class="ai-fab" id="aiFab" type="button"><span class="sp">✦</span>StudyDesk AI</button>
   </div>
 </div>
 <script>
-var SEED_LESSONS = [{"date":"2026-12-08","start":"15:30","mins":40,"subject":"تاريخ","title":"الحضارة والتاريخ","w":"heavy"},{"date":"2026-12-08","start":"16:15","mins":40,"subject":"عربي","title":"مكارم الأخلاق وقيم الحياة الطيبة","w":"medium"},{"date":"2026-12-08","start":"17:00","mins":40,"subject":"فلسفة","title":"د ١ · تعريف التفكير الإنساني وتطبيقاته","w":"medium"},{"date":"2026-12-08","start":"17:45","mins":40,"subject":"Science","title":"U1 L1 · Hydrosphere on Planet Earth","w":"medium"},{"date":"2026-12-08","start":"18:55","mins":40,"subject":"عربي","title":"نوائح تعلم مجال القراءة","w":"light"},{"date":"2026-12-08","start":"19:40","mins":40,"subject":"منطق","title":"د ١ · تعريف المنطق","w":"light"},{"date":"2026-12-09","start":"15:30","mins":40,"subject":"عربي","title":"قيم اجتماعية","w":"heavy"},{"date":"2026-12-09","start":"16:15","mins":40,"subject":"تاريخ","title":"مصادر دراسة الحضارات","w":"heavy"},{"date":"2026-12-09","start":"17:00","mins":40,"subject":"Science","title":"U1 L2 · Chemical Properties of Water","w":"heavy"},{"date":"2026-12-09","start":"17:45","mins":40,"subject":"عربي","title":"تكنولوجيا المعلومات","w":"medium"},{"date":"2026-12-09","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٢ · أساليب التفكير الإنساني","w":"medium"},{"date":"2026-12-09","start":"19:40","mins":40,"subject":"منطق","title":"د ٢ · عوامل الوقوع في أخطاء التفكير","w":"medium"},{"date":"2026-12-10","start":"15:30","mins":40,"subject":"رياضيات","title":"الوحدة ١","w":"heavy"},{"date":"2026-12-10","start":"16:15","mins":40,"subject":"عربي","title":"لمحة بلاغية + الصورة الفنية والمجاز","w":"medium"},{"date":"2026-12-10","start":"17:00","mins":40,"subject":"عربي","title":"علم البيان: التشبيه والاستعارة","w":"medium"},{"date":"2026-12-10","start":"17:45","mins":40,"subject":"Science","title":"U1 L3 · Physical Properties of Water","w":"medium"},{"date":"2026-12-10","start":"18:55","mins":40,"subject":"English","title":"Unit 1 · Egypt's Heritage ج١","w":"medium"},{"date":"2026-12-13","start":"15:30","mins":40,"subject":"عربي","title":"علم البديع","w":"heavy"},{"date":"2026-12-13","start":"16:15","mins":40,"subject":"Science","title":"U1 L4 · Aqueous Solutions & their Properties","w":"heavy"},{"date":"2026-12-13","start":"17:00","mins":40,"subject":"عربي","title":"علم المعاني","w":"medium"},{"date":"2026-12-13","start":"17:45","mins":40,"subject":"تاريخ","title":"عوامل قيام الحضارات","w":"medium"},{"date":"2026-12-13","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٣ · أهمية التفكير الإنساني والفلسفة","w":"light"},{"date":"2026-12-13","start":"19:40","mins":40,"subject":"منطق","title":"د ٣ · المنطق والعلوم","w":"light"},{"date":"2026-12-14","start":"15:30","mins":40,"subject":"منطق","title":"د ٤ · الحدود المنطقية","w":"heavy"},{"date":"2026-12-14","start":"16:15","mins":40,"subject":"رياضيات","title":"الوحدة ٢","w":"heavy"},{"date":"2026-12-14","start":"17:00","mins":40,"subject":"Science","title":"U1 L5 · Biological Importance of Water","w":"medium"},{"date":"2026-12-14","start":"17:45","mins":40,"subject":"English","title":"Unit 1 · Egypt's Heritage ج٢","w":"medium"},{"date":"2026-12-14","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات شاملة على البلاغة","w":"light"},{"date":"2026-12-15","start":"15:30","mins":40,"subject":"تاريخ","title":"ملامح من تاريخ مصر القديمة","w":"heavy"},{"date":"2026-12-15","start":"16:15","mins":40,"subject":"فلسفة","title":"د ٤ · التفكير الناقد والتفكير الإبداعي","w":"heavy"},{"date":"2026-12-15","start":"17:00","mins":40,"subject":"عربي","title":"الأدب في العصر الجاهلي","w":"medium"},{"date":"2026-12-15","start":"17:45","mins":40,"subject":"عربي","title":"الأدب في عصر صدر الإسلام","w":"medium"},{"date":"2026-12-15","start":"18:55","mins":40,"subject":"English","title":"Unit 2 · Hands Help, Hearts Care ج١","w":"medium"},{"date":"2026-12-15","start":"19:40","mins":40,"subject":"English","title":"Unit 2 · Hands Help, Hearts Care ج٢","w":"medium"},{"date":"2026-12-16","start":"15:30","mins":40,"subject":"عربي","title":"الأدب في العصر الأموي","w":"heavy"},{"date":"2026-12-16","start":"16:15","mins":40,"subject":"عربي","title":"نص: شباب تسامى للعلا وكهول","w":"heavy"},{"date":"2026-12-16","start":"17:00","mins":40,"subject":"منطق","title":"د ٥ · الكليات الخمس","w":"heavy"},{"date":"2026-12-16","start":"17:45","mins":40,"subject":"Science","title":"U1 L6 · Biological Adaptations (Aquatic)","w":"heavy"},{"date":"2026-12-16","start":"18:55","mins":40,"subject":"English","title":"Unit 3 · Truth Vs. Lies ج١","w":"heavy"},{"date":"2026-12-17","start":"15:30","mins":40,"subject":"عربي","title":"نص: العفو مأمول","w":"heavy"},{"date":"2026-12-17","start":"16:15","mins":40,"subject":"عربي","title":"نص: ابدأ بنفسك","w":"heavy"},{"date":"2026-12-17","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الاقتصادية","w":"heavy"},{"date":"2026-12-17","start":"17:45","mins":40,"subject":"منطق","title":"د ٦ · المفاهيم والمصطلحات","w":"heavy"},{"date":"2026-12-17","start":"18:55","mins":40,"subject":"Science","title":"U1 L7 · Effect of Atmospheric Air Gases","w":"heavy"},{"date":"2026-12-17","start":"19:40","mins":40,"subject":"فلسفة","title":"د ١ · نشأة الفلسفة","w":"light"},{"date":"2026-12-20","start":"15:30","mins":40,"subject":"عربي","title":"نص: قيم الحياة الروحية","w":"heavy"},{"date":"2026-12-20","start":"16:15","mins":40,"subject":"English","title":"Unit 3 · Truth Vs. Lies ج٢","w":"heavy"},{"date":"2026-12-20","start":"17:00","mins":40,"subject":"رياضيات","title":"الوحدة ٣","w":"heavy"},{"date":"2026-12-20","start":"17:45","mins":40,"subject":"Science","title":"U1 L8 · Effect of Light & Solar Radiation","w":"medium"},{"date":"2026-12-20","start":"18:55","mins":40,"subject":"English","title":"Review 1 ج١","w":"medium"},{"date":"2026-12-20","start":"19:40","mins":40,"subject":"English","title":"Review 1 ج٢","w":"medium"},{"date":"2026-12-21","start":"15:30","mins":40,"subject":"عربي","title":"نص: من أجل حياة كريمة","w":"heavy"},{"date":"2026-12-21","start":"16:15","mins":40,"subject":"عربي","title":"نص: آداب صناعة الكتاب","w":"heavy"},{"date":"2026-12-21","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة السياسية والإدارية","w":"heavy"},{"date":"2026-12-21","start":"17:45","mins":40,"subject":"فلسفة","title":"د ٢ · مباحث الفلسفة الأساسية ومشكلاتها","w":"heavy"},{"date":"2026-12-21","start":"18:55","mins":40,"subject":"منطق","title":"د ٧ · القضايا المنطقية","w":"heavy"},{"date":"2026-12-22","start":"15:30","mins":40,"subject":"عربي","title":"كان الناقصة والتامة","w":"heavy"},{"date":"2026-12-22","start":"16:15","mins":40,"subject":"عربي","title":"أفعال المقاربة والرجاء والشروع","w":"heavy"},{"date":"2026-12-22","start":"17:00","mins":40,"subject":"English","title":"Unit 5 · Using Technology ج١","w":"heavy"},{"date":"2026-12-22","start":"17:45","mins":40,"subject":"منطق","title":"د ٨ · الاستقراء في القضايا الحكمية","w":"medium"},{"date":"2026-12-22","start":"18:55","mins":40,"subject":"Science","title":"U1 L9 · Effect of Water Pressure on Organisms","w":"light"},{"date":"2026-12-22","start":"19:40","mins":40,"subject":"English","title":"Unit 4 · Save and Shine","w":"light"},{"date":"2026-12-23","start":"15:30","mins":40,"subject":"عربي","title":"اسم الفاعل: صوغه وإعماله","w":"heavy"},{"date":"2026-12-23","start":"16:15","mins":40,"subject":"English","title":"Unit 5 · Using Technology ج٢","w":"heavy"},{"date":"2026-12-23","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الاجتماعية","w":"medium"},{"date":"2026-12-23","start":"17:45","mins":40,"subject":"فلسفة","title":"د ٣ · تعريفات الفلسفة","w":"medium"},{"date":"2026-12-23","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات عامة على الوحدة الأولى","w":"light"},{"date":"2026-12-24","start":"15:30","mins":40,"subject":"عربي","title":"صيغ المبالغة: أوزانها وإعمالها","w":"heavy"},{"date":"2026-12-24","start":"16:15","mins":40,"subject":"English","title":"Unit 6 · Job Hunting ج١","w":"heavy"},{"date":"2026-12-24","start":"17:00","mins":40,"subject":"English","title":"Unit 6 · Job Hunting ج٢","w":"heavy"},{"date":"2026-12-24","start":"17:45","mins":40,"subject":"Science","title":"U1 L10 · Ecological Balance & Human Role","w":"medium"},{"date":"2026-12-24","start":"18:55","mins":40,"subject":"رياضيات","title":"الوحدة ٤ + مراجعة شاملة","w":"medium"},{"date":"2026-12-24","start":"19:40","mins":40,"subject":"منطق","title":"د ١ · تعريف الاستدلال","w":"light"},{"date":"2026-12-27","start":"15:30","mins":40,"subject":"منطق","title":"د ٢ · الاستدلال المباشر (العكس)","w":"heavy"},{"date":"2026-12-27","start":"16:15","mins":40,"subject":"عربي","title":"اسم المفعول: صوغه وإعماله","w":"medium"},{"date":"2026-12-27","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الدينية","w":"medium"},{"date":"2026-12-27","start":"17:45","mins":40,"subject":"Science","title":"U2 L1 · Components & Layers of the Atmosphere","w":"medium"},{"date":"2026-12-27","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات عامة على الوحدة الثانية","w":"light"},{"date":"2026-12-27","start":"19:40","mins":40,"subject":"فلسفة","title":"د ٤ · أهمية الفلسفة للإنسان والمجتمع","w":"light"},{"date":"2026-12-28","start":"15:30","mins":40,"subject":"Science","title":"U2 L2 · Chemical Reactions in the Atmosphere","w":"heavy"},{"date":"2026-12-28","start":"16:15","mins":40,"subject":"عربي","title":"أسئلة وتدريبات عامة شاملة","w":"medium"},{"date":"2026-12-28","start":"17:00","mins":40,"subject":"Science","title":"U2 L3 · Physical Factors & their Effect","w":"medium"},{"date":"2026-12-28","start":"17:45","mins":40,"subject":"English","title":"Review 2 ج١","w":"medium"},{"date":"2026-12-28","start":"18:55","mins":40,"subject":"عربي","title":"التعبير الوظيفي","w":"light"},{"date":"2026-12-29","start":"15:30","mins":40,"subject":"عربي","title":"عنترة: ملخص أهم أحداث القصة","w":"heavy"},{"date":"2026-12-29","start":"16:15","mins":40,"subject":"تاريخ","title":"الحياة الثقافية والفكرية","w":"heavy"},{"date":"2026-12-29","start":"17:00","mins":40,"subject":"منطق","title":"د ٣ · الاستدلال غير المباشر (القياس)","w":"heavy"},{"date":"2026-12-29","start":"17:45","mins":40,"subject":"عربي","title":"التعبير الإبداعي","w":"medium"},{"date":"2026-12-29","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٥ · مهارات التفكير الفلسفي","w":"medium"},{"date":"2026-12-30","start":"15:30","mins":40,"subject":"English","title":"Story · Old Man and the Sea ج٢","w":"heavy"},{"date":"2026-12-30","start":"16:15","mins":40,"subject":"English","title":"Review 2 ج٢","w":"medium"},{"date":"2026-12-30","start":"17:00","mins":40,"subject":"English","title":"Story · Old Man and the Sea ج١","w":"medium"},{"date":"2026-12-30","start":"17:45","mins":40,"subject":"عربي","title":"أسئلة عامة على القصة","w":"light"},{"date":"2026-12-30","start":"18:55","mins":40,"subject":"Science","title":"U2 L4 · Atmosphere & the Role of Science","w":"light"}];
+/* No timetable ships with this page. Import a CSV and it stays in this browser only. */
 function initApp(){
   var doc = document;
   var rootEl = doc.getElementById('p-overview');
@@ -938,7 +1002,7 @@ function initApp(){
   }
 
   /* ================= pages ================= */
-  var pages = ['overview','calendar','progress','focus','flashcards','exams','notes','curriculum'];
+  var pages = ['overview','calendar','progress','focus','flashcards','exams','notes','curriculum','chat'];
   var links = all('#nav a');
 
   function show(id){
@@ -956,6 +1020,8 @@ function initApp(){
     if(id === 'progress') renderStats();
     if(id === 'focus') renderFocusNext();
     if(id === 'curriculum') renderCurriculum();
+    if(id === 'chat'){ paintChat(); var ci = $('chatInput'); if(ci && ci.focus) ci.focus({ preventScroll: true }); }
+    if($('aiFab')) $('aiFab').classList.toggle('hide', id === 'chat');
   }
 
   links.forEach(function(a){
@@ -1137,8 +1203,7 @@ function initApp(){
           return;
         }
       }
-    } catch(e){ /* storage blocked or unreadable: fall back to the timetable shipped with the page */ }
-    if(typeof SEED_LESSONS !== 'undefined' && SEED_LESSONS.length) lessons = SEED_LESSONS.slice();
+    } catch(e){ /* storage blocked or unreadable: start with an empty calendar */ }
   }
 
   function saveStore(){
@@ -1741,9 +1806,165 @@ function initApp(){
     }
   });
 
+
+  /* ================= AI tutor ================= */
+  var AI_API = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
+  var AI_STORE = 'studydesk.ai.v1';
+  var chat = [], chatBusy = false;
+
+  function loadChat(){
+    try {
+      var raw = window.localStorage.getItem(AI_STORE);
+      if(!raw) return;
+      var arr = JSON.parse(raw);
+      if(Object.prototype.toString.call(arr) === '[object Array]'){
+        chat = arr.filter(function(m){ return m && typeof m.text === 'string' && m.text; }).map(function(m){
+          return { role: m.role === 'user' ? 'user' : 'assistant', text: m.text, sources: Object.prototype.toString.call(m.sources) === '[object Array]' ? m.sources : [] };
+        });
+      }
+    } catch(e){ /* storage blocked: start with an empty conversation */ }
+  }
+
+  function saveChat(){
+    try { window.localStorage.setItem(AI_STORE, JSON.stringify(chat.slice(-40))); }
+    catch(e){ /* nothing to do: the conversation just will not survive a reload */ }
+  }
+
+  function bubble(role, text, sources){
+    var log = $('chatLog');
+    if(!log) return null;
+    var n = el('div', 'msg ' + (role === 'user' ? 'me' : 'bot'));
+    n.appendChild(doc.createTextNode(text));
+    if(sources && sources.length){
+      var s = el('div', 'src');
+      var lines = sources.map(function(x, i){
+        return (i + 1) + '. ' + String(x.title || 'Curriculum book') + (x.page ? (' — page ' + x.page) : '');
+      });
+      s.appendChild(doc.createTextNode('Sources: ' + lines.join('  ·  ')));
+      n.appendChild(s);
+    }
+    log.appendChild(n);
+    log.scrollTop = log.scrollHeight;
+    return n;
+  }
+
+  function paintChat(){
+    var log = $('chatLog');
+    if(!log) return;
+    log.innerHTML = '';
+    if(!chat.length){
+      bubble('assistant', "Hi! I'm StudyDesk AI. Ask me to explain a lesson, make a practice quiz, or plan your study day.");
+    } else {
+      chat.forEach(function(m){ bubble(m.role, m.text, m.sources); });
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function chatContext(){
+    var subs = {};
+    lessons.forEach(function(l){ if(l.subject) subs[l.subject] = 1; });
+    return {
+      language: 'answer in the language the student writes in',
+      grade: 'Secondary 1',
+      term: 'Term 1, 2026-2027',
+      timetableLessons: lessons.length,
+      today: lessonsOn(isoOf(new Date())).map(function(l){
+        return { subject: l.subject, lesson: l.title, start: l.start, minutes: l.mins };
+      }),
+      subjects: Object.keys(subs),
+      tasks: tasks.slice(0, 25).map(function(t){
+        return { title: t.title, subject: t.subject || '', due: t.due || null, done: !!t.done };
+      })
+    };
+  }
+
+  function sendChat(){
+    var input = $('chatInput'), btn = $('chatSend'), log = $('chatLog');
+    if(!input || !log || chatBusy) return;
+    var text = input.value.trim();
+    if(!text) return;
+    chatBusy = true;
+    if(btn) btn.disabled = true;
+    input.value = '';
+    var history = chat.slice(-12).map(function(m){ return { role: m.role, text: m.text }; });
+    chat.push({ role: 'user', text: text });
+    saveChat();
+    bubble('user', text);
+    var typing = el('div', 'thinking', 'Thinking…');
+    log.appendChild(typing);
+    log.scrollTop = log.scrollHeight;
+    fetch(AI_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, history: history, context: chatContext() })
+    }).then(function(r){
+      return r.text().then(function(raw){
+        var data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch(e){ /* keep it empty and fall through to the status error */ }
+        if(!r.ok) throw new Error(data.error || ('Request failed (' + r.status + ')'));
+        return data;
+      });
+    }).then(function(data){
+      var answer = String(data.reply || '').trim();
+      if(!answer) throw new Error('The assistant returned an empty reply.');
+      var sources = Object.prototype.toString.call(data.sources) === '[object Array]' ? data.sources : [];
+      if(typing.parentNode) typing.parentNode.removeChild(typing);
+      chat.push({ role: 'assistant', text: answer, sources: sources });
+      saveChat();
+      bubble('assistant', answer, sources);
+      if($('chatStatus')) $('chatStatus').textContent = data.ragEnabled ? 'Answers grounded in your curriculum books' : 'General answers · the curriculum index is not set up yet';
+    }).catch(function(err){
+      if(typing.parentNode) typing.parentNode.removeChild(typing);
+      bubble('assistant', 'Something went wrong: ' + ((err && err.message) ? err.message : 'please try again.'));
+    }).then(function(){
+      chatBusy = false;
+      if(btn) btn.disabled = false;
+      input.focus();
+    });
+  }
+
+  if($('chatForm')) $('chatForm').addEventListener('submit', function(e){ e.preventDefault(); sendChat(); });
+  if($('chatInput')) $('chatInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); }
+  });
+  if($('chatClear')) $('chatClear').addEventListener('click', function(){
+    chat = [];
+    saveChat();
+    paintChat();
+    toast('Conversation cleared');
+  });
+  if($('chatChips')) $('chatChips').addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if(!b) return;
+    var q = {
+      'Explain a lesson': 'اشرح لي درس من منهجي ببساطة، وابدأ بسؤال عن المادة والدرس.',
+      'Quiz me': 'اعمل لي كويز من 5 أسئلة اختيار من متعدد على درس من اختياري، مع الإجابات في الآخر.',
+      'Plan my study day': 'اعمل لي خطة مذاكرة لليوم حسب المواد اللي عندي.',
+      'Summarise a unit': 'لخّص لي وحدة كاملة من منهجي في نقاط قصيرة.'
+    }[b.textContent.trim()];
+    var input = $('chatInput');
+    if(!input) return;
+    input.value = q || b.textContent.trim();
+    sendChat();
+  });
+  if($('aiFab')) $('aiFab').addEventListener('click', function(){
+    if(history.pushState) history.pushState(null, '', '#chat');
+    show('chat');
+  });
+
+  /* greeting follows the clock, no name on a public page */
+  (function(){
+    var g = $('greet');
+    if(!g) return;
+    var h = new Date().getHours();
+    g.textContent = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  })();
+
   /* ================= start ================= */
   loadStore();
   loadTasks();
+  loadChat();
+  paintChat();
   fillSubjects();
   renderCalendar();
   renderToday();
