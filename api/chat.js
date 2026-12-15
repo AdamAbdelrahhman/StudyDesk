@@ -37,10 +37,10 @@ module.exports=async function handler(req,res){
   }));
   interactionInput.push({type:'user_input',content:[{type:'text',text:message}]});
   const requestModel=async(model)=>fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({model,store:false,system_instruction:systemInstruction.parts[0].text,input:interactionInput,...(ragEnabled?{tools:[{type:'file_search',file_search_store_names:[FILE_SEARCH_STORE],top_k:6}]}:{}),generation_config:{temperature:quizMode?0.25:0.65,max_output_tokens:quizMode?3000:800}})});
-  let upstreamModel='gemini-3.8-flash';
+  let upstreamModel=quizMode?'gemini-3.8-flash':'gemini-3.5-flash-lite';
   let upstream=await requestModel(upstreamModel);
   // Temporary capacity spikes can affect a model; automatically try the lighter stable model.
-  if(upstream.status===429||upstream.status===503){upstreamModel='gemini-3.5-flash-lite';upstream=await requestModel(upstreamModel);}
+  if(upstream.status===429||upstream.status===503){upstreamModel=upstreamModel==='gemini-3.8-flash'?'gemini-3.5-flash-lite':'gemini-3.8-flash';upstream=await requestModel(upstreamModel);}
   const result=await upstream.json();
   if(!upstream.ok){const msg=result.error&&result.error.message?result.error.message:'Gemini request failed.';return send(res,upstream.status===429?429:502,{error:msg});}
   if(result.status&&result.status!=='completed')return send(res,502,{error:'Gemini interaction status: '+result.status+(result.error&&result.error.message?' — '+result.error.message:'')});
