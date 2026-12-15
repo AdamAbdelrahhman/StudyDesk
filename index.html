@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyDesk — Your study overview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0A09'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%23C9A96A'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -556,6 +557,240 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
   .chips{padding:10px 0 12px}
   .chat-form{padding-top:12px}
 }
+/* ================= StudyDesk 2 additions ================= */
+/* toolbar + generic bits */
+.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.bar .spacer{flex:1 1 auto}
+.mini{font-size:11px;color:var(--muted-2);line-height:1.6}
+.mini b{color:var(--muted);font-weight:500}
+.sect-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.iconbtn{border:1px solid var(--line-soft);border-radius:8px;width:28px;height:28px;display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;flex:0 0 28px}
+.iconbtn:hover{color:var(--gold-bright);border-color:var(--line)}
+.iconbtn.danger:hover{color:var(--red);border-color:rgba(196,121,107,.5)}
+.rowitem{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-top:1px solid var(--line-soft)}
+.rowitem:first-child{border-top:0;padding-top:2px}
+.rowitem .grow{flex:1 1 auto;min-width:0}
+.rowitem .t{font-size:13.5px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+.rowitem .s{font-size:11.5px;color:var(--muted-2);margin-top:4px;line-height:1.55;overflow-wrap:anywhere}
+.rowitem .tools{display:flex;gap:6px;flex:0 0 auto}
+.rowitem .body-preview{white-space:pre-wrap;max-height:120px;overflow:hidden}
+.count{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+
+/* inline editor */
+.editor{border:1px solid var(--line);border-radius:12px;background:var(--bg-2);padding:16px;margin-bottom:18px}
+.editor[hidden]{display:none}
+.editor .frow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.editor .frow:last-of-type{margin-bottom:0}
+.editor .field{flex:1 1 160px;min-width:0}
+.editor .field.wide{flex:1 1 100%}
+.editor textarea.field{min-height:96px;font-family:var(--sans);font-size:13px;line-height:1.6;resize:vertical}
+.editor .foot{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.editor .foot .spacer{flex:1 1 auto}
+label.lbl{display:block;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);margin:0 0 6px}
+
+/* flashcards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.fcard{border:1px solid var(--line-soft);border-radius:12px;background:var(--bg-2);padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;min-height:118px}
+.fcard:hover{border-color:var(--line)}
+.fcard .q{font-size:13.5px;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
+.fcard .a{font-size:12px;color:var(--muted);line-height:1.55;border-top:1px solid var(--line-soft);padding-top:8px;overflow-wrap:anywhere}
+.fcard .foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:4px}
+.fcard .tag{font-family:var(--ar);font-size:10.5px;color:var(--gold-dim)}
+.fcard .foot .spacer{flex:1 1 auto}
+.review{border:1px solid var(--line);border-radius:14px;padding:26px 22px;background:linear-gradient(150deg,rgba(201,169,106,.09),rgba(201,169,106,.01));text-align:center}
+.review .side{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+.review .txt{font-size:19px;line-height:1.6;margin:14px 0 18px;font-family:var(--ar);overflow-wrap:anywhere}
+.review .btns{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+
+/* exams */
+.exam .days.hot{border-color:var(--gold);background:rgba(201,169,106,.13)}
+.exam .days.hot b{color:var(--gold-bright)}
+.exam.past{opacity:.55}
+
+/* notes */
+.note-list{display:flex;flex-direction:column}
+.note .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.note .head h4{font-size:14.5px}
+.note .body{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* curriculum tree */
+.tree{display:flex;flex-direction:column;gap:10px}
+.branch{border:1px solid var(--line-soft);border-radius:11px;background:var(--bg-2);overflow:hidden}
+.branch .bh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.branch .bh:hover{background:rgba(201,169,106,.05)}
+.branch .bh .nm{flex:1 1 auto;font-family:var(--ar);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.branch .bh .n{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2)}
+.branch .bb{padding:2px 14px 12px;border-top:1px solid var(--line-soft)}
+.branch[data-open="0"] .bb{display:none}
+.unit{margin-top:10px}
+.unit .uh{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dim)}
+.unit .uh .spacer{flex:1 1 auto}
+.unit ul{list-style:none;margin:6px 0 0;padding:0}
+.unit li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12.5px;color:var(--muted);border-top:1px dotted rgba(255,255,255,.06)}
+.unit li:first-child{border-top:0}
+.unit li .spacer{flex:1 1 auto}
+.unit li .dot{color:var(--gold-dim);font-size:9px}
+
+/* import modal extras */
+.drop{border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;background:rgba(201,169,106,.03);margin:14px 0 10px}
+.drop b{display:block;font-size:13px;color:var(--text);font-weight:500;margin-bottom:4px}
+.drop span{font-size:11.5px;color:var(--muted-2);line-height:1.6}
+.drop .btn{margin-top:12px}
+.imp-prog{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);margin-top:12px}
+.imp-prog .bar2{flex:1 1 auto;height:3px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.imp-prog .bar2 i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+.imp-prog[hidden]{display:none}
+.dur-row{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:11.5px;color:var(--muted-2);flex-wrap:wrap}
+.dur-row .field{flex:0 0 92px;padding:6px 10px}
+
+/* chat speed + streaming */
+.chat-head-tools{display:flex;align-items:center;gap:8px}
+.thinking{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;color:var(--muted);font-size:12px;letter-spacing:.03em;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:14px;padding:10px 14px}
+.thinking .dots{display:inline-flex;gap:3px}
+.thinking .dots i{width:4px;height:4px;border-radius:50%;background:var(--gold);display:block;animation:blink 1.1s infinite}
+.thinking .dots i:nth-child(2){animation-delay:.18s}
+.thinking .dots i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.thinking .stop{border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;font-size:10.5px;color:var(--muted-2)}
+.thinking .stop:hover{color:var(--red);border-color:rgba(196,121,107,.45)}
+.msg-meta{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin-top:8px;display:block}
+.msg.streaming::after{content:"▍";color:var(--gold);animation:blink 1s infinite}
+.chat-log .msg.bot{max-width:92%}
+
+/* top bar controls */
+.top-actions .ghost.on{color:var(--gold-bright);border-color:var(--line);background:rgba(201,169,106,.09)}
+.fs-btn{font-size:11px;letter-spacing:0;padding:7px 9px}
+#sdBackup{max-width:520px}
+
+/* ---- Arabic / RTL ---- */
+html[dir="rtl"] body{font-family:var(--ar);letter-spacing:0}
+html[dir="rtl"] .nav a{letter-spacing:0;font-size:10.5px}
+html[dir="rtl"] .ghost,html[dir="rtl"] .pill,html[dir="rtl"] .btn,html[dir="rtl"] .stat .label,html[dir="rtl"] .count{letter-spacing:0}
+html[dir="rtl"] .page-head h1,html[dir="rtl"] .panel-head h2,html[dir="rtl"] .brand-name{font-family:var(--ar);letter-spacing:0}
+html[dir="rtl"] .eyebrow{letter-spacing:0}
+html[dir="rtl"] .eyebrow::after{background:linear-gradient(270deg,var(--gold-dim),transparent)}
+html[dir="rtl"] .nav a:first-child{padding-left:12px;padding-right:2px}
+html[dir="rtl"] .top-actions{order:0;margin-left:0;margin-right:2px}
+html[dir="rtl"] .ai-fab{right:auto;left:20px}
+html[dir="rtl"] .stat .value small{margin-left:0;margin-right:5px}
+html[dir="rtl"] .goal-row .left{margin-left:0;margin-right:auto}
+html[dir="rtl"] .rowitem .tools,html[dir="rtl"] .exam .days{margin-left:0}
+html[dir="rtl"] .msg.me{border-top-right-radius:16px;border-top-left-radius:5px}
+html[dir="rtl"] .msg.bot{border-top-left-radius:16px;border-top-right-radius:5px}
+html[dir="rtl"] .sess .m span{font-family:var(--sans)}
+html[dir="rtl"] .quote .mark{right:auto;left:14px}
+html[dir="rtl"] .brand-sub{letter-spacing:.12em}
+html[dir="rtl"] .unit li .spacer,html[dir="rtl"] .rowitem .grow{order:-1}
+@media (max-width:900px){
+  html[dir="rtl"] .ai-fab{left:14px;right:auto}
+  html[dir="rtl"] .nav{-webkit-mask-image:linear-gradient(270deg,#000 0,#000 91%,transparent 100%);mask-image:linear-gradient(270deg,#000 0,#000 91%,transparent 100%)}
+}
+
+/* ---- light theme ---- */
+body.light{
+  --bg:#F7F2E8;--bg-2:#FCF8F0;--panel:#FFFDF9;--panel-2:#F3ECDF;
+  --line:rgba(150,116,58,.26);--line-soft:rgba(40,32,20,.10);
+  --gold:#A07C3C;--gold-bright:#8A6528;--gold-dim:rgba(140,106,52,.62);
+  --text:#221C14;--muted:#6C6355;--muted-2:#8B8272;--green:#4C7A48;--red:#A85445;
+}
+body.light::before{background:radial-gradient(760px 420px at 6% -10%,rgba(160,124,60,.12),transparent 62%),radial-gradient(900px 520px at 100% 0%,rgba(160,124,60,.07),transparent 60%)}
+body.light .topbar{background:rgba(247,242,232,.92)}
+body.light .ghost:hover{background:rgba(160,124,60,.08)}
+body.light .msg.bot{background:#FFFDF9}
+body.light .msg.me{background:rgba(160,124,60,.14)}
+body.light .ai-fab{background:linear-gradient(140deg,#FFFDF9,#F1E8D8);color:#6B4E1C;box-shadow:0 18px 40px rgba(60,45,20,.18),inset 0 1px 0 rgba(255,255,255,.8)}
+body.light select.field option{background:#FFFDF9;color:var(--text)}
+body.light .cal .d.out{color:rgba(108,99,85,.4)}
+body.light .toast{background:#FFFDF9}
+body.light .field:focus{background:rgba(160,124,60,.05)}
+body.light .review{background:linear-gradient(150deg,rgba(160,124,60,.10),rgba(160,124,60,.02))}
+
+/* ================= theme switcher + palettes ================= */
+.theme-wrap{position:relative}
+.theme-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:70;width:216px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 22px 60px rgba(0,0,0,.5)}
+html[dir="rtl"] .theme-menu{right:auto;left:0}
+.theme-menu[hidden]{display:none}
+.theme-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 9px;border-radius:8px;font-size:12px;color:var(--muted)}
+html[dir="rtl"] .theme-menu button{text-align:right}
+.theme-menu button:hover{background:rgba(201,169,106,.1);color:var(--text)}
+.theme-menu button[aria-checked="true"]{color:var(--gold-bright)}
+.theme-menu .sw{width:18px;height:18px;border-radius:50%;flex:0 0 18px;border:1px solid rgba(0,0,0,.2)}
+.theme-menu .sw.dark{background:linear-gradient(135deg,#0B0A09 50%,#C9A96A 50%)}
+.theme-menu .sw.nocturne{background:linear-gradient(135deg,#08080A 50%,#D9C089 50%)}
+.theme-menu .sw.paper{background:linear-gradient(135deg,#F7F2E6 50%,#C1502E 50%)}
+.theme-menu .sw.signal{background:linear-gradient(135deg,#FFFFFF 50%,#2B44FF 50%)}
+.theme-menu .nm{flex:1 1 auto}
+.theme-menu .tick{opacity:0}
+.theme-menu button[aria-checked="true"] .tick{opacity:1}
+
+/* ---- Nocturne: deeper black, warm ivory gold, hairlines, sharp corners ---- */
+body[data-theme="nocturne"]{
+  --bg:#08080A;--bg-2:#0D0D10;--panel:#0D0D10;--panel-2:#131317;
+  --line:rgba(217,192,137,.22);--line-soft:rgba(255,255,255,.06);
+  --gold:#D9C089;--gold-bright:#EBD9AE;--gold-dim:rgba(217,192,137,.55);
+  --text:#F2EFE9;--muted:#8C887E;--muted-2:#66635C;--r:4px;
+}
+body[data-theme="nocturne"]::before{background:radial-gradient(800px 420px at 50% -12%,rgba(217,192,137,.07),transparent 62%)}
+body[data-theme="nocturne"] .topbar{background:rgba(8,8,10,.92)}
+body[data-theme="nocturne"] .panel,body[data-theme="nocturne"] .stat,body[data-theme="nocturne"] .editor,body[data-theme="nocturne"] .fcard,body[data-theme="nocturne"] .branch{border-radius:4px}
+body[data-theme="nocturne"] .btn,body[data-theme="nocturne"] .ghost,body[data-theme="nocturne"] .pill{border-radius:4px}
+body[data-theme="nocturne"] .nav a{letter-spacing:.2em}
+body[data-theme="nocturne"] .msg{border-radius:6px}
+body[data-theme="nocturne"] .ai-fab{border-radius:6px}
+
+/* ---- Paper: cream, ink, terracotta, soft cards ---- */
+body[data-theme="paper"]{
+  --bg:#F7F2E6;--bg-2:#FCF8EE;--panel:#FFFCF4;--panel-2:#F1E9D9;
+  --line:rgba(193,80,46,.28);--line-soft:rgba(31,26,20,.12);
+  --gold:#C1502E;--gold-bright:#A8401F;--gold-dim:rgba(193,80,46,.6);
+  --text:#221C16;--muted:#6E6455;--muted-2:#8E8472;--green:#3F6B4A;--red:#A8401F;--r:16px;
+}
+body[data-theme="paper"]::before{
+  background-image:radial-gradient(rgba(31,26,20,.10) 1px,transparent 1px);
+  background-size:14px 14px;
+  background-color:transparent;
+}
+body[data-theme="paper"] .topbar{background:rgba(247,242,230,.94);border-bottom-color:rgba(31,26,20,.14)}
+body[data-theme="paper"] .panel,body[data-theme="paper"] .stat,body[data-theme="paper"] .fcard,body[data-theme="paper"] .branch{box-shadow:0 1px 0 rgba(31,26,20,.05),0 10px 26px rgba(31,26,20,.06)}
+body[data-theme="paper"] .page-head h1,body[data-theme="paper"] .panel-head h2{font-family:var(--serif);font-style:italic}
+body[data-theme="paper"] .btn.solid{color:#FFF9F0}
+body[data-theme="paper"] .msg.bot{background:#FFFCF4}
+body[data-theme="paper"] .msg.me{background:rgba(193,80,46,.12)}
+body[data-theme="paper"] .ai-fab{background:linear-gradient(140deg,#FFFCF4,#F1E4CE);color:#8A3418;box-shadow:0 16px 34px rgba(60,40,20,.18)}
+body[data-theme="paper"] select.field option{background:#FFFCF4;color:var(--text)}
+body[data-theme="paper"] .cal .d.out{color:rgba(110,100,85,.45)}
+body[data-theme="paper"] .toast{background:#FFFCF4}
+body[data-theme="paper"] .field:focus{background:rgba(193,80,46,.05)}
+body[data-theme="paper"] .review{background:linear-gradient(150deg,rgba(193,80,46,.09),rgba(193,80,46,.01))}
+body[data-theme="paper"] .eyebrow{color:#A8401F}
+
+/* ---- Signal: white, ink, electric blue, hard edges ---- */
+body[data-theme="signal"]{
+  --bg:#FFFFFF;--bg-2:#FFFFFF;--panel:#FFFFFF;--panel-2:#F2F2F2;
+  --line:#0B0B0B;--line-soft:rgba(11,11,11,.16);
+  --gold:#2B44FF;--gold-bright:#2B44FF;--gold-dim:rgba(43,68,255,.55);
+  --text:#0B0B0B;--muted:#5A5A5A;--muted-2:#8A8A8A;--green:#0B7A3B;--red:#D32011;--r:0px;
+}
+body[data-theme="signal"]::before{background:none}
+body[data-theme="signal"] .topbar{background:#FFF;border-bottom:2px solid #0B0B0B}
+body[data-theme="signal"] .panel,body[data-theme="signal"] .stat,body[data-theme="signal"] .editor,body[data-theme="signal"] .fcard,body[data-theme="signal"] .branch,body[data-theme="signal"] .btn,body[data-theme="signal"] .ghost,body[data-theme="signal"] .pill,body[data-theme="signal"] .field,body[data-theme="signal"] .msg,body[data-theme="signal"] .ai-fab{border-radius:0}
+body[data-theme="signal"] .panel{border:2px solid #0B0B0B}
+body[data-theme="signal"] .panel-head h2,body[data-theme="signal"] .page-head h1{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
+body[data-theme="signal"] .btn.solid{background:#2B44FF;border-color:#2B44FF;color:#FFF}
+body[data-theme="signal"] .btn.solid:hover{background:#1630E8;border-color:#1630E8}
+body[data-theme="signal"] .btn.quiet,body[data-theme="signal"] .ghost{border:2px solid #0B0B0B;color:#0B0B0B}
+body[data-theme="signal"] .nav a{letter-spacing:.14em;font-weight:600}
+body[data-theme="signal"] .nav a.active{color:#2B44FF;border-bottom:3px solid #2B44FF}
+body[data-theme="signal"] .eyebrow{color:#2B44FF;letter-spacing:.2em;font-weight:700}
+body[data-theme="signal"] .stat .value,body[data-theme="signal"] .brand-name{font-family:var(--sans);font-weight:700}
+body[data-theme="signal"] .msg.me{background:#2B44FF;color:#FFF;border-color:#2B44FF}
+body[data-theme="signal"] .msg.bot{background:#F4F4F4;border-color:#0B0B0B}
+body[data-theme="signal"] .ai-fab{background:#2B44FF;color:#FFF;border:2px solid #2B44FF}
+body[data-theme="signal"] .chip{background:#EEF0FF;border-color:#2B44FF;color:#1B2BC0}
+body[data-theme="signal"] .days{border:2px solid #0B0B0B;border-radius:0}
+body[data-theme="signal"] .quote{border:2px solid #0B0B0B}
+body[data-theme="signal"] .theme-menu{border:2px solid #0B0B0B;border-radius:0}
+
 </style>
 </head>
 <body>
@@ -584,10 +819,12 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
       </nav>
 
       <div class="top-actions">
-        <button class="ghost icon" title="Theme">◐</button>
-        <button class="ghost">العربية</button>
-        <button class="ghost icon" title="Backup">↥</button>
-        <span class="avatar">✦</span>
+        <button class="ghost icon fs-btn" id="fsDown" title="Smaller text" aria-label="Smaller text">A−</button>
+        <button class="ghost icon fs-btn" id="fsUp" title="Larger text" aria-label="Larger text">A+</button>
+        <button class="ghost" id="langBtn" title="Switch language" aria-label="Switch language">العربية</button>
+        <button class="ghost icon" id="themeBtn" title="Theme" aria-label="Theme">◐</button>
+        <button class="ghost icon" id="backupBtn" title="Backup and restore" aria-label="Backup and restore">↥</button>
+        <span class="avatar" aria-hidden="true">✦</span>
       </div>
     </div>
 
@@ -703,10 +940,7 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
               <div><h2>Upcoming exams</h2></div>
               <span class="pill">Exams</span>
             </div>
-            <div class="empty">
-              <b>No exam dates yet</b>
-              Your assessments for this term are not in the timetable file.
-            </div>
+            <div class="exams" id="upExams"></div>
           </div>
 
           <div class="panel gold">
@@ -835,76 +1069,193 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
       </div>
     </section>
 
-    <!-- ================= FLASHCARDS ================= -->
-    <section class="page" id="p-flashcards">
+    <section class="page" id="p-flashcards" data-own="1">
       <div class="page-head">
         <div>
-          <div class="eyebrow">Active recall</div>
-          <h1>Flashcards</h1>
-          <p>Remember more with quick review sessions.</p>
+          <div class="eyebrow" data-i18n="Active recall">Active recall</div>
+          <h1 data-i18n="Flashcards">Flashcards</h1>
+          <p data-i18n="Write cards yourself, import a deck, or let the AI draft them from a lesson.">Write cards yourself, import a deck, or let the AI draft them from a lesson.</p>
         </div>
-        <span class="pill">0 cards</span>
+        <span class="pill" id="cardPill">0 cards</span>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Your deck</h2><span class="pill gold">Empty</span></div>
-        <div class="empty">
-          <b>No flashcards yet</b>
-          Cards you write will be reviewed here, one at a time.
+
+      <div class="sect-tools">
+        <button class="btn solid sm" id="cardNew" type="button">＋ <span data-i18n="New card">New card</span></button>
+        <button class="btn quiet sm" id="cardImportBtn" type="button" data-i18n="Import cards">Import cards</button>
+        <button class="btn quiet sm" id="cardReviewBtn" type="button" data-i18n="Review">Review</button>
+        <span class="spacer"></span>
+        <select class="field" id="cardFilter" aria-label="Filter by subject"><option value="" data-i18n="All subjects">All subjects</option></select>
+      </div>
+
+      <div class="editor" id="cardEditor" hidden>
+        <div class="frow">
+          <div class="field wide" style="flex:1 1 100%">
+            <label class="lbl" for="cardFront" data-i18n="Front (the question)">Front (the question)</label>
+            <textarea class="field" id="cardFront" rows="2" placeholder="What do you want to be asked?"></textarea>
+          </div>
         </div>
+        <div class="frow">
+          <div class="field wide" style="flex:1 1 100%">
+            <label class="lbl" for="cardBack" data-i18n="Back (the answer)">Back (the answer)</label>
+            <textarea class="field" id="cardBack" rows="3" placeholder="The answer you want to remember."></textarea>
+          </div>
+        </div>
+        <div class="frow">
+          <input class="field" id="cardSubject" list="subjectList" placeholder="Subject (optional)">
+        </div>
+        <div class="foot">
+          <button class="btn solid sm" id="cardSave" type="button" data-i18n="Save card">Save card</button>
+          <button class="btn quiet sm" id="cardCancel" type="button" data-i18n="Cancel">Cancel</button>
+          <span class="spacer"></span>
+          <button class="btn quiet sm" id="cardDelete" type="button" hidden data-i18n="Delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="panel" id="cardReviewPanel" hidden>
+        <div class="panel-head">
+          <h2 data-i18n="Review">Review</h2>
+          <button class="ghost" id="cardReviewClose" type="button" data-i18n="Close">Close</button>
+        </div>
+        <div class="review">
+          <div class="side" id="cardSide" data-i18n="Question">Question</div>
+          <div class="txt" id="cardFace"></div>
+          <div class="btns" id="cardBtns"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2 data-i18n="Your deck">Your deck</h2><div class="sub" id="cardSub" data-i18n="Nothing here yet">Nothing here yet</div></div>
+          <span class="pill gold" id="cardDue">0 due</span>
+        </div>
+        <div class="cards-grid" id="cardGrid"></div>
       </div>
     </section>
 
-    <!-- ================= EXAMS ================= -->
-    <section class="page" id="p-exams">
+    <section class="page" id="p-exams" data-own="1">
       <div class="page-head">
         <div>
-          <div class="eyebrow">Deadlines</div>
-          <h1>Exams</h1>
-          <p>Keep important dates in sight.</p>
+          <div class="eyebrow" data-i18n="Deadlines">Deadlines</div>
+          <h1 data-i18n="Exams">Exams</h1>
+          <p data-i18n="Add each exam once and the countdown does the remembering.">Add each exam once and the countdown does the remembering.</p>
         </div>
-        <span class="pill">0 exams</span>
+        <span class="pill" id="examPill">0 exams</span>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Upcoming</h2><span class="pill">0 exams</span></div>
-        <div class="empty">
-          <b>No exam dates yet</b>
-          Your timetable file holds lessons only, so no assessment dates were imported.
+
+      <div class="sect-tools">
+        <button class="btn solid sm" id="examNew" type="button">＋ <span data-i18n="Add exam">Add exam</span></button>
+      </div>
+
+      <div class="editor" id="examEditor" hidden>
+        <div class="frow">
+          <input class="field" id="examSubject" list="subjectList" placeholder="Subject">
+          <input class="field" id="examTitle" placeholder="Exam name (optional), like Mid-term">
         </div>
+        <div class="frow">
+          <input class="field" id="examDate" type="date">
+          <input class="field" id="examTime" type="time">
+          <input class="field" id="examRoom" placeholder="Room (optional)">
+        </div>
+        <div class="frow">
+          <textarea class="field wide" id="examNotes" rows="2" placeholder="What to revise (optional)"></textarea>
+        </div>
+        <div class="foot">
+          <button class="btn solid sm" id="examSave" type="button" data-i18n="Save exam">Save exam</button>
+          <button class="btn quiet sm" id="examCancel" type="button" data-i18n="Cancel">Cancel</button>
+          <span class="spacer"></span>
+          <button class="btn quiet sm" id="examDelete" type="button" hidden data-i18n="Delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2 data-i18n="Upcoming">Upcoming</h2><div class="sub" id="examSub" data-i18n="No exam dates yet">No exam dates yet</div></div>
+          <span class="pill" id="examUpPill">0</span>
+        </div>
+        <div class="exams" id="examList"></div>
+      </div>
+
+      <div class="panel" id="examPastPanel" hidden style="margin-top:22px">
+        <div class="panel-head"><h2 data-i18n="Past exams">Past exams</h2><span class="pill" id="examPastPill">0</span></div>
+        <div class="exams" id="examPast"></div>
       </div>
     </section>
 
-    <!-- ================= NOTES ================= -->
-    <section class="page" id="p-notes">
+    <section class="page" id="p-notes" data-own="1">
       <div class="page-head">
         <div>
-          <div class="eyebrow">Library</div>
-          <h1>Notes</h1>
-          <p>Keep your important ideas in one place.</p>
+          <div class="eyebrow" data-i18n="Library">Library</div>
+          <h1 data-i18n="Notes">Notes</h1>
+          <p data-i18n="Write it down once, find it when the exam comes.">Write it down once, find it when the exam comes.</p>
         </div>
-        <span class="pill">0 notes</span>
+        <span class="pill" id="notePill">0 notes</span>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Your notes</h2><span class="pill">Empty</span></div>
-        <div class="empty">
-          <b>No notes yet</b>
-          Notes you write will collect here, newest first.
+
+      <div class="sect-tools">
+        <button class="btn solid sm" id="noteNew" type="button">＋ <span data-i18n="New note">New note</span></button>
+        <span class="spacer"></span>
+        <input class="field" id="noteSearch" type="search" placeholder="Search notes">
+      </div>
+
+      <div class="editor" id="noteEditor" hidden>
+        <div class="frow">
+          <input class="field" id="noteTitle" placeholder="Title">
+          <input class="field" id="noteSubject" list="subjectList" placeholder="Subject (optional)">
         </div>
+        <div class="frow">
+          <textarea class="field wide" id="noteBody" rows="6" placeholder="Write your note…"></textarea>
+        </div>
+        <div class="foot">
+          <button class="btn solid sm" id="noteSave" type="button" data-i18n="Save note">Save note</button>
+          <button class="btn quiet sm" id="noteCancel" type="button" data-i18n="Cancel">Cancel</button>
+          <span class="spacer"></span>
+          <button class="btn quiet sm" id="noteDelete" type="button" hidden data-i18n="Delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2 data-i18n="Your notes">Your notes</h2><div class="sub" id="noteSub" data-i18n="Newest first">Newest first</div></div>
+          <span class="pill" id="noteCountPill">0</span>
+        </div>
+        <div class="notes note-list" id="noteList"></div>
       </div>
     </section>
 
-    <!-- ================= CURRICULUM ================= -->
-    <section class="page" id="p-curriculum">
+    <section class="page" id="p-curriculum" data-own="1">
       <div class="page-head">
         <div>
           <div class="eyebrow">2026 – 2027</div>
-          <h1>My curriculum</h1>
-          <p>Your subjects, with the lessons each one has in your timetable.</p>
+          <h1 data-i18n="My curriculum">My curriculum</h1>
+          <p data-i18n="Your subjects, units and lessons. Build it by hand or pull it from your timetable.">Your subjects, units and lessons. Build it by hand or pull it from your timetable.</p>
         </div>
-        <span class="pill">Term 1 · 2026–2027</span>
+        <span class="pill" id="subjPill">0 subjects</span>
       </div>
+
+      <div class="sect-tools">
+        <button class="btn solid sm" id="currNewSubj" type="button">＋ <span data-i18n="New subject">New subject</span></button>
+        <button class="btn quiet sm" id="currFromTimetable" type="button" data-i18n="Pull from timetable">Pull from timetable</button>
+        <span class="spacer"></span>
+        <span class="count" id="currCount"></span>
+      </div>
+
+      <div class="editor" id="currEditor" hidden>
+        <div class="frow">
+          <input class="field" id="currName" placeholder="Name">
+        </div>
+        <div class="foot">
+          <button class="btn solid sm" id="currSave" type="button" data-i18n="Save">Save</button>
+          <button class="btn quiet sm" id="currCancel" type="button" data-i18n="Cancel">Cancel</button>
+          <span class="spacer"></span>
+          <button class="btn quiet sm" id="currDelete" type="button" hidden data-i18n="Delete">Delete</button>
+        </div>
+      </div>
+
       <div class="panel">
-        <div class="panel-head"><h2>Subjects</h2><span class="pill" id="subjPill">0 subjects</span></div>
-        <div class="subj-grid" id="subjGrid"></div>
+        <div class="panel-head">
+          <div><h2 data-i18n="Subjects">Subjects</h2><div class="sub" id="currSub" data-i18n="No subjects yet">No subjects yet</div></div>
+        </div>
+        <div class="tree" id="currTree"></div>
       </div>
     </section>
 
@@ -1022,6 +1373,7 @@ function initApp(){
     if(id === 'curriculum') renderCurriculum();
     if(id === 'chat'){ paintChat(); var ci = $('chatInput'); if(ci && ci.focus) ci.focus({ preventScroll: true }); }
     if($('aiFab')) $('aiFab').classList.toggle('hide', id === 'chat');
+    if(window.SD && window.SD.onShow) window.SD.onShow(id);
   }
 
   links.forEach(function(a){
@@ -1698,6 +2050,11 @@ function initApp(){
       if(!f) return;
       fileName = f.name || '';
       if($('impFileName')) $('impFileName').textContent = fileName;
+      if(/\.pdf$/i.test(fileName) || f.type === 'application/pdf'){
+        if(window.SD && SD.pdfImport){ SD.pdfImport(f); }
+        else if($('impStatus')) $('impStatus').textContent = 'PDF import is not available.';
+        return;
+      }
       var reader = new FileReader();
       reader.onload = function(){
         if($('impText')) $('impText').value = String(reader.result || '');
@@ -1878,7 +2235,24 @@ function initApp(){
     };
   }
 
+  function chatBridge(){
+    return {
+      chat: chat,
+      save: saveChat,
+      bubble: bubble,
+      paint: paintChat,
+      busy: function(){ return chatBusy; },
+      setBusy: function(v){ chatBusy = !!v; },
+      ctx: chatContext,
+      api: AI_API,
+      $: $
+    };
+  }
   function sendChat(){
+    if(window.SD && window.SD.sendChat){ return window.SD.sendChat(chatBridge()); }
+    return sendChatOld();
+  }
+  function sendChatOld(){
     var input = $('chatInput'), btn = $('chatSend'), log = $('chatLog');
     if(!input || !log || chatBusy) return;
     var text = input.value.trim();
@@ -1960,6 +2334,14 @@ function initApp(){
     g.textContent = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
   })();
 
+  window.SD = window.SD || {};
+  window.SD.bridge = {
+    lessons: function(){ return lessons; },
+    tasks: function(){ return tasks; },
+    show: show,
+    openImport: openImport
+  };
+
   /* ================= start ================= */
   loadStore();
   loadTasks();
@@ -1975,6 +2357,1698 @@ function initApp(){
 }
 
 initApp();
+</script>
+
+<script>
+/* StudyDesk 2: language, PDF import, working pages, faster chat */
+/* ---- i18n-core.js ---- */
+/* ================= i18n engine ================= */
+(function(){
+  var SD = window.SD = window.SD || {};
+  var LANG = 'en';
+  var store = 'studydesk.prefs.v1';
+  var originals = new WeakMap();
+  var applying = false, timer = null;
+
+  var DICT = {};      /* filled by i18n-dict.js */
+  var RULES = [];     /* [[regex, ar]] */
+  SD.i18n = { dict: DICT, rules: RULES };
+
+  var MONTHS = {January:'يناير',February:'فبراير',March:'مارس',April:'أبريل',May:'مايو',June:'يونيو',July:'يوليو',August:'أغسطس',September:'سبتمبر',October:'أكتوبر',November:'نوفمبر',December:'ديسمبر',Jan:'يناير',Feb:'فبراير',Mar:'مارس',Apr:'أبريل',Jun:'يونيو',Jul:'يوليو',Aug:'أغسطس',Sep:'سبتمبر',Oct:'أكتوبر',Nov:'نوفمبر',Dec:'ديسمبر'};
+  var DAYS = {Sunday:'الأحد',Monday:'الاثنين',Tuesday:'الثلاثاء',Wednesday:'الأربعاء',Thursday:'الخميس',Friday:'الجمعة',Saturday:'السبت',Sun:'أحد',Mon:'اثنين',Tue:'ثلاثاء',Wed:'أربعاء',Thu:'خميس',Fri:'جمعة',Sat:'سبت'};
+
+  function words(s){
+    return s.replace(/[A-Za-z]+/g, function(w){ return MONTHS[w] || DAYS[w] || w; });
+  }
+
+  function tr(s){
+    if(!s) return s;
+    var key = String(s).replace(/\s+/g, ' ').trim();
+    if(!key) return s;
+    if(DICT[key]) return DICT[key];
+    for(var i = 0; i < RULES.length; i++){
+      var m = key.match(RULES[i][0]);
+      if(m) return key.replace(RULES[i][0], RULES[i][1]);
+    }
+    var w = words(key);
+    return w;
+  }
+  SD.tr = tr;
+
+  /* translate a text node or attribute string, remembering the English original */
+  function setText(node, ar){
+    if(!originals.has(node)) originals.set(node, node.nodeValue);
+    node.nodeValue = ar;
+  }
+
+  function pass(){
+    if(applying) return;
+    applying = true;
+    try {
+      /* keyed elements (work inside data-own subtrees too) */
+      var keyed = document.querySelectorAll('[data-i18n]');
+      for(var i = 0; i < keyed.length; i++){
+        var e = keyed[i], k = e.getAttribute('data-i18n');
+        if(LANG === 'ar'){
+          if(!e.hasAttribute('data-i18n-en')) e.setAttribute('data-i18n-en', e.textContent);
+          e.textContent = DICT[k] || tr(k);
+        } else if(e.hasAttribute('data-i18n-en')){
+          e.textContent = e.getAttribute('data-i18n-en');
+        }
+      }
+      /* free text nodes outside our own rendered subtrees */
+      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function(n){
+          if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          var p = n.parentNode;
+          while(p && p !== document.body){
+            if(p.getAttribute && p.getAttribute('data-own') === '1') return NodeFilter.FILTER_REJECT;
+            p = p.parentNode;
+          }
+          if(p && p.nodeName === 'SCRIPT') return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var n;
+      while((n = walker.nextNode())){
+        if(LANG === 'ar'){ if(!originals.has(n)) originals.set(n, n.nodeValue); setText(n, tr(n.nodeValue)); }
+        else if(originals.has(n) && n.nodeValue !== originals.get(n)){ n.nodeValue = originals.get(n); }
+      }
+      /* attributes */
+      var at = document.querySelectorAll('[placeholder],[title],[aria-label]');
+      for(var j = 0; j < at.length; j++){
+        ['placeholder', 'title', 'aria-label'].forEach(function(a){
+          var v = at[j].getAttribute(a);
+          if(!v) return;
+          var memo = 'i18n-' + a;
+          if(LANG === 'ar'){
+            if(!at[j].hasAttribute(memo)) at[j].setAttribute(memo, v);
+            var base = at[j].getAttribute(memo);
+            at[j].setAttribute(a, tr(base));
+          } else if(at[j].hasAttribute(memo)){
+            at[j].setAttribute(a, at[j].getAttribute(memo));
+          }
+        });
+      }
+    } finally { applying = false; }
+  }
+  SD.i18nPass = pass;
+
+  function schedule(){ if(timer) return; timer = setTimeout(function(){ timer = null; pass(); }, 120); }
+
+  SD.lang = function(){ return LANG; };
+  SD.setLang = function(l, quiet){
+    LANG = (l === 'ar') ? 'ar' : 'en';
+    var h = document.documentElement;
+    h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
+    h.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
+    var b = document.getElementById('langBtn');
+    if(b) b.textContent = LANG === 'ar' ? 'EN' : 'العربية';
+    var p = SD.prefs ? SD.prefs.get() : null;
+    if(p){ p.lang = LANG; SD.prefs.set(p); }
+    pass();
+    if(SD.onLangChange) SD.onLangChange();
+    if(!quiet && SD.toast) SD.toast(LANG === 'ar' ? 'اللغة اتغيرت للعربي' : 'Language switched to English');
+  };
+
+  SD.initI18n = function(){
+    var p = SD.prefs ? SD.prefs.get() : null;
+    if(p && p.lang === 'ar'){ LANG = 'ar'; }
+    var h = document.documentElement;
+    h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
+    h.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
+    var b = document.getElementById('langBtn');
+    if(b) b.textContent = LANG === 'ar' ? 'EN' : 'العربية';
+    pass();
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+})();
+
+/* ---- i18n-dict.js ---- */
+/* ================= i18n dictionary ================= */
+(function(){
+  var D = window.SD.i18n.dict;
+  var map = {
+    'Study workspace':'مساحة مذاكرة','Daily focus goal':'هدف التركيز اليومي','Welcome back':'أهلاً بيك',
+    'Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير',
+    'Your study overview':'نظرة عامة على مذاكرتك','Plan your day, stay focused, and make every session count.':'خطّط يومك، وخلّيك مركّز، وخلّي كل حصة تفرق.',
+    'Overview':'نظرة عامة','Calendar':'الكالندر','Progress':'التقدم','Focus timer':'مؤقت التركيز','Flashcards':'كروت المراجعة','Exams':'الامتحانات','Notes':'النوتس','Curriculum':'المنهج','AI tutor':'المساعد الذكي',
+    'New task':'مهمة جديدة','Total tasks':'كل المهام','Completed':'خلصت','Focus minutes':'دقايق التركيز','Study streak':'أيام متواصلة','days':'يوم','Nothing finished yet':'لسه مخلصتش حاجة','No focus logged today':'مسجلتش تركيز النهاردة','No streak yet':'لسه مفيش أيام متواصلة','No tasks yet':'لسه مفيش مهام','Nothing logged yet':'لسه مسجلتش حاجة',
+    "Today's sessions":"حصص النهاردة",'From your timetable':'من جدولك','Your tasks':'مهامك','Quick add':'إضافة سريعة','Drop a task in and keep going':'اكتب مهمة وكمّل',
+    'What do you need to get done?':'محتاج تخلص إيه؟','Subject':'المادة','Medium':'متوسطة','High':'عالية','Low':'منخفضة','Add task':'أضف مهمة','Weekly focus':'تركيز الأسبوع','Minutes studied each day':'الدقايق اللي ذاكرتها كل يوم','7 days':'٧ أيام','No focus sessions yet':'لسه مفيش حصص تركيز','Run the focus timer and the minutes you log land here.':'شغّل مؤقت التركيز والدقايق هتتسجل هنا.',
+    'Upcoming exams':'الامتحانات الجاية','No exam dates yet':'لسه مفيش مواعيد امتحانات','Your assessments for this term are not in the timetable file.':'ضيف امتحاناتك من صفحة الامتحانات وهتظهر هنا.','Exams':'الامتحانات',
+    'Daily focus goal':'هدف التركيز اليومي','Nothing logged yet today':'لسه مسجلتش حاجة النهاردة','Start a focus session and this ring fills as the minutes add up.':'ابدأ حصة تركيز والحلقة دي هتتعبأ مع الدقايق.',
+    'Progress is built one focused session at a time.':'التقدم بيتبني حصة ورا حصة.','A little reminder':'افتكاسة صغيرة',
+    'Plan':'خطّط','Your timetable, your deadlines, and the month ahead.':'جدولك، ومواعيدك، والشهر الجاي.','＋ Import schedule':'＋ استيراد الجدول','Import schedule':'استيراد الجدول','Previous month':'الشهر اللي فات','Next month':'الشهر الجاي','December 2026':'ديسمبر 2026','Lesson':'حصة','Today':'النهاردة',
+    'Insights':'أرقامك','See the effort you are putting into your goals.':'شوف مجهودك في أهدافك.','This month':'الشهر ده','Total focus':'إجمالي التركيز','Tasks done':'مهام خلصت','Best streak':'أطول سلسلة','Avg / day':'متوسط اليوم','Goal: 240 min':'الهدف: ٢٤٠ دقيقة','Focus by subject':'التركيز لكل مادة','Minutes':'دقايق','Last 30 days':'آخر ٣٠ يوم','Daily':'يومي','Nothing logged yet':'لسه مسجلتش حاجة','Focus minutes are recorded per subject once you start the timer.':'دقايق التركيز بتتسجل لكل مادة أول ما تشغّل المؤقت.','No history yet':'لسه مفيش سجل','This chart fills in as you log focus sessions.':'الرسم ده بيتعبي مع كل حصة تركيز.',
+    'Deep work':'تركيز عميق','Focus timer':'مؤقت التركيز','One thing at a time. You have got this.':'حاجة واحدة في المرة. انت قدها.','Pomodoro':'بومودورو','Focus session':'حصة تركيز','Start session':'ابدأ الحصة','Reset':'تصفير','Sessions':'حصص','Daily goal':'الهدف اليومي','Sessions completed':'حصص كاملة','Longest session':'أطول حصة','What to work on':'تذاكر إيه','Tomorrow':'بكرة',
+    'Remember more with quick review sessions.':'افتكر أكتر بمراجعات سريعة.','Your deck':'الكروت بتاعتك','Empty':'فاضي','No flashcards yet':'لسه مفيش كروت','Cards you write will be reviewed here, one at a time.':'الكروت اللي تكتبها هتتراجع هنا، واحدة واحدة.',
+    'Keep important dates in sight.':'خلّي المواعيد المهمة قدام عينك.','Upcoming':'الجاي','Your timetable file holds lessons only, so no assessment dates were imported.':'ضيف امتحاناتك وهتظهر هنا بترتيب.',
+    'Keep your important ideas in one place.':'خلّي أفكارك المهمة في مكان واحد.','Your notes':'نوتسك','No notes yet':'لسه مفيش نوتس','Notes you write will collect here, newest first.':'النوتس اللي تكتبها هتتجمع هنا، الأحدث الأول.',
+    'Your subjects, with the lessons each one has in your timetable.':'موادك، والدروس اللي في كل مادة.','Subjects':'المواد','No subjects yet':'لسه مفيش مواد','Import a timetable and your subjects appear here.':'استورد جدولك وموادك هتظهر هنا.',
+    'Ask about a lesson, get a summary, or plan your study day.':'اسأل عن درس، أو اطلب تلخيص، أو خطة ليومك.','Gemini':'Gemini','Ask anything':'اسأل أي حاجة','Answers come from the StudyDesk backend':'الإجابات جاية من سيرفر StudyDesk','Clear':'مسح','Explain a lesson':'اشرح درس','Quiz me':'اعمل لي كويز','Plan my study day':'خطّط يومي','Summarise a unit':'لخّص وحدة','Send':'ابعت',
+    'Your message and the study data in this browser are sent to Gemini when you press Send. Nothing is saved on the server.':'رسالتك وبيانات المذاكرة اللي في المتصفح بتتبعت لـ Gemini لما تضغط ابعت. مفيش حاجة بتتخزن على السيرفر.',
+    'Import schedule':'استيراد الجدول','Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.':'ارمي جدولك هنا مرة واحدة والكالندر هيتعبأ لوحده. اختار ملف PDF أو CSV أو JSON، أو الصق السطور تحت.',
+    'One lesson per row:':'حصة في كل سطر:','Choose file':'اختار ملف','No file chosen':'مفيش ملف مختار','Cancel':'إلغاء','Import':'استيراد','Add to the lessons already in the calendar':'ضيف على الحصص اللي في الكالندر',
+    'Choose a file or paste rows to see a preview.':'اختار ملف أو الصق سطور عشان تشوف المعاينة.','Nothing to import yet. Fix the rows above and the preview will appear.':'لسه مفيش حاجة تتحوّل. صلّح السطور فوق والمعاينة هتظهر.',
+    '1 row could not be read':'سطر واحد مقدرناش نقراه','rows could not be read':'سطور مقدرناش نقراها','more.':'كمان.',
+    'No lessons on this day.':'مفيش حصص في اليوم ده.','No lessons on your timetable.':'مفيش حصص في جدولك.','No sessions scheduled for today.':'مفيش حصص النهاردة.','Import your timetable once and today fills itself.':'استورد جدولك مرة واحدة والنهاردة هيتعبأ لوحده.','No timetable yet':'لسه مفيش جدول',
+    'Task added':'المهمة اتضافت','Conversation cleared':'المحادثة اتمسحت','StudyDesk AI':'StudyDesk AI','Assistant':'المساعد',
+    'Hi! I\'m StudyDesk AI. Ask me to explain a lesson, make a practice quiz, or plan your study day.':'أهلاً! أنا StudyDesk AI. اطلب مني أشرح درس، أو أعمل كويز، أو أخطّط يومك.',
+    'Answers grounded in your curriculum books':'الإجابات من كتب المنهج','General answers · the curriculum index is not set up yet':'إجابات عامة · فهرس المنهج لسه مش متظبط',
+    'Completed':'خلصت','Complete':'خلّصها','Pages':'الصفحات','Message':'رسالة','Close':'قفل','Delete':'امسح','Save':'احفظ',
+    'Smaller text':'خط أصغر','Larger text':'خط أكبر','Theme':'الثيم','Backup and restore':'نسخة احتياطية','Switch language':'تغيير اللغة',
+    'This browser blocked local storage, so tasks last only until you close the page.':'المتصفح مانع التخزين المحلي، فالمهام هتضيع لما تقفل الصفحة.','This browser blocked local storage, so the import lasts only until you close the page.':'المتصفح مانع التخزين المحلي، فالجدول هيتضيع لما تقفل الصفحة.',
+    'Something went wrong: ':'حصلت مشكلة: ','The assistant returned an empty reply.':'المساعد رجع إجابة فاضية.','please try again.':'جرّب تاني.',
+    'That file could not be read. Paste its rows instead.':'الملف ده مقدرناش نقراه. الصق سطوره بدل كده.'
+  };
+  for(var k in map){ if(Object.prototype.hasOwnProperty.call(map, k)) D[k] = map[k]; }
+  var map2 = {
+    'Add one below and it shows up here.':'ضيف واحدة تحت وهتظهر هنا.','Active recall':'مراجعة سريعة','Add each exam once and the countdown does the remembering.':'ضيف كل امتحان مرة واحدة والعد التنازلي هيفضل فاكرلك.',
+    'Add a card, import a deck, or ask the AI to draft cards from a lesson.':'ضيف كارت، أو استورد مجموعة كروت، أو خلّي الـAI يكتبلك كروت من درس.',
+    'Add a subject, or pull your subjects and lessons from the timetable.':'ضيف مادة، أو اسحب موادك ودروسك من الجدول.',
+    'Add your exams and the countdown starts here.':'ضيف امتحاناتك والعد التنازلي هيبدأ من هنا.',
+    'Add your exams on the Exams page and they show up here.':'ضيف امتحاناتك من صفحة الامتحانات وهتظهر هنا.',
+    'Add exam':'ضيف امتحان','New card':'كارت جديد','New note':'نوتة جديدة','New subject':'مادة جديدة','New':'جديد',
+    'Import cards':'استورد كروت','Review':'مراجعة','Draft with AI':'اكتبها بالـAI','All subjects':'كل المواد',
+    'Front (the question)':'الوش (السؤال)','Back (the answer)':'الضهر (الإجابة)','Save card':'احفظ الكارت',
+    'Save exam':'احفظ الامتحان','Save note':'احفظ النوتة','Past exams':'امتحانات فاتت','Pull from timetable':'اسحب من الجدول',
+    'Library':'مكتبتك','My curriculum':'منهجي','Deadlines':'مواعيد','Question':'سؤال','Answer':'إجابة',
+    'Nothing here yet':'لسه مفيش حاجة هنا','Newest first':'الأحدث الأول','No notes match your search':'مفيش نوتس مطابقة',
+    'No cards for this subject':'مفيش كروت في المادة دي','Untitled note':'نوتة بدون عنوان','Unit':'وحدة','Unit 1':'الوحدة 1',
+    'Unit {n}':'الوحدة {n}','From my timetable':'من جدولي','Add lesson':'ضيف درس','Lesson name':'اسم الدرس','Unit name':'اسم الوحدة',
+    'Rename':'غيّر الاسم','Delete unit':'امسح الوحدة','Delete this subject and everything in it?':'تمسح المادة وكل اللي فيها؟',
+    'No lessons in this unit yet':'لسه مفيش دروس في الوحدة دي','Tap a subject to open it':'اضغط على مادة تفتحها',
+    'Write a note and it stays in this browser.':'اكتب نوتة وهتفضل محفوظة في المتصفح ده.',
+    'Write it down once, find it when the exam comes.':'اكتبها مرة، وهتلاقيها وقت الامتحان.',
+    'Your subjects, units and lessons. Build it by hand or pull it from your timetable.':'موادك ووحداتك ودروسك. ابنها بإيدك أو اسحبها من جدولك.',
+    'Write cards yourself, import a deck, or let the AI draft them from a lesson.':'اكتب الكروت بنفسك، أو استورد مجموعة، أو خلّي الـAI يكتبها من درس.',
+    'PDF, CSV or JSON':'PDF أو CSV أو JSON','Drop your timetable in once and the calendar fills itself. Choose a PDF, CSV or JSON file, or paste the rows below.':'ارمي جدولك هنا مرة واحدة والكالندر هيتعبأ لوحده. اختار ملف PDF أو CSV أو JSON، أو الصق السطور تحت.','Drop your timetable PDF and StudyDesk reads the lessons out of it. You see every row before anything is imported.':'ارمي ملف الجدول PDF وStudyDesk هيقرأ الحصص منه. هتشوف كل سطر قبل ما يتستورد.',
+    'If the PDF gives only a start time, use':'لو الـPDF فيه وقت البداية بس، استخدم','minutes per lesson':'دقيقة لكل حصة',
+    'Date':'التاريخ','or':'أو','· start':'· البداية','· end':'· النهاية','· weight':'· الأهمية','heavy':'تقيل','medium':'متوسط','light':'خفيف',
+    'min':'دقيقة','of 240':'من 240','Nothing logged yet':'لسه مسجلتش حاجة','No focus logged yet':'مسجلتش تركيز لسه',
+    '＋ New task':'＋ مهمة جديدة','＋ Add task':'＋ ضيف مهمة','＋ Import schedule':'＋ استيراد الجدول','✦ Draft with AI':'✦ اكتبها بالـAI',
+    'cards':'كروت','card':'كارت','notes':'نوتس','note':'نوتة','subjects':'مواد','subject':'مادة','lessons':'دروس','lesson':'حصة',
+    'exams':'امتحانات','exam':'امتحان','due':'مستحق','today':'النهاردة','day':'يوم','days':'يوم','ago':'فاته','Exam':'امتحان',
+    'Edit':'تعديل','Show answer':'اعرض الإجابة','Again':'تاني','Good':'حلو','Easy':'سهل','Done':'خلصت','Question':'سؤال','Answer':'إجابة',
+    'Asking the AI for cards…':'بسأل الـAI عن الكروت…','Which lesson should the cards be about? Type the number, or write a topic.':'الكروت تكون عن أي درس؟ اكتب الرقم، أو اكتب الموضوع.',
+    'The AI did not return cards.':'الـAI مرجعش كروت.','Added {n} cards from the AI':'اتضافت {n} كارت من الـAI','The AI request failed.':'طلب الـAI فشل.',
+    'The AI reply was not valid JSON.':'رد الـAI مش JSON صحيح.','That file is not a card list.':'الملف ده مش قائمة كروت.','Imported {n} cards':'اتستوردت {n} كارت','{n} skipped':'{n} اتخطى',
+    'Card saved':'الكارت اتحفظ','Card deleted':'الكارت اتمسح','Exam saved':'الامتحان اتحفظ','Exam deleted':'الامتحان اتمسح',
+    'Note saved':'النوتة اتحفظت','Note deleted':'النوتة اتمسحت','Subject saved':'المادة اتحفظت','Subject deleted':'المادة اتمسحت',
+    'No cards to review yet':'مفيش كروت للمراجعة','You reviewed {n} cards.':'راجعت {n} كارت.','{n} cards · {d} due for review':'{n} كارت · {d} مستحق للمراجعة',
+    '1 exam coming up':'امتحان جاي','{n} exams coming up':'{n} امتحانات جاية','Pulled {n} lessons into your curriculum':'اتسحبت {n} حصة لمنهجك',
+    'Import your timetable first.':'استورد جدولك الأول.','Reading the PDF':'بقرأ الـPDF','Reading page {n} of {t}':'بقرأ صفحة {n} من {t}',
+    'Found {n} lessons in the PDF. Check the preview, then import.':'لقيت {n} حصة في الـPDF. راجع المعاينة وبعدين استورد.',
+    'No lessons were recognised automatically. The text of the PDF is in the box below so you can fix the rows.':'مقدرتش أقرأ الحصص لوحدي. نص الـPDF في الصندوق تحت عشان تصلّح السطور.',
+    'This PDF could not be opened. Try a CSV file instead.':'الـPDF ده مقدرش يفتح. جرّب ملف CSV بدل منه.',
+    'The PDF reader could not load. Check your connection, or import a CSV file instead.':'قارئ الـPDF مفتحش. اتأكد من النت، أو استورد CSV بدل منه.',
+    'Backup and restore':'نسخة احتياطية واسترجاع','Download everything you have in this browser as one file, or load a backup back in. Nothing leaves your device unless you share the file.':'نزّل كل اللي عندك في المتصفح في ملف واحد، أو رجّع نسخة قديمة. مفيش حاجة بتخرج من جهازك إلا لو انت شاركت الملف.',
+    'Download backup':'نزّل النسخة','Restore from a backup':'رجّع من نسخة','Backup downloaded':'النسخة اتنزلت','Backup restored. Reloading…':'النسخة رجعت. بيعيد التحميل…',
+    'That file is not a StudyDesk backup.':'الملف ده مش نسخة StudyDesk.','Files stay on your device.':'الملفات بتفضل على جهازك.','Light theme':'ثيم فاتح','Dark theme':'ثيم غامق',
+    'Thinking':'بفكر','Stop':'وقف','almost there':'قربت أخلص','Answered in {s}s':'ردّ في {s} ثانية','Stopped. Ask again whenever you like.':'وقفت. اسأل تاني وقت ما تحب.',
+    'Try again':'جرّب تاني','The AI helper is not available.':'مساعد الـAI مش متاح.','The assistant returned an empty reply.':'المساعد رجع إجابة فاضية.',
+    'Something went wrong: ':'حصلت مشكلة: ','please try again.':'جرّب تاني.','The assistant returned an empty reply.':'المساعد رجع إجابة فاضية.'
+  };
+  for(var k2 in map2){ if(Object.prototype.hasOwnProperty.call(map2, k2)) D[k2] = map2[k2]; }
+
+})();
+
+/* ---- i18n-rules.js ---- */
+/* ================= i18n pattern rules ================= */
+(function(){
+  var R = window.SD.i18n.rules;
+  function add(re, ar){ R.push([re, ar]); }
+  add(/^(\d+) lessons? · (\d+) min$/, '$1 حصة · $2 دقيقة');
+  add(/^(\d+) items?$/, '$1 عنصر');
+  add(/^(\d+) lessons?$/, '$1 حصة');
+  add(/^(\d+) subjects?$/, '$1 مادة');
+  add(/^(\d+) cards?$/, '$1 كارت');
+  add(/^(\d+) exams?$/, '$1 امتحان');
+  add(/^(\d+) notes?$/, '$1 ملاحظة');
+  add(/^(\d+) due$/, '$1 مستحق');
+  add(/^(\d+) still open$/, '$1 لسه مفتوحة');
+  add(/^(\d+) finished$/, '$1 خلصت');
+  add(/^(\d+) open · (\d+) finished$/, '$1 مفتوحة · $2 خلصت');
+  add(/^(\d+) min left$/, 'باقي $1 دقيقة');
+  add(/^(\d+) of (\d+)$/, '$1 من $2');
+  add(/^From your timetable · (\d+) lessons in total$/, 'من جدولك · $1 حصة إجمالي');
+  add(/^(\d+) lessons across (\d+) days · (\d+) min in total$/, '$1 حصة على $2 يوم · $3 دقيقة إجمالي');
+  add(/^(\d+) lessons across (\d+) day · (\d+) min in total$/, '$1 حصة على يوم واحد · $3 دقيقة إجمالي');
+  add(/^(\d+) rows could not be read$/, '$1 سطور مقدرناش نقراها');
+  add(/^…and (\d+) more\.$/, '…و$1 كمان.');
+  add(/^\+(\d+) more lessons?$/, '+$1 حصة كمان');
+  add(/^\+(\d+) more$/, '+$1 كمان');
+  add(/^· adds to the (\d+) already in the calendar$/, '· هيضاف على $1 حصة موجودة في الكالندر');
+  add(/^· replaces the (\d+) already in the calendar$/, '· هيستبدل $1 حصة موجودة في الكالندر');
+  add(/^Add (\d+) lessons?$/, 'ضيف $1 حصة');
+  add(/^Replace with (\d+) lessons?$/, 'استبدل بـ$1 حصة');
+  add(/^Added (\d+) lessons? to the calendar$/, 'اتضافت $1 حصة للكالندر');
+  add(/^Imported (\d+) lessons? · replaced the previous timetable$/, 'اتستوردت $1 حصة · الجدول القديم اتبدل');
+  add(/^(\d+\.\d) h scheduled$/, '$1 ساعة مجدولة');
+  add(/^(\d+):(\d+) (AM|PM)$/, function(m, h, mi, ap){ return h + ':' + mi + ' ' + (ap === 'AM' ? 'ص' : 'م'); });
+  add(/^Line (\d+): /, 'سطر $1: ');
+  add(/^Item (\d+): /, 'عنصر $1: ');
+  add(/^In (\d+) days$/, 'بعد $1 يوم');
+  add(/^In (\d+) day$/, 'بعد يوم');
+  add(/^(\d+) days ago$/, 'من $1 يوم');
+  add(/^Today · (.+)$/, 'النهاردة · $1');
+  add(/^Tomorrow · (.+)$/, 'بكرة · $1');
+  add(/(\d{1,2}:\d{2})\s*(AM|PM)/, function(m, h, ap){ return h + ' ' + (ap === 'AM' ? '\u0635' : '\u0645'); });
+  add(/^(\d+) subjects? \u00b7 (\d+) lessons?$/, '$1 \u0645\u0627\u062f\u0629 \u00b7 $2 \u062d\u0635\u0629');
+  add(/^\uff0b\s*(.+)$/, '\uff0b $1');
+  add(/^\u2726\s*(.+)$/, '\u2726 $1');
+})();
+
+/* ---- features-core.js ---- */
+/* ================= shared helpers, prefs, backup ================= */
+(function(){
+  var SD = window.SD;
+  SD.el = function(tag, cls, text){
+    var n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(text !== undefined && text !== null) n.textContent = text;
+    return n;
+  };
+  SD.$ = function(id){ return document.getElementById(id); };
+  SD.uid = function(){ return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  SD.iso = function(d){ var p = function(n){ return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  SD.toast = function(msg){
+    var t = SD.$('toast');
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    if(t._tm) clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove('show'); }, 4200);
+  };
+  SD.read = function(key, fallback){
+    try { var raw = localStorage.getItem(key); if(!raw) return fallback; var v = JSON.parse(raw); return v === null ? fallback : v; }
+    catch(e){ return fallback; }
+  };
+  SD.write = function(key, value){
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch(e){ SD.toast(SD.lang && SD.lang() === 'ar' ? 'التخزين في المتصفح اتملى أو متقفل.' : 'This browser blocked local storage.'); return false; }
+  };
+  SD.T = function(en){ return (SD.lang && SD.lang() === 'ar') ? SD.tr(en) : en; };
+  SD.esc = function(s){ return String(s === undefined || s === null ? '' : s); };
+
+  /* ---- preferences: language, theme, text size ---- */
+  var PKEY = 'studydesk.prefs.v1';
+  var prefs = { lang: 'en', theme: 'dark', fs: 2 };
+  SD.prefs = {
+    get: function(){ return prefs; },
+    set: function(p){ prefs = p; SD.write(PKEY, prefs); }
+  };
+
+  var FS = [0.9, 0.95, 1, 1.08, 1.16];
+  var THEMES = [['dark', 'Dark gold'], ['nocturne', 'Nocturne'], ['paper', 'Paper'], ['signal', 'Signal']];
+  function themeName(t){
+    for(var i = 0; i < THEMES.length; i++) if(THEMES[i][0] === t) return THEMES[i][1];
+    return 'Dark gold';
+  }
+  function applyPrefs(){
+    var th = prefs.theme || 'dark';
+    if(th === 'light') th = 'dark';
+    document.body.setAttribute('data-theme', th);
+    document.body.classList.remove('light');
+    var z = FS[Math.max(0, Math.min(FS.length - 1, prefs.fs | 0))];
+    document.documentElement.style.zoom = z === 1 ? '' : String(z);
+    var tb = SD.$('themeBtn');
+    if(tb){ tb.textContent = '◐'; tb.title = SD.T('Theme') + ': ' + SD.T(themeName(th)); }
+  }
+  SD.applyPrefs = applyPrefs;
+  SD.themeName = themeName;
+
+  function themeMenu(){
+    var m = SD.$('themeMenu');
+    if(m) return m;
+    m = SD.el('div', 'theme-menu');
+    m.id = 'themeMenu';
+    m.hidden = true;
+    m.setAttribute('role', 'menu');
+    THEMES.forEach(function(t){
+      var b = SD.el('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('data-theme-key', t[0]);
+      var sw = SD.el('span', 'sw ' + t[0]);
+      b.appendChild(sw);
+      b.appendChild(SD.el('span', 'nm', SD.T(t[1])));
+      b.appendChild(SD.el('span', 'tick', '✓'));
+      b.addEventListener('click', function(){
+        prefs.theme = t[0];
+        SD.prefs.set(prefs);
+        applyPrefs();
+        paintMenu();
+        m.hidden = true;
+        SD.toast(SD.T('Theme') + ': ' + SD.T(t[1]));
+      });
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    return m;
+  }
+  function paintMenu(){
+    var m = SD.$('themeMenu');
+    if(!m) return;
+    Array.prototype.forEach.call(m.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-checked', b.getAttribute('data-theme-key') === (prefs.theme || 'dark') ? 'true' : 'false');
+    });
+  }
+  function openThemeMenu(){
+    var m = themeMenu();
+    paintMenu();
+    var btn = SD.$('themeBtn');
+    if(btn){
+      var r = btn.getBoundingClientRect();
+      m.style.position = 'fixed';
+      m.style.top = Math.round(r.bottom + 8) + 'px';
+      m.style.right = Math.round(window.innerWidth - r.right) + 'px';
+      m.style.left = 'auto';
+    }
+    m.hidden = !m.hidden;
+  }
+
+  /* ---- subject suggestions shared by every form ---- */
+  SD.subjects = function(){
+    var seen = {}, out = [];
+    function push(s){ s = String(s || '').trim(); if(s && !seen[s]){ seen[s] = 1; out.push(s); } }
+    (SD.lessons ? SD.lessons() : []).forEach(function(l){ push(l.subject); });
+    (SD.cards ? SD.cards.list() : []).forEach(function(c){ push(c.subject); });
+    (SD.exams ? SD.exams.list() : []).forEach(function(e){ push(e.subject); });
+    (SD.notes ? SD.notes.list() : []).forEach(function(n){ push(n.subject); });
+    (SD.curriculum ? SD.curriculum.list() : []).forEach(function(s){ push(s.name); });
+    return out.sort();
+  };
+  SD.fillSubjectLists = function(){
+    var dl = SD.$('subjectList');
+    if(!dl) return;
+    dl.innerHTML = '';
+    SD.subjects().forEach(function(s){ var o = document.createElement('option'); o.value = s; dl.appendChild(o); });
+    ['taskSubject', 'cardFilter'].forEach(function(id){
+      var sel = SD.$(id);
+      if(!sel || sel.tagName !== 'SELECT') return;
+      var keep = sel.value, isFilter = id === 'cardFilter';
+      sel.innerHTML = '';
+      var head = document.createElement('option');
+      head.value = ''; head.textContent = isFilter ? SD.T('All subjects') : SD.T('Subject');
+      sel.appendChild(head);
+      SD.subjects().forEach(function(s){ var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+      sel.value = keep;
+    });
+  };
+
+  /* ---- backup ---- */
+  function allData(){
+    var out = {};
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k && k.indexOf('studydesk.') === 0){ try { out[k] = JSON.parse(localStorage.getItem(k)); } catch(e){ out[k] = localStorage.getItem(k); } }
+    }
+    return out;
+  }
+  SD.openBackup = function(){
+    var ov = SD.$('sdBackup');
+    if(ov){ ov.hidden = false; return; }
+    ov = SD.el('div', 'overlay');
+    ov.id = 'sdBackup';
+    var m = SD.el('div', 'modal');
+    var head = SD.el('div', 'modal-head');
+    var hw = SD.el('div');
+    hw.appendChild(SD.el('h2', '', SD.T('Backup and restore')));
+    hw.appendChild(SD.el('p', '', SD.T('Download everything you have in this browser as one file, or load a backup back in. Nothing leaves your device unless you share the file.')));
+    head.appendChild(hw);
+    var x = SD.el('button', 'x', '✕'); x.type = 'button';
+    x.addEventListener('click', function(){ ov.hidden = true; });
+    head.appendChild(x);
+    m.appendChild(head);
+
+    var dl = SD.el('button', 'btn solid', SD.T('Download backup'));
+    dl.type = 'button';
+    dl.addEventListener('click', function(){
+      var data = { app: 'StudyDesk', version: 2, savedAt: new Date().toISOString(), data: allData() };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'studydesk-backup-' + SD.iso(new Date()) + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      SD.toast(SD.T('Backup downloaded'));
+    });
+
+    var file = document.createElement('input');
+    file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
+    var up = SD.el('button', 'btn quiet', SD.T('Restore from a backup'));
+    up.type = 'button';
+    up.addEventListener('click', function(){ file.click(); });
+    file.addEventListener('change', function(){
+      var f = file.files && file.files[0];
+      if(!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){
+        var obj = null;
+        try { obj = JSON.parse(String(fr.result || '')); } catch(e){ SD.toast(SD.T('That file is not a StudyDesk backup.')); return; }
+        if(!obj || !obj.data){ SD.toast(SD.T('That file is not a StudyDesk backup.')); return; }
+        Object.keys(obj.data).forEach(function(k){ if(k.indexOf('studydesk.') === 0) SD.write(k, obj.data[k]); });
+        SD.toast(SD.T('Backup restored. Reloading…'));
+        setTimeout(function(){ location.reload(); }, 900);
+      };
+      fr.readAsText(f);
+    });
+
+    var row = SD.el('div', 'modal-foot');
+    var left = SD.el('div', 'left', SD.T('Files stay on your device.'));
+    row.appendChild(left);
+    var right = SD.el('div', 'right');
+    right.appendChild(up); right.appendChild(dl);
+    m.appendChild(row);
+    m.appendChild(file);
+    ov.appendChild(m);
+    ov.addEventListener('click', function(e){ if(e.target === ov) ov.hidden = true; });
+    document.body.appendChild(ov);
+  };
+
+  SD.initShell = function(){
+    prefs = SD.read(PKEY, prefs) || prefs;
+    applyPrefs();
+
+    var lb = SD.$('langBtn');
+    if(lb) lb.addEventListener('click', function(){ SD.setLang(SD.lang() === 'ar' ? 'en' : 'ar'); });
+    var tb = SD.$('themeBtn');
+    if(tb) tb.addEventListener('click', function(e){ e.stopPropagation(); openThemeMenu(); });
+    document.addEventListener('click', function(e){
+      var m = SD.$('themeMenu');
+      if(!m || m.hidden) return;
+      if(m.contains(e.target) || e.target === tb) return;
+      m.hidden = true;
+    });
+    document.addEventListener('keydown', function(e){
+      var m = SD.$('themeMenu');
+      if(m && !m.hidden && e.key === 'Escape') m.hidden = true;
+    });
+    var fu = SD.$('fsUp'), fd = SD.$('fsDown');
+    if(fu) fu.addEventListener('click', function(){ prefs.fs = Math.min(FS.length - 1, (prefs.fs | 0) + 1); SD.prefs.set(prefs); applyPrefs(); });
+    if(fd) fd.addEventListener('click', function(){ prefs.fs = Math.max(0, (prefs.fs | 0) - 1); SD.prefs.set(prefs); applyPrefs(); });
+    var bk = SD.$('backupBtn');
+    if(bk) bk.addEventListener('click', function(){ SD.openBackup(); });
+
+    var dl = document.createElement('datalist');
+    dl.id = 'subjectList';
+    document.body.appendChild(dl);
+  };
+})();
+
+/* ---- features-cards.js ---- */
+/* ================= flashcards ================= */
+(function(){
+  var SD = window.SD;
+  var KEY = 'studydesk.cards.v1';
+  var cards = [];
+  var editing = null;
+  var review = { queue: [], i: 0, flipped: false };
+
+  function load(){ cards = SD.read(KEY, []); if(!Array.isArray(cards)) cards = []; }
+  function save(){ SD.write(KEY, cards); }
+  function today(){ return SD.iso(new Date()); }
+  function dueCount(){ var t = today(); return cards.filter(function(c){ return !c.due || c.due <= t; }).length; }
+
+  function render(){
+    var grid = SD.$('cardGrid');
+    if(!grid) return;
+    load();
+    var filter = SD.$('cardFilter') ? SD.$('cardFilter').value : '';
+    var list = cards.filter(function(c){ return !filter || c.subject === filter; });
+    grid.innerHTML = '';
+    if(SD.$('cardPill')) SD.$('cardPill').textContent = cards.length + ' ' + SD.T(cards.length === 1 ? 'card' : 'cards');
+    if(SD.$('cardDue')) SD.$('cardDue').textContent = dueCount() + ' ' + SD.T('due');
+    if(SD.$('cardSub')) SD.$('cardSub').textContent = cards.length
+      ? SD.T('{n} cards · {d} due for review').replace('{n}', cards.length).replace('{d}', dueCount())
+      : SD.T('Nothing here yet');
+
+    if(!list.length){
+      var e = SD.el('div', 'empty');
+      e.appendChild(SD.el('b', '', SD.T(cards.length ? 'No cards for this subject' : 'No flashcards yet')));
+      e.appendChild(document.createTextNode(SD.T('Add a card, import a deck, or ask the AI to draft cards from a lesson.')));
+      grid.appendChild(e);
+      return;
+    }
+    list.forEach(function(c){
+      var d = SD.el('div', 'fcard');
+      d.appendChild(SD.el('div', 'q', c.front));
+      if(c.back) d.appendChild(SD.el('div', 'a', c.back));
+      var foot = SD.el('div', 'foot');
+      if(c.subject) foot.appendChild(SD.el('span', 'tag', c.subject));
+      foot.appendChild(SD.el('span', 'spacer'));
+      var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
+      ed.addEventListener('click', function(){ openEditor(c); });
+      var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
+      del.addEventListener('click', function(){ cards = cards.filter(function(x){ return x.id !== c.id; }); save(); render(); SD.toast(SD.T('Card deleted')); });
+      foot.appendChild(ed); foot.appendChild(del);
+      d.appendChild(foot);
+      grid.appendChild(d);
+    });
+  }
+
+  function openEditor(c){
+    editing = c || null;
+    var box = SD.$('cardEditor');
+    if(!box) return;
+    box.hidden = false;
+    SD.$('cardFront').value = c ? c.front : '';
+    SD.$('cardBack').value = c ? c.back : '';
+    SD.$('cardSubject').value = c ? (c.subject || '') : '';
+    SD.$('cardDelete').hidden = !c;
+    SD.$('cardFront').focus();
+  }
+  function closeEditor(){ editing = null; var b = SD.$('cardEditor'); if(b) b.hidden = true; }
+
+  function saveCard(){
+    var front = SD.$('cardFront').value.trim();
+    var back = SD.$('cardBack').value.trim();
+    var subject = SD.$('cardSubject').value.trim();
+    if(!front){ SD.$('cardFront').focus(); return; }
+    if(editing){
+      editing.front = front; editing.back = back; editing.subject = subject;
+    } else {
+      cards.push({ id: SD.uid(), front: front, back: back, subject: subject, box: 0, due: today(), created: new Date().toISOString() });
+    }
+    save(); closeEditor(); render(); SD.fillSubjectLists(); SD.toast(SD.T('Card saved'));
+  }
+
+  /* ---- import ---- */
+  function splitCSV(text){
+    var rows = [], row = [], f = '', q = false;
+    for(var i = 0; i < text.length; i++){
+      var c = text.charAt(i);
+      if(q){ if(c === '"'){ if(text.charAt(i + 1) === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+      else if(c === '"') q = true;
+      else if(c === ','){ row.push(f); f = ''; }
+      else if(c === '\n'){ row.push(f); rows.push(row); row = []; f = ''; }
+      else if(c !== '\r') f += c;
+    }
+    if(f.length || row.length){ row.push(f); rows.push(row); }
+    return rows;
+  }
+  function importCards(){
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.csv,.json,.txt,text/csv,application/json,text/plain';
+    inp.addEventListener('change', function(){
+      var f = inp.files && inp.files[0];
+      if(!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){
+        var text = String(fr.result || '').replace(/^\uFEFF/, '').trim();
+        var added = 0, bad = 0, arr = null;
+        if(/^[\[{]/.test(text) || /\.json$/i.test(f.name)){
+          try {
+            var data = JSON.parse(text);
+            arr = Array.isArray(data) ? data : (data && Array.isArray(data.cards) ? data.cards : null);
+            if(arr) arr = arr.map(function(x){ return { front: x.front || x.question || x.q || '', back: x.back || x.answer || x.a || '', subject: x.subject || '' }; });
+          } catch(e){ arr = null; }
+        } else {
+          arr = splitCSV(text).map(function(r, i){
+            if(i === 0 && /^(front|question|q)$/i.test(String(r[0] || '').trim())) return null;
+            return { front: r[0] || '', back: r[1] || '', subject: r[2] || '' };
+          }).filter(Boolean);
+        }
+        if(!arr){ SD.toast(SD.T('That file is not a card list.')); return; }
+        arr.forEach(function(c){
+          if(!c.front){ bad++; return; }
+          cards.push({ id: SD.uid(), front: String(c.front).trim(), back: String(c.back || '').trim(), subject: String(c.subject || '').trim(), box: 0, due: today(), created: new Date().toISOString() });
+          added++;
+        });
+        save(); render(); SD.fillSubjectLists();
+        SD.toast(SD.T('Imported {n} cards').replace('{n}', added) + (bad ? ' · ' + SD.T('{n} skipped').replace('{n}', bad) : ''));
+      };
+      fr.readAsText(f);
+    });
+    inp.click();
+  }
+
+  /* ---- review ---- */
+  function startReview(){
+    var t = today();
+    var q = cards.filter(function(c){ return !c.due || c.due <= t; });
+    if(!q.length) q = cards.slice();
+    if(!q.length){ SD.toast(SD.T('No cards to review yet')); return; }
+    review = { queue: q.slice(0, 40), i: 0, flipped: false };
+    SD.$('cardReviewPanel').hidden = false;
+    paintReview();
+    SD.$('cardReviewPanel').scrollIntoView({ block: 'center' });
+  }
+  function paintReview(){
+    var panel = SD.$('cardReviewPanel');
+    if(!panel || panel.hidden) return;
+    var face = SD.$('cardFace'), side = SD.$('cardSide'), btns = SD.$('cardBtns');
+    if(review.i >= review.queue.length){
+      side.textContent = SD.T('Done');
+      face.textContent = SD.T('You reviewed {n} cards.').replace('{n}', review.queue.length);
+      btns.innerHTML = '';
+      var again = SD.el('button', 'btn quiet sm', SD.T('Close')); again.type = 'button';
+      again.addEventListener('click', function(){ panel.hidden = true; });
+      btns.appendChild(again);
+      return;
+    }
+    var c = review.queue[review.i];
+    side.textContent = (review.i + 1) + ' / ' + review.queue.length + ' · ' + SD.T(review.flipped ? 'Answer' : 'Question');
+    face.textContent = review.flipped ? (c.back || '—') : c.front;
+    btns.innerHTML = '';
+    if(!review.flipped){
+      var show = SD.el('button', 'btn solid sm', SD.T('Show answer')); show.type = 'button';
+      show.addEventListener('click', function(){ review.flipped = true; paintReview(); });
+      btns.appendChild(show);
+    } else {
+      [['Again', 0], ['Good', 1], ['Easy', 2]].forEach(function(pair){
+        var b = SD.el('button', 'btn ' + (pair[1] === 1 ? 'solid ' : 'quiet ') + 'sm', SD.T(pair[0]));
+        b.type = 'button';
+        b.addEventListener('click', function(){
+          var box = pair[1] === 0 ? 0 : Math.min(4, (c.box || 0) + pair[1]);
+          var days = pair[1] === 0 ? 0 : Math.pow(2, box);
+          var d = new Date(); d.setDate(d.getDate() + days);
+          c.box = box; c.due = SD.iso(d);
+          save();
+          review.i++; review.flipped = false; paintReview(); render();
+        });
+        btns.appendChild(b);
+      });
+    }
+  }
+
+  /* ---- AI draft from a lesson ---- */
+  function aiDraft(){
+    if(!SD.aiJSON){ SD.toast(SD.T('The AI helper is not available.')); return; }
+    var lessons = SD.lessons ? SD.lessons() : [];
+    var pick = lessons.slice(0, 40);
+    var opts = pick.map(function(l, i){ return (i + 1) + ') ' + l.subject + (l.title ? ' — ' + l.title : '') + ' (' + l.date + ')'; }).join('\n');
+    var answer = window.prompt(SD.T('Which lesson should the cards be about? Type the number, or write a topic.') + (opts ? '\n\n' + opts : ''), pick.length ? '1' : '');
+    if(!answer) return;
+    var topic = answer.trim();
+    var idx = parseInt(topic, 10);
+    if(idx && pick[idx - 1]) topic = pick[idx - 1].subject + ' — ' + (pick[idx - 1].title || '');
+    SD.toast(SD.T('Asking the AI for cards…'));
+    SD.aiJSON('اعمل 5 كروت مراجعة على: ' + topic + '. رجّع JSON بالشكل {"cards":[{"front":"سؤال","back":"إجابة"}]} ومفيش أي كلام تاني.')
+      .then(function(data){
+        var list = data && Array.isArray(data.cards) ? data.cards : null;
+        if(!list || !list.length) throw new Error(SD.T('The AI did not return cards.'));
+        list.forEach(function(c){
+          if(!c || !c.front) return;
+          cards.push({ id: SD.uid(), front: String(c.front), back: String(c.back || ''), subject: topic.split('—')[0].trim(), box: 0, due: today(), created: new Date().toISOString() });
+        });
+        save(); render(); SD.fillSubjectLists();
+        SD.toast(SD.T('Added {n} cards from the AI').replace('{n}', list.length));
+      })
+      .catch(function(err){ SD.toast((err && err.message) || SD.T('The AI request failed.')); });
+  }
+
+  SD.cards = { list: function(){ load(); return cards; }, render: render };
+  SD.initCards = function(){
+    load();
+    var on = function(id, fn){ var e = SD.$(id); if(e) e.addEventListener('click', fn); };
+    on('cardNew', function(){ openEditor(null); });
+    on('cardSave', saveCard);
+    on('cardCancel', closeEditor);
+    on('cardDelete', function(){
+      if(!editing) return;
+      cards = cards.filter(function(x){ return x.id !== editing.id; });
+      save(); closeEditor(); render(); SD.toast(SD.T('Card deleted'));
+    });
+    on('cardImportBtn', importCards);
+    on('cardReviewBtn', startReview);
+    on('cardReviewClose', function(){ SD.$('cardReviewPanel').hidden = true; });
+    var f = SD.$('cardFilter'); if(f) f.addEventListener('change', render);
+    var tools = document.querySelector('#p-flashcards .sect-tools');
+    if(tools && !SD.$('cardAiBtn')){
+      var b = SD.el('button', 'btn quiet sm', '✦ ' + SD.T('Draft with AI')); b.type = 'button'; b.id = 'cardAiBtn';
+      b.addEventListener('click', aiDraft);
+      tools.insertBefore(b, tools.querySelector('.spacer'));
+    }
+    render();
+  };
+})();
+
+/* ---- features-exams.js ---- */
+/* ================= exams ================= */
+(function(){
+  var SD = window.SD;
+  var KEY = 'studydesk.exams.v1';
+  var list = [];
+  var editing = null;
+
+  function load(){ list = SD.read(KEY, []); if(!Array.isArray(list)) list = []; }
+  function save(){ SD.write(KEY, list); }
+  function daysTo(dateStr){
+    var d = new Date(dateStr + 'T00:00:00');
+    if(isNaN(d.getTime())) return null;
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((d - t) / 86400000);
+  }
+  function sorted(){
+    return list.slice().sort(function(a, b){ return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+  }
+
+  function examRow(e, past){
+    var row = SD.el('div', 'exam' + (past ? ' past' : ''));
+    var d = daysTo(e.date);
+    var badge = SD.el('div', 'days' + (d !== null && d >= 0 && d <= 7 ? ' hot' : ''));
+    badge.appendChild(SD.el('b', '', d === null ? '–' : (d >= 0 ? String(d) : String(Math.abs(d)))));
+    badge.appendChild(SD.el('small', '', d === null ? '' : SD.T(d === 0 ? 'today' : (d > 0 ? (d === 1 ? 'day' : 'days') : 'ago'))));
+    row.appendChild(badge);
+
+    var info = SD.el('div', 'info');
+    info.appendChild(SD.el('span', 'subj', e.subject || SD.T('Exam')));
+    var bits = [];
+    if(e.title) bits.push(e.title);
+    if(e.room) bits.push(e.room);
+    if(e.notes) bits.push(e.notes);
+    if(bits.length) info.appendChild(SD.el('div', 'name', bits.join(' · ')));
+    row.appendChild(info);
+
+    var when = SD.el('div', 'date');
+    var dt = new Date(e.date + 'T' + (e.time || '00:00') + ':00');
+    when.textContent = isNaN(dt.getTime()) ? e.date : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (e.time ? ' · ' + e.time : '');
+    row.appendChild(when);
+
+    var tools = SD.el('div', 'tools');
+    var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
+    ed.addEventListener('click', function(){ openEditor(e); });
+    var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
+    del.addEventListener('click', function(){
+      list = list.filter(function(x){ return x.id !== e.id; });
+      save(); render(); SD.toast(SD.T('Exam deleted'));
+    });
+    tools.appendChild(ed); tools.appendChild(del);
+    row.appendChild(tools);
+    return row;
+  }
+
+  function render(){
+    var box = SD.$('examList');
+    if(!box) return;
+    load();
+    var t = SD.iso(new Date());
+    var all = sorted();
+    var up = all.filter(function(e){ return (e.date || '') >= t; });
+    var past = all.filter(function(e){ return (e.date || '') < t; }).reverse();
+    box.innerHTML = '';
+    if(SD.$('examPill')) SD.$('examPill').textContent = all.length + ' ' + SD.T(all.length === 1 ? 'exam' : 'exams');
+    if(SD.$('examUpPill')) SD.$('examUpPill').textContent = String(up.length);
+    if(SD.$('examPastPill')) SD.$('examPastPill').textContent = String(past.length);
+    if(SD.$('examPastPanel')) SD.$('examPastPanel').hidden = !past.length;
+    if(SD.$('examSub')) SD.$('examSub').textContent = up.length
+      ? (up.length === 1 ? SD.T('1 exam coming up') : SD.T('{n} exams coming up').replace('{n}', up.length))
+      : SD.T('No exam dates yet');
+    if(!up.length){
+      var e = SD.el('div', 'empty');
+      e.appendChild(SD.el('b', '', SD.T('No exam dates yet')));
+      e.appendChild(document.createTextNode(SD.T('Add your exams and the countdown starts here.')));
+      box.appendChild(e);
+    } else {
+      up.forEach(function(x){ box.appendChild(examRow(x, false)); });
+    }
+    var pb = SD.$('examPast');
+    if(pb){
+      pb.innerHTML = '';
+      past.forEach(function(x){ pb.appendChild(examRow(x, true)); });
+    }
+    renderOverview(up);
+  }
+
+  function renderOverview(up){
+    var box = SD.$('upExams');
+    if(!box) return;
+    box.innerHTML = '';
+    if(!up.length){
+      var e = SD.el('div', 'empty');
+      e.appendChild(SD.el('b', '', SD.T('No exam dates yet')));
+      e.appendChild(document.createTextNode(SD.T('Add your exams on the Exams page and they show up here.')));
+      box.appendChild(e);
+      return;
+    }
+    up.slice(0, 3).forEach(function(x){ box.appendChild(examRow(x, false)); });
+  }
+
+  function openEditor(e){
+    editing = e || null;
+    var box = SD.$('examEditor');
+    if(!box) return;
+    box.hidden = false;
+    SD.$('examSubject').value = e ? (e.subject || '') : '';
+    SD.$('examTitle').value = e ? (e.title || '') : '';
+    SD.$('examDate').value = e ? (e.date || '') : SD.iso(new Date());
+    SD.$('examTime').value = e ? (e.time || '') : '';
+    SD.$('examRoom').value = e ? (e.room || '') : '';
+    SD.$('examNotes').value = e ? (e.notes || '') : '';
+    SD.$('examDelete').hidden = !e;
+    SD.$('examSubject').focus();
+  }
+  function closeEditor(){ editing = null; var b = SD.$('examEditor'); if(b) b.hidden = true; }
+
+  function saveExam(){
+    var subject = SD.$('examSubject').value.trim();
+    var date = SD.$('examDate').value;
+    if(!subject){ SD.$('examSubject').focus(); return; }
+    if(!date){ SD.$('examDate').focus(); return; }
+    var rec = {
+      subject: subject,
+      title: SD.$('examTitle').value.trim(),
+      date: date,
+      time: SD.$('examTime').value,
+      room: SD.$('examRoom').value.trim(),
+      notes: SD.$('examNotes').value.trim()
+    };
+    if(editing){ Object.keys(rec).forEach(function(k){ editing[k] = rec[k]; }); }
+    else { rec.id = SD.uid(); list.push(rec); }
+    save(); closeEditor(); render(); SD.fillSubjectLists(); SD.toast(SD.T('Exam saved'));
+  }
+
+  SD.exams = { list: function(){ load(); return list; }, render: render };
+  SD.initExams = function(){
+    load();
+    var on = function(id, fn){ var e = SD.$(id); if(e) e.addEventListener('click', fn); };
+    on('examNew', function(){ openEditor(null); });
+    on('examSave', saveExam);
+    on('examCancel', closeEditor);
+    on('examDelete', function(){
+      if(!editing) return;
+      list = list.filter(function(x){ return x.id !== editing.id; });
+      save(); closeEditor(); render(); SD.toast(SD.T('Exam deleted'));
+    });
+    render();
+  };
+})();
+
+/* ---- features-notes.js ---- */
+/* ================= notes ================= */
+(function(){
+  var SD = window.SD;
+  var KEY = 'studydesk.notes.v1';
+  var list = [];
+  var editing = null;
+
+  function load(){ list = SD.read(KEY, []); if(!Array.isArray(list)) list = []; }
+  function save(){ SD.write(KEY, list); }
+
+  function render(){
+    var box = SD.$('noteList');
+    if(!box) return;
+    load();
+    var q = (SD.$('noteSearch') ? SD.$('noteSearch').value : '').trim().toLowerCase();
+    var rows = list.slice().sort(function(a, b){ return (b.updated || '') < (a.updated || '') ? -1 : 1; });
+    if(q) rows = rows.filter(function(n){
+      return (n.title || '').toLowerCase().indexOf(q) >= 0 || (n.body || '').toLowerCase().indexOf(q) >= 0 || (n.subject || '').toLowerCase().indexOf(q) >= 0;
+    });
+    box.innerHTML = '';
+    if(SD.$('notePill')) SD.$('notePill').textContent = list.length + ' ' + SD.T(list.length === 1 ? 'note' : 'notes');
+    if(SD.$('noteCountPill')) SD.$('noteCountPill').textContent = String(rows.length);
+    if(SD.$('noteSub')) SD.$('noteSub').textContent = list.length ? SD.T('Newest first') : SD.T('Nothing here yet');
+
+    if(!rows.length){
+      var e = SD.el('div', 'empty');
+      e.appendChild(SD.el('b', '', SD.T(list.length ? 'No notes match your search' : 'No notes yet')));
+      e.appendChild(document.createTextNode(SD.T('Write a note and it stays in this browser.')));
+      box.appendChild(e);
+      return;
+    }
+    rows.forEach(function(n){
+      var row = SD.el('div', 'note');
+      var head = SD.el('div', 'head');
+      head.appendChild(SD.el('h4', '', n.title || SD.T('Untitled note')));
+      if(n.subject) head.appendChild(SD.el('span', 'tag', n.subject));
+      var when = SD.el('span', 'count', n.updated ? new Date(n.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+      head.appendChild(when);
+      head.appendChild(SD.el('span', 'spacer'));
+      var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
+      ed.addEventListener('click', function(){ openEditor(n); });
+      var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
+      del.addEventListener('click', function(){
+        list = list.filter(function(x){ return x.id !== n.id; });
+        save(); render(); SD.toast(SD.T('Note deleted'));
+      });
+      head.appendChild(ed); head.appendChild(del);
+      row.appendChild(head);
+      if(n.body) row.appendChild(SD.el('p', 'body body-preview', n.body));
+      box.appendChild(row);
+    });
+  }
+
+  function openEditor(n){
+    editing = n || null;
+    var box = SD.$('noteEditor');
+    if(!box) return;
+    box.hidden = false;
+    SD.$('noteTitle').value = n ? (n.title || '') : '';
+    SD.$('noteSubject').value = n ? (n.subject || '') : '';
+    SD.$('noteBody').value = n ? (n.body || '') : '';
+    SD.$('noteDelete').hidden = !n;
+    SD.$('noteTitle').focus();
+  }
+  function closeEditor(){ editing = null; var b = SD.$('noteEditor'); if(b) b.hidden = true; }
+
+  function saveNote(){
+    var title = SD.$('noteTitle').value.trim();
+    var body = SD.$('noteBody').value;
+    if(!title && !body.trim()){ SD.$('noteTitle').focus(); return; }
+    var rec = { title: title || SD.T('Untitled note'), subject: SD.$('noteSubject').value.trim(), body: body, updated: new Date().toISOString() };
+    if(editing){ Object.keys(rec).forEach(function(k){ editing[k] = rec[k]; }); }
+    else { rec.id = SD.uid(); rec.created = rec.updated; list.push(rec); }
+    save(); closeEditor(); render(); SD.fillSubjectLists(); SD.toast(SD.T('Note saved'));
+  }
+
+  SD.notes = { list: function(){ load(); return list; }, render: render };
+  SD.initNotes = function(){
+    load();
+    var on = function(id, fn){ var e = SD.$(id); if(e) e.addEventListener('click', fn); };
+    on('noteNew', function(){ openEditor(null); });
+    on('noteSave', saveNote);
+    on('noteCancel', closeEditor);
+    on('noteDelete', function(){
+      if(!editing) return;
+      list = list.filter(function(x){ return x.id !== editing.id; });
+      save(); closeEditor(); render(); SD.toast(SD.T('Note deleted'));
+    });
+    var s = SD.$('noteSearch'); if(s) s.addEventListener('input', render);
+    render();
+  };
+})();
+
+/* ---- features-curriculum.js ---- */
+/* ================= curriculum ================= */
+(function(){
+  var SD = window.SD;
+  var KEY = 'studydesk.curriculum.v1';
+  var data = { subjects: [] };
+  var editing = null;
+
+  function load(){
+    data = SD.read(KEY, { subjects: [] });
+    if(!data || !Array.isArray(data.subjects)) data = { subjects: [] };
+    data.subjects.forEach(function(s){ if(!Array.isArray(s.units)) s.units = []; });
+  }
+  function save(){ SD.write(KEY, data); }
+  function countLessons(s){ var n = 0; (s.units || []).forEach(function(u){ n += (u.lessons || []).length; }); return n; }
+
+  function render(){
+    var box = SD.$('currTree');
+    if(!box) return;
+    load();
+    var open = {};
+    Array.prototype.forEach.call(box.querySelectorAll('.branch'), function(b){ open[b.getAttribute('data-id')] = b.getAttribute('data-open'); });
+    box.innerHTML = '';
+    var subjects = data.subjects;
+    var total = 0; subjects.forEach(function(s){ total += countLessons(s); });
+    if(SD.$('subjPill')) SD.$('subjPill').textContent = subjects.length + ' ' + SD.T(subjects.length === 1 ? 'subject' : 'subjects');
+    if(SD.$('currCount')) SD.$('currCount').textContent = subjects.length + ' ' + SD.T('subjects') + ' · ' + total + ' ' + SD.T('lessons');
+    if(SD.$('currSub')) SD.$('currSub').textContent = subjects.length ? SD.T('Tap a subject to open it') : SD.T('No subjects yet');
+
+    if(!subjects.length){
+      var e = SD.el('div', 'empty');
+      e.appendChild(SD.el('b', '', SD.T('No subjects yet')));
+      e.appendChild(document.createTextNode(SD.T('Add a subject, or pull your subjects and lessons from the timetable.')));
+      box.appendChild(e);
+      return;
+    }
+
+    subjects.forEach(function(s){
+      var b = SD.el('div', 'branch');
+      b.setAttribute('data-id', s.id);
+      b.setAttribute('data-open', open[s.id] === '1' ? '1' : '0');
+      var h = SD.el('div', 'bh');
+      h.appendChild(SD.el('span', 'nm', s.name));
+      h.appendChild(SD.el('span', 'n', countLessons(s) + ' ' + SD.T(countLessons(s) === 1 ? 'lesson' : 'lessons')));
+      var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Rename');
+      ed.addEventListener('click', function(ev){ ev.stopPropagation(); openEditor(s); });
+      var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
+      del.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        if(!window.confirm(SD.T('Delete this subject and everything in it?'))) return;
+        data.subjects = data.subjects.filter(function(x){ return x.id !== s.id; });
+        save(); render(); SD.toast(SD.T('Subject deleted'));
+      });
+      h.appendChild(ed); h.appendChild(del);
+      h.addEventListener('click', function(){
+        b.setAttribute('data-open', b.getAttribute('data-open') === '1' ? '0' : '1');
+      });
+      b.appendChild(h);
+
+      var body = SD.el('div', 'bb');
+      var addU = SD.el('button', 'btn quiet sm', '＋ ' + SD.T('Unit')); addU.type = 'button';
+      addU.style.marginTop = '10px';
+      addU.addEventListener('click', function(){
+        var name = window.prompt(SD.T('Unit name'), SD.T('Unit {n}').replace('{n}', (s.units.length + 1)));
+        if(!name) return;
+        s.units.push({ id: SD.uid(), name: name.trim(), lessons: [] });
+        save(); b.setAttribute('data-open', '1'); render();
+      });
+      body.appendChild(addU);
+
+      (s.units || []).forEach(function(u){
+        var unit = SD.el('div', 'unit');
+        var uh = SD.el('div', 'uh');
+        uh.appendChild(SD.el('span', '', u.name));
+        uh.appendChild(SD.el('span', 'spacer'));
+        var addL = SD.el('button', 'iconbtn', '＋'); addL.type = 'button'; addL.title = SD.T('Add lesson');
+        addL.addEventListener('click', function(){
+          var title = window.prompt(SD.T('Lesson name'), '');
+          if(!title) return;
+          u.lessons.push({ id: SD.uid(), title: title.trim(), done: false });
+          save(); render();
+        });
+        var delU = SD.el('button', 'iconbtn danger', '✕'); delU.type = 'button'; delU.title = SD.T('Delete unit');
+        delU.addEventListener('click', function(){
+          s.units = s.units.filter(function(x){ return x.id !== u.id; });
+          save(); render();
+        });
+        uh.appendChild(addL); uh.appendChild(delU);
+        unit.appendChild(uh);
+
+        var ul = SD.el('ul');
+        if(!u.lessons.length) ul.appendChild(SD.el('li', '', SD.T('No lessons in this unit yet')));
+        u.lessons.forEach(function(l){
+          var li = SD.el('li');
+          var box2 = SD.el('button', 'iconbtn', l.done ? '✓' : '○'); box2.type = 'button';
+          box2.style.width = '22px'; box2.style.height = '22px'; box2.style.flex = '0 0 22px';
+          box2.addEventListener('click', function(){ l.done = !l.done; save(); render(); });
+          li.appendChild(box2);
+          var t = SD.el('span', '', l.title);
+          if(l.done) t.style.textDecoration = 'line-through';
+          li.appendChild(t);
+          li.appendChild(SD.el('span', 'spacer'));
+          var x = SD.el('button', 'iconbtn danger', '✕'); x.type = 'button';
+          x.addEventListener('click', function(){
+            u.lessons = u.lessons.filter(function(y){ return y.id !== l.id; });
+            save(); render();
+          });
+          li.appendChild(x);
+          ul.appendChild(li);
+        });
+        unit.appendChild(ul);
+        body.appendChild(unit);
+      });
+
+      b.appendChild(body);
+      box.appendChild(b);
+    });
+  }
+
+  function openEditor(s){
+    editing = s || null;
+    var box = SD.$('currEditor');
+    if(!box) return;
+    box.hidden = false;
+    SD.$('currName').value = s ? s.name : '';
+    SD.$('currDelete').hidden = !s;
+    SD.$('currName').focus();
+  }
+  function closeEditor(){ editing = null; var b = SD.$('currEditor'); if(b) b.hidden = true; }
+
+  function saveSubject(){
+    var name = SD.$('currName').value.trim();
+    if(!name){ SD.$('currName').focus(); return; }
+    if(editing) editing.name = name;
+    else data.subjects.push({ id: SD.uid(), name: name, units: [{ id: SD.uid(), name: SD.T('Unit 1'), lessons: [] }] });
+    save(); closeEditor(); render(); SD.fillSubjectLists(); SD.toast(SD.T('Subject saved'));
+  }
+
+  function pullFromTimetable(){
+    var lessons = SD.lessons ? SD.lessons() : [];
+    if(!lessons.length){ SD.toast(SD.T('Import your timetable first.')); return; }
+    var bySub = {};
+    lessons.forEach(function(l){
+      if(!l.subject) return;
+      if(!bySub[l.subject]) bySub[l.subject] = [];
+      var key = l.title || l.subject;
+      if(bySub[l.subject].indexOf(key) < 0) bySub[l.subject].push(key);
+    });
+    var added = 0;
+    Object.keys(bySub).forEach(function(name){
+      var s = data.subjects.filter(function(x){ return x.name === name; })[0];
+      if(!s){ s = { id: SD.uid(), name: name, units: [] }; data.subjects.push(s); }
+      var u = s.units.filter(function(x){ return x.name === SD.T('From my timetable'); })[0];
+      if(!u){ u = { id: SD.uid(), name: SD.T('From my timetable'), lessons: [] }; s.units.push(u); }
+      bySub[name].forEach(function(title){
+        var exists = false;
+        s.units.forEach(function(un){ (un.lessons || []).forEach(function(l){ if(l.title === title) exists = true; }); });
+        if(!exists){ u.lessons.push({ id: SD.uid(), title: title, done: false }); added++; }
+      });
+    });
+    save(); render(); SD.fillSubjectLists();
+    SD.toast(SD.T('Pulled {n} lessons into your curriculum').replace('{n}', added));
+  }
+
+  SD.curriculum = { list: function(){ load(); return data.subjects; }, render: render };
+  SD.initCurriculum = function(){
+    load();
+    var on = function(id, fn){ var e = SD.$(id); if(e) e.addEventListener('click', fn); };
+    on('currNewSubj', function(){ openEditor(null); });
+    on('currSave', saveSubject);
+    on('currCancel', closeEditor);
+    on('currDelete', function(){
+      if(!editing) return;
+      data.subjects = data.subjects.filter(function(x){ return x.id !== editing.id; });
+      save(); closeEditor(); render(); SD.toast(SD.T('Subject deleted'));
+    });
+    on('currFromTimetable', pullFromTimetable);
+    render();
+  };
+})();
+
+/* ---- features-pdf.js ---- */
+/* ================= PDF timetable import ================= */
+(function(){
+  var SD = window.SD;
+  var CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  var loading = null;
+
+  function loadPdfJs(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(loading) return loading;
+    loading = new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = CDN + 'pdf.min.js';
+      s.onload = function(){
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } catch(e){ reject(e); }
+      };
+      s.onerror = function(){ reject(new Error('pdfjs-load')); };
+      document.head.appendChild(s);
+    });
+    return loading;
+  }
+
+  var AR_DIGITS = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+  function norm(s){
+    return String(s || '')
+      .replace(/[٠-٩۰-۹]/g, function(c){ return AR_DIGITS[c] || c; })
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+      .replace(/\u00a0/g, ' ')
+      .normalize('NFKC')
+      .replace(/\u0640/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hasArabic(s){ return /[\u0600-\u06ff]/.test(s); }
+
+  function pageLines(items){
+    var rows = [];
+    items.forEach(function(it){
+      var str = it.str;
+      if(!str || !str.trim()) return;
+      rows.push({ x: it.transform[4], y: it.transform[5], s: str, w: it.width || 0 });
+    });
+    rows.sort(function(a, b){ return b.y - a.y || a.x - b.x; });
+    var lines = [], cur = null;
+    rows.forEach(function(r){
+      if(!cur || Math.abs(cur.y - r.y) > 4){ cur = { y: r.y, items: [r] }; lines.push(cur); }
+      else cur.items.push(r);
+    });
+    return lines.map(function(l){
+      var its = l.items.slice().sort(function(a, b){ return a.x - b.x; });
+      var parts = [], seps = [], prevEnd = null;
+      its.forEach(function(i){
+        if(prevEnd !== null){
+          var gap = i.x - prevEnd;
+          seps.push(gap > 10 ? ' | ' : (gap > 1.2 ? ' ' : ''));
+        }
+        parts.push(i.s);
+        prevEnd = i.x + (i.w || 0);
+      });
+      if(parts.length > 1 && hasArabic(parts.join(''))){ parts.reverse(); seps.reverse(); }
+      var out = parts[0] || '';
+      for(var k = 0; k < seps.length; k++){ out += (seps[k] || '') + (parts[k + 1] || ''); }
+      return { y: l.y, text: norm(out) };
+    }).filter(function(l){ return l.text; });
+  }
+
+  var MON = { 'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,'أغسطس':8,'اغسطس':8,'سبتمبر':9,'أكتوبر':10,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12,
+    jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12 };
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  function findDate(text, yearHint){
+    var m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+    if(m) return { y: +m[1], m: +m[2], d: +m[3], raw: m[0] };
+    m = /(\d{1,2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]\s*(\d{4})/.exec(text);
+    if(m) return { y: +m[3], m: +m[2], d: +m[1], raw: m[0] };
+    var mm = /(\d{1,2})\s*(?:من\s*)?([\u0600-\u06ffA-Za-z]+)/.exec(text);
+    if(mm){
+      var mon = MON[String(mm[2]).toLowerCase()];
+      if(mon) return { y: yearHint, m: mon, d: +mm[1], raw: mm[0] };
+    }
+    return null;
+  }
+
+  function findTimes(text){
+    var out = [], re = /(\d{1,2})\s*[:.]\s*(\d{2})\s*([apAP]\.?[mM]\.?|[صم])?/g, m;
+    while((m = re.exec(text))){
+      var h = +m[1], mi = +m[2], ap = m[3] ? m[3].toLowerCase() : '';
+      if(h > 23 || mi > 59) continue;
+      if(/^(p|م)/.test(ap) && h < 12) h += 12;
+      if(/^(a|ص)/.test(ap) && h === 12) h = 0;
+      out.push({ hhmm: pad(h) + ':' + pad(mi), at: m.index, len: m[0].length });
+    }
+    return out;
+  }
+
+  function cleanLabel(s){
+    return norm(s)
+      .replace(/^[\s,;:·|•\-–—]+|[\s,;:·|•\-–—]+$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  var WEIGHT = { 'تقيل':'heavy', 'ثقيل':'heavy', 'heavy':'heavy', 'متوسط':'medium', 'medium':'medium', 'خفيف':'light', 'light':'light' };
+
+  function rowsFromLines(lines, opts){
+    var year = opts.year || new Date().getFullYear();
+    var defMins = opts.mins || 40;
+    var lastDate = null, out = [], missed = 0;
+
+    lines.forEach(function(l){
+      var text = l.text;
+      var d = findDate(text, year);
+      var times = findTimes(text);
+      if(d && (!times.length || text.length < 26)) { lastDate = d; if(!times.length) return; }
+      if(!times.length){ return; }
+      var date = d || lastDate;
+      if(!date){ missed++; return; }
+      var start = times[0].hhmm;
+      var mins = defMins;
+      if(times[1]){
+        var a = (+times[0].hhmm.slice(0, 2)) * 60 + (+times[0].hhmm.slice(3));
+        var b = (+times[1].hhmm.slice(0, 2)) * 60 + (+times[1].hhmm.slice(3));
+        if(b > a) mins = b - a;
+      }
+      var rest = text;
+      [d ? d.raw : null].forEach(function(r){ if(r) rest = rest.split(r).join(' '); });
+      times.forEach(function(t){
+        var hh = t.hhmm;
+        var h12 = +hh.slice(0, 2), mi = hh.slice(3);
+        var ap = h12 >= 12 ? 'PM' : 'AM'; var h = h12 % 12; if(h === 0) h = 12;
+        rest = rest.split(hh).join(' ').split(h + ':' + mi + ' ' + ap).join(' ');
+        rest = rest.split(h + ':' + mi + ap).join(' ');
+      });
+      rest = cleanLabel(rest.replace(/\d+\s*(?:دقيقة|دقايق|دقائق|min|mins|minutes)\b/gi, ' '));
+      var parts = rest.split(/\s*[|·]\s*|\s+[—–]\s+|\s+-\s+/).map(cleanLabel).filter(Boolean);
+      var w = '';
+      if(parts.length > 1 && WEIGHT[parts[parts.length - 1]]){ w = WEIGHT[parts.pop()]; }
+      var subject = parts[0] || '';
+      var title = parts.slice(1).join(' — ');
+      if(!subject){ missed++; return; }
+      out.push({ date: date.y + '-' + pad(date.m) + '-' + pad(date.d), start: start, mins: mins, subject: subject, title: title, w: w });
+    });
+    return { rows: out, missed: missed };
+  }
+
+  function toCSV(rows){
+    var q = function(v){
+      v = String(v === undefined || v === null ? '' : v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    return rows.map(function(r){
+      var endMin = (+r.start.slice(0, 2)) * 60 + (+r.start.slice(3)) + r.mins;
+      var end = pad(Math.floor(endMin / 60) % 24) + ':' + pad(endMin % 60);
+      return [r.date, r.start, end, r.subject, r.title, r.w].map(q).join(',');
+    }).join('\n');
+  }
+
+  function status(msg, pct){
+    var el = document.getElementById('impStatus');
+    if(el && msg) el.textContent = msg;
+    var prog = document.getElementById('impProg');
+    if(!prog) return;
+    prog.hidden = false;
+    var bar = prog.querySelector('i');
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+  }
+  function progressRow(){
+    var prog = document.getElementById('impProg');
+    if(prog) return prog;
+    prog = document.createElement('div');
+    prog.className = 'imp-prog';
+    prog.id = 'impProg';
+    var bar = document.createElement('div'); bar.className = 'bar2';
+    bar.appendChild(document.createElement('i'));
+    prog.appendChild(document.createTextNode(SD.T('Reading the PDF') + '…'));
+    prog.appendChild(bar);
+    var st = document.getElementById('impStatus');
+    if(st && st.parentNode) st.parentNode.insertBefore(prog, st);
+    return prog;
+  }
+
+  SD.pdfImport = function(file){
+    var ta = document.getElementById('impText');
+    if(!ta) return;
+    progressRow();
+    status(SD.T('Reading the PDF') + '…', 6);
+    var nameEl = document.getElementById('impFileName');
+    if(nameEl) nameEl.textContent = file.name;
+
+    loadPdfJs().then(function(pdfjs){
+      var fr = new FileReader();
+      fr.onload = function(){
+        pdfjs.getDocument({ data: new Uint8Array(fr.result) }).promise.then(function(pdf){
+          var pages = [], i = 1;
+          function next(){
+            if(i > pdf.numPages){
+              finish(pages);
+              return;
+            }
+            status(SD.T('Reading page {n} of {t}').replace('{n}', i).replace('{t}', pdf.numPages), 10 + (80 * i / pdf.numPages));
+            pdf.getPage(i).then(function(page){
+              page.getTextContent({ normalizeWhitespace: true }).then(function(tc){
+                pages = pages.concat(pageLines(tc.items));
+                i++;
+                next();
+              }).catch(function(){ i++; next(); });
+            }).catch(function(){ i++; next(); });
+          }
+          next();
+        }).catch(function(){
+          status(SD.T('This PDF could not be opened. Try a CSV file instead.'), 100);
+        });
+      };
+      fr.onerror = function(){ status(SD.T('That file could not be read.'), 100); };
+      fr.readAsArrayBuffer(file);
+    }).catch(function(){
+      status(SD.T('The PDF reader could not load. Check your connection, or import a CSV file instead.'), 100);
+    });
+  };
+
+  function finish(lines){
+    var opts = { mins: +(document.getElementById('impDur') ? document.getElementById('impDur').value : 40) || 40 };
+    var res = rowsFromLines(lines, opts);
+    var ta = document.getElementById('impText');
+    if(res.rows.length){
+      ta.value = 'date,start,end,subject,lesson,weight\n' + toCSV(res.rows);
+      status(SD.T('Found {n} lessons in the PDF. Check the preview, then import.').replace('{n}', res.rows.length), 100);
+    } else {
+      ta.value = lines.map(function(l){ return l.text; }).join('\n');
+      status(SD.T('No lessons were recognised automatically. The text of the PDF is in the box below so you can fix the rows.'), 100);
+    }
+    var prog = document.getElementById('impProg');
+    if(prog) prog.hidden = true;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+})();
+
+/* ---- features-chat.js ---- */
+/* ================= AI chat: speed + streaming ================= */
+(function(){
+  var SD = window.SD;
+  var CKEY = 'studydesk.ai.cache.v1';
+  var warmed = false;
+  var inflight = null;
+
+  function cacheGet(k){
+    var all = SD.read(CKEY, {}) || {};
+    return all[k] || null;
+  }
+  function cacheSet(k, v){
+    var all = SD.read(CKEY, {}) || {};
+    all[k] = v;
+    var keys = Object.keys(all);
+    if(keys.length > 40) delete all[keys[0]];
+    SD.write(CKEY, all);
+  }
+
+  SD.aiWarm = function(api){
+    if(warmed || !api) return;
+    warmed = true;
+    try { fetch(api, { method: 'GET', cache: 'no-store' }).catch(function(){}); } catch(e){}
+  };
+
+  function trimContext(ctx){
+    if(!ctx) return {};
+    var c = {
+      language: ctx.language,
+      grade: ctx.grade,
+      term: ctx.term,
+      timetableLessons: ctx.timetableLessons,
+      today: (ctx.today || []).slice(0, 6),
+      subjects: (ctx.subjects || []).slice(0, 12),
+      tasks: (ctx.tasks || []).slice(0, 8)
+    };
+    return c;
+  }
+
+  function parseSSE(chunk, state){
+    var parts = chunk.split('\n');
+    for(var i = 0; i < parts.length; i++){
+      var line = parts[i].trim();
+      if(!line || line.indexOf('data:') !== 0) continue;
+      var payload = line.slice(5).trim();
+      if(payload === '[DONE]') { state.done = true; continue; }
+      var obj = null;
+      try { obj = JSON.parse(payload); } catch(e){ continue; }
+      if(obj.delta) state.text += obj.delta;
+      else if(obj.reply) state.text = obj.reply;
+      if(Array.isArray(obj.sources) && obj.sources.length) state.sources = obj.sources;
+      if(obj.error) state.error = obj.error;
+    }
+  }
+
+  /* ---- the send path ---- */
+  SD.sendChat = function(b){
+    if(!b || b.busy()) return;
+    var input = b.$('chatInput');
+    var text = input ? input.value.trim() : '';
+    if(!text) return;
+    var log = b.$('chatLog');
+    var btn = b.$('chatSend');
+    var started = Date.now();
+
+    b.setBusy(true);
+    if(btn) btn.disabled = true;
+    if(input) input.value = '';
+
+    var history = b.chat.slice(-6).map(function(m){ return { role: m.role, text: String(m.text || '').slice(0, 1200) }; });
+    b.chat.push({ role: 'user', text: text });
+    b.save();
+    b.bubble('user', text);
+
+    var key = text.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 240);
+    var cached = cacheGet(key);
+    var holder = SD.el('div', 'thinking');
+    var dots = SD.el('span', 'dots');
+    dots.innerHTML = '<i></i><i></i><i></i>';
+    var label = SD.el('span', '', SD.T('Thinking') + '… 0s');
+    var stop = SD.el('button', 'stop', SD.T('Stop'));
+    stop.type = 'button';
+    holder.appendChild(dots); holder.appendChild(label); holder.appendChild(stop);
+    log.appendChild(holder);
+    log.scrollTop = log.scrollHeight;
+
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    inflight = ctrl;
+    var ticker = setInterval(function(){
+      var s = Math.round((Date.now() - started) / 1000);
+      label.textContent = SD.T('Thinking') + '… ' + s + 's' + (s > 9 ? ' · ' + SD.T('almost there') : '');
+    }, 400);
+    stop.addEventListener('click', function(){
+      if(ctrl) ctrl.abort();
+    });
+
+    function cleanup(){
+      clearInterval(ticker);
+      inflight = null;
+      if(holder.parentNode) holder.parentNode.removeChild(holder);
+      b.setBusy(false);
+      if(btn) btn.disabled = false;
+    }
+
+    function done(answer, sources, ms){
+      cleanup();
+      b.chat.push({ role: 'assistant', text: answer, sources: sources || [] });
+      b.save();
+      var node = b.bubble('assistant', answer, sources);
+      if(node && ms){
+        var meta = SD.el('span', 'msg-meta', SD.T('Answered in {s}s').replace('{s}', (ms / 1000).toFixed(1)));
+        node.appendChild(meta);
+      }
+      if(ms) cacheSet(key, { reply: answer, sources: sources || [] });
+    }
+
+    if(cached){
+      setTimeout(function(){ done(cached.reply, cached.sources, 0); }, 120);
+      return;
+    }
+
+    var body = JSON.stringify({ message: text, history: history, context: trimContext(b.ctx()), stream: true });
+    fetch(b.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
+      body: body,
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(res){
+      var ct = (res.headers.get('content-type') || '').toLowerCase();
+      if(ct.indexOf('event-stream') >= 0 && res.body && res.body.getReader){
+        var state = { text: '', sources: [], done: false, error: null };
+        var bubbleEl = b.bubble('assistant', '');
+        if(bubbleEl) bubbleEl.classList.add('streaming');
+        if(holder.parentNode) holder.parentNode.removeChild(holder);
+        var reader = res.body.getReader();
+        var dec = new TextDecoder();
+        function pump(){
+          return reader.read().then(function(r){
+            if(r.done){
+              if(bubbleEl) bubbleEl.classList.remove('streaming');
+              if(state.error) throw new Error(state.error);
+              if(!state.text.trim()) throw new Error(SD.T('The assistant returned an empty reply.'));
+              done(state.text.trim(), state.sources, Date.now() - started);
+              return;
+            }
+            parseSSE(dec.decode(r.value, { stream: true }), state);
+            if(bubbleEl){ bubbleEl.textContent = state.text; log.scrollTop = log.scrollHeight; }
+            return pump();
+          });
+        }
+        return pump();
+      }
+      return res.text().then(function(raw){
+        var data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch(e){}
+        if(!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+        var answer = String(data.reply || '').trim();
+        if(!answer) throw new Error(SD.T('The assistant returned an empty reply.'));
+        var sources = Array.isArray(data.sources) ? data.sources : [];
+        if(b.$('chatStatus')) b.$('chatStatus').textContent = data.ragEnabled ? SD.T('Answers grounded in your curriculum books') : SD.T('General answers · the curriculum index is not set up yet');
+        done(answer, sources, Date.now() - started);
+      });
+    }).catch(function(err){
+      if(err && err.name === 'AbortError'){
+        cleanup();
+        var n = b.bubble('assistant', SD.T('Stopped. Ask again whenever you like.'));
+        if(n) n.classList.remove('streaming');
+        return;
+      }
+      cleanup();
+      var msg = (err && err.message) ? err.message : SD.T('please try again.');
+      var node = b.bubble('assistant', SD.T('Something went wrong: ') + msg);
+      if(node){
+        var retry = SD.el('button', 'btn quiet sm', SD.T('Try again'));
+        retry.type = 'button';
+        retry.style.marginTop = '10px';
+        retry.addEventListener('click', function(){
+          if(input){ input.value = text; SD.sendChat(b); }
+        });
+        node.appendChild(retry);
+      }
+    });
+  };
+
+  /* ---- JSON helper for the flashcard drafter ---- */
+  SD.aiJSON = function(prompt, extra){
+    var api = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
+    var ctx = { quizGeneration: true, language: 'answer in the language the student writes in' };
+    if(extra) Object.keys(extra).forEach(function(k){ ctx[k] = extra[k]; });
+    return fetch(api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt, history: [], context: ctx })
+    }).then(function(r){
+      return r.text().then(function(raw){
+        var data = {};
+        try { data = JSON.parse(raw); } catch(e){}
+        if(!r.ok) throw new Error(data.error || ('Request failed (' + r.status + ')'));
+        var text = String(data.reply || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+        var first = text.indexOf('{'), last = text.lastIndexOf('}');
+        if(first >= 0 && last > first) text = text.slice(first, last + 1);
+        try { return JSON.parse(text); }
+        catch(e){ throw new Error(SD.T('The AI reply was not valid JSON.')); }
+      });
+    });
+  };
+})();
+
+/* ---- features-app.js ---- */
+/* ================= app bootstrap ================= */
+(function(){
+  var SD = window.SD;
+
+  function bridgeLessons(){
+    return (SD.bridge && SD.bridge.lessons) ? SD.bridge.lessons() : [];
+  }
+  SD.lessons = bridgeLessons;
+
+  SD.onShow = function(id){
+    if(id === 'flashcards') SD.cards.render();
+    if(id === 'exams') SD.exams.render();
+    if(id === 'notes') SD.notes.render();
+    if(id === 'curriculum') SD.curriculum.render();
+    if(id === 'chat') SD.aiWarm(window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat');
+    if(id === 'calendar' || id === 'overview') SD.fillSubjectLists();
+  };
+  SD.onLangChange = function(){
+    SD.cards.render(); SD.exams.render(); SD.notes.render(); SD.curriculum.render();
+    SD.fillSubjectLists();
+  };
+
+  /* ---- import modal: PDF support + default lesson length ---- */
+  function patchImport(){
+    var file = document.getElementById('impFile');
+    if(file) file.setAttribute('accept', '.pdf,.csv,.json,.txt,application/pdf,text/csv,application/json,text/plain');
+
+    var intro = document.querySelector('#impOverlay .modal-head p');
+    if(intro) intro.textContent = SD.T('Drop your timetable in once and the calendar fills itself. Choose a PDF, CSV or JSON file, or paste the rows below.');
+
+    var drop = document.querySelector('#impOverlay .drop');
+    if(!drop){
+      var host = document.querySelector('#impOverlay .imp-file');
+      if(host && host.parentNode){
+        var d = document.createElement('div');
+        d.className = 'drop';
+        var b = document.createElement('b');
+        b.textContent = SD.T('PDF, CSV or JSON');
+        var s = document.createElement('span');
+        s.textContent = SD.T('Drop your timetable PDF and StudyDesk reads the lessons out of it. You see every row before anything is imported.');
+        d.appendChild(b); d.appendChild(s);
+        host.parentNode.insertBefore(d, host);
+      }
+    }
+    if(!document.getElementById('impDur')){
+      var row = document.createElement('div');
+      row.className = 'dur-row';
+      var lab = document.createElement('label');
+      lab.setAttribute('for', 'impDur');
+      lab.textContent = SD.T('If the PDF gives only a start time, use');
+      var inp = document.createElement('input');
+      inp.className = 'field'; inp.id = 'impDur'; inp.type = 'number'; inp.min = '5'; inp.max = '240'; inp.value = '40';
+      var tail = document.createElement('span');
+      tail.textContent = SD.T('minutes per lesson');
+      row.appendChild(lab); row.appendChild(inp); row.appendChild(tail);
+      var list = document.getElementById('impPreview');
+      if(list && list.parentNode) list.parentNode.insertBefore(row, list);
+    }
+  }
+
+  SD.init = function(){
+    SD.initShell();
+    SD.initI18n();
+    patchImport();
+    SD.initCards();
+    SD.initExams();
+    SD.initNotes();
+    SD.initCurriculum();
+    SD.fillSubjectLists();
+
+    var fab = document.getElementById('aiFab');
+    if(fab) fab.addEventListener('click', function(){
+      SD.aiWarm(window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat');
+    });
+
+    /* the overview "Upcoming exams" panel now shows real data */
+    SD.exams.render();
+    var h = (location.hash || '').slice(1);
+    if(h) SD.onShow(h);
+  };
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ SD.init(); });
+  else SD.init();
+})();
+
 </script>
 </body>
  </html>
