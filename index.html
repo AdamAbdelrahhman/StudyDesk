@@ -1,517 +1,1759 @@
-<!doctype html>
-<html lang="en" dir="ltr">
+<!DOCTYPE html>
+<html lang="en">
 <head>
- <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop stop-color=%27%238b5cf6%27/%3E%3Cstop offset=%271%27 stop-color=%27%23d946ef%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2718%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M16 18h32v5H16zm0 11h32v5H16zm0 11h22v5H16z%27 fill=%27white%27/%3E%3C/svg%3E">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090817"><title>StudyDesk — Study smarter</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyDesk — Your study overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#090817;--panel:#121126;--panel2:#191733;--line:#2c2850;--text:#f7f5ff;--muted:#a7a2c5;--purple:#8b5cf6;--pink:#d946ef;--blue:#38bdf8;--green:#34d399;--amber:#fbbf24;--red:#fb7185;--shadow:0 18px 55px #0006}
-:root[data-theme=light]{color-scheme:light;--bg:#f5f3ff;--panel:#fff;--panel2:#f0edff;--line:#ded8f7;--text:#201b3b;--muted:#70698d;--shadow:0 15px 40px #51458a18}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#44218b55,transparent 36%),radial-gradient(ellipse at 95% 20%,#0c749044,transparent 30%),var(--bg);color:var(--text);font:15px/1.55 Manrope,Cairo,sans-serif;min-height:100vh}
-button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit}.app-shell{max-width:1440px;margin:auto;padding:22px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;min-height:100vh}
-.sidebar,.topbar,.panel,.stat{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(18px)}
-.sidebar{border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:24px;height:calc(100vh - 44px);position:sticky;top:22px}
-.brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:800;letter-spacing:-1px}.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--purple),var(--pink));box-shadow:0 8px 25px #8b5cf655;font-size:22px}
-.brand span:last-child{background:linear-gradient(90deg,#c4a7ff,#45c8ff);color:transparent;background-clip:text}
-.side-label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:1.7px;text-transform:uppercase;margin:2px 10px}
-nav{display:grid;gap:7px}nav button,.side-action{border:1px solid transparent;background:transparent;text-align:left;padding:11px 13px;border-radius:13px;color:var(--muted);display:flex;gap:12px;align-items:center;font-weight:700;transition:.2s}
-nav button:hover,.side-action:hover{background:var(--panel2);color:var(--text)}nav button.active{background:linear-gradient(100deg,#7c3aed38,#0ea5e925);border-color:#8b5cf655;color:var(--text);box-shadow:inset 3px 0 var(--purple)}
-.nav-icon{width:22px;text-align:center;font-size:17px}.side-bottom{margin-top:auto}.goal-box{padding:15px;border-radius:17px;background:linear-gradient(145deg,#713ce933,#0891b222);border:1px solid #8b5cf644}.goal-box b{display:block;font-size:22px}.progress{height:7px;background:var(--line);border-radius:20px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--blue));border-radius:20px}
-.main{min-width:0}.topbar{border-radius:20px;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px}.welcome small,.muted{color:var(--muted)}.welcome strong{font-size:18px;display:block}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.icon-btn,.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 13px;color:var(--text);font-weight:700}.btn.primary{border:0;background:linear-gradient(100deg,#7c3aed,#a855f7 55%,#0ea5e9);box-shadow:0 8px 22px #7c3aed44;color:white}.btn.danger{color:var(--red)}.btn.small{padding:6px 10px;font-size:12px}
-.page-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:8px 0 20px}.eyebrow{color:#b99cff;text-transform:uppercase;letter-spacing:1.6px;font-size:11px;font-weight:800}.page-head h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:5px 0;letter-spacing:-1.2px}.page-head p{margin:0;color:var(--muted)}
-.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat{border-radius:18px;padding:17px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;background:var(--glow,#8b5cf6);filter:blur(45px);opacity:.25;right:-20px;top:-20px}.stat .label{font-size:12px;color:var(--muted);font-weight:700}.stat strong{display:block;font-size:30px;margin:5px 0 0}.stat .symbol{float:right;font-size:22px}
-.content-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}.panel{border-radius:20px;padding:20px;margin-bottom:16px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.panel h2{font-size:16px;margin:0}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:var(--muted);font-weight:800}.field input,.field select,.field textarea,input,select,textarea{width:100%;min-width:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none}.field textarea{resize:vertical}.field input:focus,.field select:focus,.field textarea:focus,input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8b5cf622}
-.task{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-top:1px solid var(--line)}.task:first-child{border-top:0}.task input[type=checkbox]{width:18px;height:18px;margin-top:4px;accent-color:var(--purple)}.task-main{flex:1;min-width:0}.task-title{font-weight:800;overflow-wrap:anywhere}.task.done .task-title{text-decoration:line-through;color:var(--mut)}.task-meta{font-size:11px;color:var(--muted);display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}.pill{padding:3px 8px;border-radius:30px;background:#8b5cf622;color:#c6aaff;font-size:10px;font-weight:800}.priority-high{color:var(--red)}.priority-low{color:var(--green)}.task-actions{display:flex;gap:5px}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
-.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.calendar .day-name{text-align:center;color:var(--muted);font-size:11px;padding:8px 0}.calendar button{min-height:75px;border:1px solid var(--line);background:var(--bg);border-radius:12px;text-align:left;padding:9px;display:flex;flex-direction:column;justify-content:space-between}.calendar button.today{border-color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}.calendar button.selected{background:#7c3aed33}.dots{display:flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--blue)}
-.timer-card{text-align:center;padding:34px 20px;background:radial-gradient(circle at 50% 40%,#7c3aed28,transparent 48%),var(--panel)}.timer-ring{width:min(290px,70vw);aspect-ratio:1;border-radius:50%;margin:18px auto;display:grid;place-items:center;background:conic-gradient(var(--purple) var(--pct,0%),var(--line) 0);padding:9px;box-shadow:0 0 50px #7c3aed22}.timer-inner{width:100%;height:100%;border-radius:50%;background:var(--panel);display:grid;place-content:center}.clock{font-size:clamp(48px,9vw,70px);font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums}.timer-modes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.bar-chart{height:170px;display:flex;align-items:end;gap:12px;padding-top:15px}.bar-col{flex:1;display:grid;gap:7px;text-align:center;color:var(--muted);font-size:10px}.bar-col i{display:block;min-height:3px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--blue),var(--purple))}
-.flashcard{min-height:210px;border-radius:18px;background:linear-gradient(135deg,#6d28d9,#2563eb);display:grid;place-content:center;text-align:center;padding:25px;cursor:pointer;box-shadow:0 18px 40px #4c1d9566}.flashcard strong{font-size:clamp(20px,3vw,28px)}.flashcard small{margin-top:12px;opacity:.8}
-.exam{display:flex;align-items:center;gap:14px;padding:15px;border:1px solid var(--line);border-radius:15px;margin:10px 0;background:var(--bg)}.exam-days{min-width:68px;text-align:center;padding:10px;border-radius:12px;background:#8b5cf622;color:#c6aaff;font-size:23px;font-weight:800}
-.note-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.note-list button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--text)}
-#auth{max-width:460px;margin:8vh auto;padding:22px}.show-password{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;cursor:pointer;user-select:none}.show-password input{width:16px;height:16px;accent-color:var(--purple);margin:0}#grade-field select{cursor:pointer}#grade-field optgroup{background:var(--panel);color:var(--text)}.curriculum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.curriculum-card{border:1px solid var(--line);border-radius:15px;padding:15px;background:var(--bg);display:flex;flex-direction:column;gap:8px}.curriculum-card strong{font-size:15px}.curriculum-card small{color:var(--muted)}.curriculum-card a{color:var(--blue);font-weight:800;text-decoration:none;margin-top:auto}.curriculum-card a:hover{text-decoration:underline}.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.auth-card{width:min(100%,440px);padding:32px;border-radius:26px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}.auth-card .brand{margin-bottom:24px}.auth-card h1{font-size:30px;line-height:1.15;margin:10px 0}.auth-card p{color:var(--muted)}.auth-card .field{margin:12px 0}.auth-card .btn{width:100%;padding:12px;margin-top:9px}.error{color:var(--red);font-size:12px;min-height:20px}
-.alert{background:#7c3aed;color:white;border-radius:12px;padding:12px 15px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
-[hidden]{display:none!important}
-@media(max-width:980px){.app-shell{grid-template-columns:1fr;padding:14px}.sidebar{height:auto;position:static;padding:14px;gap:12px}.sidebar nav{display:flex;overflow:auto;padding-bottom:3px}.side-label,.goal-box,.side-bottom{display:none}nav button{white-space:nowrap;flex:0 0 auto}.topbar{margin-bottom:18px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.app-shell{padding:10px;gap:12px}.sidebar{border-radius:17px}.brand{font-size:18px}.brand-mark{width:36px;height:36px}.topbar{align-items:flex-start;flex-direction:column;padding:13px}.top-actions{width:100%}.top-actions>*{flex:1}.page-head{align-items:flex-start;flex-direction:column}.stats-grid{gap:9px}.stat{padding:13px}.stat strong{font-size:24px}.content-grid{grid-template-columns:1fr}.panel{padding:15px}.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.calendar{gap:3px}.calendar button{min-height:52px;padding:5px;font-size:12px}.task-actions{flex-direction:column}.clock{font-size:54px}}
-html[dir=rtl] body{font-family:Cairo,Manrope,sans-serif}html[dir=rtl] nav button{text-align:right}html[dir=rtl] .task{direction:rtl}html[dir=rtl] .calendar button{text-align:right}
-
-/* === MOTION / 3D GRAVITY LAYER === */
-body{perspective:1200px;overflow-x:hidden}
-#motion-world{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;perspective:1000px;transform-style:preserve-3d;isolation:isolate}
-#motion-world:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 50%,#7c3aed18,transparent 45%),linear-gradient(120deg,transparent 35%,#38bdf80a 50%,transparent 65%);animation:aurora-drift 18s ease-in-out infinite alternate}
-.geo{position:absolute;display:block;transform-style:preserve-3d;will-change:transform;opacity:.5;filter:drop-shadow(0 18px 28px #0005)}
-.geo.cube{width:86px;height:86px;border:1px solid #a78bfa88;background:linear-gradient(135deg,#8b5cf622,#38bdf811);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);animation:float-cube 13s ease-in-out infinite,spin-cube 28s linear infinite}
-.geo.ring{width:145px;height:145px;border:2px solid #38bdf877;border-radius:50%;box-shadow:inset 0 0 24px #38bdf822,0 0 25px #38bdf822;animation:orbit 19s linear infinite}
-.geo.diamond{width:75px;height:75px;border:1px solid #d946ef99;background:linear-gradient(135deg,#d946ef22,#8b5cf622);transform:rotate(45deg);animation:diamond-drift 15s ease-in-out infinite}
-.geo.ball{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff9,#8b5cf6aa 18%,#31205e 70%);box-shadow:inset -10px -12px 22px #09081799,0 0 35px #8b5cf655;animation:gravity-ball 11s cubic-bezier(.45,0,.55,1) infinite}
-.geo.grid{width:170px;height:170px;background:linear-gradient(#8b5cf633 1px,transparent 1px),linear-gradient(90deg,#8b5cf633 1px,transparent 1px);background-size:18px 18px;mask-image:radial-gradient(circle,black,transparent 70%);animation:grid-float 16s ease-in-out infinite}
-.g1{left:5%;top:13%}.g2{right:8%;top:18%;animation-delay:-4s!important}.g3{left:14%;bottom:12%;animation-delay:-7s!important}.g4{right:18%;bottom:9%;animation-delay:-2s!important}.g5{left:52%;top:5%;animation-delay:-9s!important}.g6{right:42%;bottom:5%;animation-delay:-5s!important}
-.app-shell{transform-style:preserve-3d;animation:enter-fade .9s cubic-bezier(.2,.8,.2,1) both}.auth-card{transform-style:preserve-3d;animation:enter-lift .9s cubic-bezier(.2,.8,.2,1) both}
-.panel,.stat,.topbar,.sidebar,.auth-card{transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .45s}
-.panel:hover,.stat:hover{transform:translateY(-5px) rotateX(1.2deg);border-color:#8b5cf677;box-shadow:0 25px 65px #0007,0 0 24px #8b5cf61a}
-.brand-mark{animation:brand-pulse 3s ease-in-out infinite;transform-style:preserve-3d}
-.btn,.icon-btn,nav button{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
-.btn:hover,.icon-btn:hover,nav button:hover{transform:translateY(-3px) scale(1.025);box-shadow:0 9px 24px #8b5cf633}
-.btn:active,.icon-btn:active{transform:translateY(1px) scale(.97)}
-.stat strong{animation:number-pop .65s both}
-.flashcard{transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
-.timer-ring{animation:ring-hover 6s ease-in-out infinite}
-@keyframes aurora-drift{to{transform:translate3d(5%,3%,0) rotate(8deg) scale(1.08)}}
-@keyframes float-cube{0%,100%{translate:0 0}50%{translate:15px -28px}}
-@keyframes spin-cube{to{rotate:1turn}}
-@keyframes orbit{0%{transform:rotateX(65deg) rotateZ(0deg) translateY(0)}50%{transform:rotateX(65deg) rotateZ(180deg) translateY(-24px)}100%{transform:rotateX(65deg) rotateZ(360deg) translateY(0)}}
-@keyframes diamond-drift{0%,100%{translate:0 0;rotate:0deg}50%{translate:-18px -25px;rotate:100deg}}
-@keyframes gravity-ball{0%,100%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(18px,-38px,50px) scale(1.08)}70%{transform:translate3d(-12px,12px,-15px) scale(.94)}}
-@keyframes grid-float{0%,100%{transform:rotateX(55deg) rotateZ(-12deg) translateY(0)}50%{transform:rotateX(55deg) rotateZ(2deg) translateY(-22px)}}
-@keyframes enter-fade{from{opacity:0}to{opacity:1}}
-@keyframes enter-lift{from{opacity:0;transform:translateY(18px) rotateX(2deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
-@keyframes brand-pulse{0%,100%{box-shadow:0 8px 25px #8b5cf655;transform:rotateY(0)}50%{box-shadow:0 8px 35px #d946ef88;transform:rotateY(18deg)}}
-@keyframes number-pop{from{opacity:.3;transform:translateY(8px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes ring-hover{0%,100%{filter:drop-shadow(0 0 0 #8b5cf600)}50%{filter:drop-shadow(0 0 18px #8b5cf655)}}
-@media(max-width:700px){.geo{opacity:.25}.geo.cube{width:55px;height:55px}.geo.ring{width:90px;height:90px}.geo.grid{width:110px;height:110px}.panel:hover,.stat:hover{transform:none}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-
-
-/* Keep the AI launcher pinned to the viewport while the page scrolls. The body perspective was creating a fixed-position containing block in some browsers. */
-body{perspective:none}
-.ai-launch{position:fixed!important;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483000;transform:translateZ(0);isolation:isolate}
-.ai-panel{position:fixed!important;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 68px);z-index:2147483001}
-@media(max-width:600px){.ai-launch{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}.ai-panel{right:8px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 60px)}}
-
-/* StudyDesk AI assistant */
-.ai-launch{position:fixed;right:24px;bottom:24px;z-index:1000;border:0;border-radius:999px;padding:13px 18px;color:#fff;font-weight:800;background:linear-gradient(110deg,#7c3aed,#a855f7 55%,#0ea5e9);box-shadow:0 12px 35px #7c3aed66;display:flex;align-items:center;gap:10px}
-.ai-launch .ai-spark{font-size:20px}.ai-panel{position:fixed;right:24px;bottom:88px;z-index:1001;width:min(410px,calc(100vw - 24px));height:min(620px,calc(100dvh - 115px));display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:0 25px 90px #0009;backdrop-filter:blur(20px)}
-.ai-panel.open{display:flex}.ai-head{padding:15px 16px;background:linear-gradient(110deg,#7c3aed22,#0ea5e922);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ai-brand{display:flex;align-items:center;gap:10px}.ai-avatar{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#0ea5e9);color:#fff;font-size:19px}.ai-head strong{display:block}.ai-head small{color:var(--muted);font-size:11px}.ai-close{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:7px 10px;color:var(--text)}
-.ai-messages{flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:12px}.ai-msg{max-width:90%;padding:11px 13px;border-radius:15px;background:var(--panel2);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65}.ai-msg.user{align-self:flex-end;background:linear-gradient(130deg,#6d28d9,#4f46e5);color:white;border:0}.ai-msg.assistant{align-self:flex-start}.ai-msg.error{border-color:#fb718566;color:var(--red)}.ai-typing{color:var(--muted);font-size:12px;padding:2px 4px}.ai-suggestions{padding:0 14px 10px;display:flex;gap:7px;overflow:auto}.ai-suggestions button{white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:20px;padding:7px 10px;font-size:11px}
-.ai-compose{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px;align-items:end}.ai-compose textarea{resize:none;max-height:110px;min-height:44px;flex:1;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:11px;outline:none}.ai-send{border:0;border-radius:12px;padding:11px 14px;color:white;font-weight:800;background:linear-gradient(120deg,#7c3aed,#0ea5e9)}.ai-send:disabled{opacity:.5;cursor:not-allowed}.ai-foot{padding:0 13px 10px;color:var(--muted);font-size:10px;text-align:center}
-@media(max-width:600px){.ai-launch{right:14px;bottom:14px}.ai-panel{right:8px;bottom:76px;width:calc(100vw - 16px);height:min(72dvh,620px)}}
-
-/* Mobile fit: compact controls and navigation without shrinking readable text */
-@media (max-width:650px){
-  .app-shell{padding:8px;gap:9px}
-  .sidebar{padding:10px;gap:9px}
-  .sidebar nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;overflow:visible;padding:0}
-  .sidebar nav button{min-width:0;width:100%;min-height:42px;padding:7px 2px;justify-content:center;border-radius:11px}
-  .sidebar nav button>span:not(.nav-icon){display:none}
-  .nav-icon{width:auto;font-size:19px;line-height:1}
-  .brand{gap:8px}
-  .brand-mark{width:32px;height:32px;border-radius:11px;font-size:18px}
-  .topbar{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 11px;margin-bottom:13px}
-  .welcome{flex:1 1 112px;min-width:0}
-  .welcome small{font-size:10px}
-  .welcome strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .top-actions{width:auto;flex:0 1 auto;gap:5px;flex-wrap:nowrap}
-  .top-actions>.icon-btn{flex:0 0 34px;width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:14px}
-  #bkb span{display:none}
-  #out{font-size:0}
-  #out:before{content:"↪";font-size:17px}
-  #lng{font-size:11px!important}
-  .page-head{gap:8px;margin:5px 0 13px}
-  .page-head h1{font-size:clamp(26px,4vw,36px)}
-  .stats-grid{gap:7px;margin-bottom:12px}
-  .stat{padding:11px;border-radius:14px}
-  .stat .symbol{font-size:18px}
-  .panel{padding:12px;border-radius:16px;margin-bottom:11px}
-  .panel-head{gap:7px;margin-bottom:11px}
-  .calendar{gap:3px}
-  .calendar button{min-height:46px;padding:4px;border-radius:9px}
-  .task{gap:8px;padding:10px 0}
-  .task-actions{gap:4px}
-  .ai-launch{right:10px;bottom:10px;padding:10px 13px;gap:7px}
+:root{
+  --bg:#0B0A09;
+  --bg-2:#0E0C0B;
+  --panel:#12100E;
+  --panel-2:#171412;
+  --line:rgba(201,169,106,.16);
+  --line-soft:rgba(255,255,255,.07);
+  --gold:#C9A96A;
+  --gold-bright:#E3C88F;
+  --gold-dim:rgba(201,169,106,.5);
+  --text:#F3EEE5;
+  --muted:#8E877A;
+  --muted-2:#6B655B;
+  --green:#8FB08A;
+  --red:#C4796B;
+  --serif:"Playfair Display",Georgia,serif;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --ar:"Cairo","Segoe UI",sans-serif;
+  --r:14px;
 }
-@media (max-width:380px){
-  .app-shell{padding:6px}
-  .sidebar{padding:8px}
-  .sidebar nav{gap:3px}
-  .sidebar nav button{min-height:39px}
-  .nav-icon{font-size:18px}
-  .topbar{padding:9px}
-  .top-actions{gap:3px}
-  .top-actions>.icon-btn{flex-basis:32px;width:32px;height:32px;min-width:32px}
-  .stat{padding:9px}
-  .stat .label{font-size:11px}
-  .stat strong{font-size:24px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  letter-spacing:.005em;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(760px 420px at 6% -10%,rgba(201,169,106,.10),transparent 62%),
+    radial-gradient(900px 520px at 100% 0%,rgba(201,169,106,.045),transparent 60%);
+}
+h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+p{margin:0}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(201,169,106,.28)}
+
+/* ---------- shell ---------- */
+.app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+.main{display:flex;flex-direction:column;flex:1;min-width:0}
+.wrap{width:100%;max-width:1680px;margin:0 auto}
+
+/* ---------- header ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:rgba(11,10,9,.9);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line-soft);
+  box-shadow:0 1px 0 rgba(201,169,106,.05);
+}
+.topbar-row{
+  display:flex;align-items:center;gap:20px;
+  padding:11px 40px 10px;
+}
+.brand{display:flex;align-items:center;gap:11px;flex:0 0 auto}
+.brand-mark{
+  width:30px;height:30px;display:grid;place-items:center;flex:0 0 30px;
+  border:1px solid var(--line);border-radius:50%;
+  color:var(--gold);font-size:12px;
+  box-shadow:0 0 0 3px rgba(201,169,106,.05) inset;
+}
+.brand-name{font-family:var(--serif);font-size:19px;letter-spacing:.015em;display:block}
+.brand-sub{
+  display:block;font-size:8px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--muted-2);margin-top:1px;
 }
 
-</style></head>
+/* ---------- nav bar ---------- */
+.nav{
+  display:flex;align-items:center;gap:0;
+  flex:1 1 auto;min-width:0;
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.nav::-webkit-scrollbar{display:none}
+.nav a{
+  position:relative;white-space:nowrap;
+  padding:9px 12px 9px;
+  font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1px solid transparent;
+  transition:color .16s ease,border-color .16s ease,background .16s ease;
+}
+.nav a:first-child{padding-left:2px}
+.nav a:hover{color:var(--text);background:rgba(255,255,255,.025)}
+.nav a.active{color:var(--gold-bright);border-bottom-color:var(--gold)}
+
+/* ---------- daily goal strip ---------- */
+.goal-row{
+  display:flex;align-items:center;gap:12px;
+  padding:0 40px 9px;
+  font-size:9px;
+}
+.goal-row .cap{
+  font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);white-space:nowrap;
+}
+.goal-row .fig{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.goal-row .fig b{font-family:var(--serif);font-size:12.5px;font-weight:500;color:var(--text)}
+.goal-row .fig span{font-size:9px;color:var(--muted-2)}
+.goal-row .track{flex:1 1 auto;min-width:40px;height:1px;background:rgba(255,255,255,.1);overflow:hidden}
+.goal-row .track i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright));box-shadow:0 0 8px rgba(201,169,106,.55)}
+.goal-row .left{margin-left:auto;color:var(--muted-2);letter-spacing:.06em;white-space:nowrap}
+.top-actions{order:4;display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-left:2px}
+
+/* ---------- header controls ---------- */
+.ghost{
+  border:1px solid var(--line-soft);border-radius:999px;
+  padding:7px 13px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);background:transparent;
+  transition:color .16s,border-color .16s,background .16s;
+  white-space:nowrap;
+}
+.ghost:hover{color:var(--gold-bright);border-color:var(--line);background:rgba(201,169,106,.06)}
+.ghost.icon{padding:7px 10px;font-size:12px;letter-spacing:0}
+.avatar{
+  width:30px;height:30px;border-radius:50%;flex:0 0 30px;display:grid;place-items:center;
+  border:1px solid var(--line);color:var(--gold);font-family:var(--serif);font-size:12.5px;
+  background:rgba(201,169,106,.07);
+}
+
+/* ---------- page ---------- */
+.page{padding:34px 40px 60px;display:none;animation:fade .32s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:30px;flex-wrap:wrap}
+.eyebrow{
+  display:flex;align-items:center;gap:10px;
+  font-size:8.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);
+  margin-bottom:11px;
+}
+.eyebrow::after{content:"";height:1px;width:34px;background:linear-gradient(90deg,var(--gold-dim),transparent)}
+.page-head h1{font-size:clamp(28px,3.2vw,42px);line-height:1.1;letter-spacing:-.015em}
+.page-head p{color:var(--muted);font-size:13px;margin-top:9px;max-width:56ch}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--line);border-radius:999px;
+  padding:10px 19px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--gold-bright);background:rgba(201,169,106,.06);
+  transition:background .18s,border-color .18s,color .18s,transform .18s;
+}
+.btn:hover{background:rgba(201,169,106,.13);border-color:var(--gold-dim);transform:translateY(-1px)}
+.btn.solid{background:var(--gold);border-color:var(--gold);color:#141110;font-weight:600}
+.btn.solid:hover{background:var(--gold-bright);border-color:var(--gold-bright)}
+.btn.quiet{border-color:var(--line-soft);color:var(--muted);background:transparent}
+.btn.quiet:hover{color:var(--text);border-color:var(--line)}
+.btn.sm{padding:7px 13px;font-size:10px}
+
+/* ---------- stat cards ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--r);overflow:hidden;margin-bottom:26px}
+.stat{
+  background:var(--panel);padding:20px 24px 18px;position:relative;
+  transition:background .2s ease;
+}
+.stat:hover{background:var(--panel-2)}
+.stat::after{content:"";position:absolute;left:0;top:0;height:1px;width:0;background:var(--gold);transition:width .35s ease}
+.stat:hover::after{width:100%}
+.stat .label{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);display:flex;align-items:center;gap:7px}
+.stat .label i{font-style:normal;color:var(--gold);font-size:10px;opacity:.85}
+.stat .value{
+  font-family:var(--serif);font-size:38px;line-height:1;font-weight:500;
+  margin:13px 0 7px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.stat .value small{font-size:12px;font-family:var(--sans);color:var(--muted);letter-spacing:.02em;margin-left:5px}
+.stat .foot{font-size:11px;color:var(--muted-2);display:flex;align-items:center;gap:6px}
+.stat .foot b{color:var(--green);font-weight:500}
+.stat .foot b.down{color:var(--red)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:22px;align-items:start}
+.col{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+/* ---------- panels ---------- */
+.panel{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r);
+  padding:22px 22px 20px;position:relative;
+}
+.panel.gold{border-color:var(--line)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.panel-head h2{font-size:16.5px;letter-spacing:.005em}
+.panel-head .sub{font-size:11px;color:var(--muted-2);margin-top:3px}
+.pill{
+  font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line-soft);border-radius:999px;padding:4px 10px;white-space:nowrap;
+}
+.pill.gold{color:var(--gold);border-color:var(--line)}
+.link-more{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-dim)}
+.link-more:hover{color:var(--gold-bright)}
+
+/* ---------- task list ---------- */
+.task-tools{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.field{
+  background:var(--bg-2);border:1px solid var(--line-soft);border-radius:9px;
+  padding:8px 12px;font-size:12px;color:var(--text);outline:none;
+  transition:border-color .16s,background .16s;
+}
+.field::placeholder{color:var(--muted-2)}
+.field:focus{border-color:var(--line);background:rgba(201,169,106,.045)}
+.field.grow{flex:1 1 160px;min-width:0}
+select.field{appearance:none;cursor:pointer;padding-right:26px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+select.field option{background:#141210;color:var(--text)}
+
+.tasks{display:flex;flex-direction:column}
+.task{
+  display:flex;align-items:flex-start;gap:13px;padding:14px 2px;
+  border-top:1px solid var(--line-soft);
+}
+.task:first-child{border-top:0;padding-top:4px}
+.task .box{
+  width:16px;height:16px;flex:0 0 16px;margin-top:2px;border-radius:5px;
+  border:1px solid rgba(201,169,106,.42);display:grid;place-items:center;
+  color:transparent;font-size:9px;transition:all .16s ease;background:transparent;
+}
+.task .box:hover{border-color:var(--gold);background:rgba(201,169,106,.1)}
+.task.done .box{background:var(--gold);border-color:var(--gold);color:#141110}
+.task .body{flex:1;min-width:0}
+.task .title{font-size:13.5px;font-weight:500;letter-spacing:.005em;line-height:1.45}
+.task .meta{display:flex;align-items:center;gap:9px;margin-top:6px;flex-wrap:wrap}
+.chip{
+  font-family:var(--ar);font-size:11px;line-height:1.5;color:var(--gold);
+  border:1px solid var(--line);border-radius:999px;padding:1px 9px 2px;
+  background:rgba(201,169,106,.05);white-space:nowrap;
+}
+.chip.ar{direction:rtl;unicode-bidi:isolate}
+.when{font-size:10.5px;color:var(--muted-2);letter-spacing:.02em;display:inline-flex;align-items:center;gap:5px}
+.when.late{color:var(--red)}
+.task.done .title{color:var(--muted-2);text-decoration:line-through;text-decoration-color:rgba(201,169,106,.4)}
+.flag{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);white-space:nowrap;padding-top:3px}
+.flag.high{color:var(--red)}
+.flag.med{color:var(--gold-dim)}
+.empty{padding:22px 0;text-align:center;color:var(--muted-2);font-size:12px}
+
+/* ---------- weekly focus chart ---------- */
+.chart{display:flex;align-items:flex-end;gap:10px;height:168px;padding-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:9px;height:100%;cursor:default}
+.bar .stack{width:100%;display:flex;flex-direction:column;justify-content:flex-end;flex:1;position:relative}
+.bar .fill{
+  width:100%;border-radius:6px 6px 2px 2px;min-height:4px;
+  background:linear-gradient(180deg,rgba(201,169,106,.62),rgba(201,169,106,.14));
+  transition:background .2s ease,transform .2s ease;transform-origin:bottom;
+}
+.bar:hover .fill{background:linear-gradient(180deg,var(--gold-bright),rgba(201,169,106,.3))}
+.bar.today .fill{background:linear-gradient(180deg,var(--gold-bright),rgba(201,169,106,.42));box-shadow:0 0 22px rgba(201,169,106,.22)}
+.bar .val{
+  position:absolute;top:-16px;left:0;right:0;text-align:center;
+  font-size:9.5px;color:var(--gold);opacity:0;transition:opacity .16s;font-variant-numeric:tabular-nums;
+}
+.bar:hover .val,.bar.today .val{opacity:1}
+.bar .day{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+.bar.today .day{color:var(--gold)}
+.chart-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.chart-foot span{font-size:10.5px;color:var(--muted-2)}
+.chart-foot b{font-family:var(--serif);font-size:15px;font-weight:500;color:var(--text)}
+.chart-foot b em{font-style:normal;color:var(--green);font-size:11px;font-family:var(--sans);margin-left:6px}
+
+/* ---------- exams ---------- */
+.exams{display:flex;flex-direction:column}
+.exam{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft)}
+.exam:first-child{border-top:0;padding-top:0}
+.days{
+  flex:0 0 46px;text-align:center;border:1px solid var(--line);border-radius:9px;
+  padding:6px 2px 5px;background:rgba(201,169,106,.05);
+}
+.days b{display:block;font-family:var(--serif);font-size:19px;line-height:1;font-weight:500;color:var(--gold-bright)}
+.days small{font-size:7.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+.exam .info{flex:1;min-width:0}
+.exam .subj{display:block;border:0;border-radius:0;padding:0;background:none;font-family:var(--ar);font-size:12.5px;color:var(--text);line-height:1.4}
+.exam .name{font-size:10.5px;color:var(--muted-2);margin-top:2px}
+.exam .date{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);white-space:nowrap}
+
+/* ---------- daily goal ---------- */
+.goal-card{display:flex;align-items:center;gap:20px}
+.ring{
+  --p:77;flex:0 0 92px;width:92px;height:92px;border-radius:50%;position:relative;
+  background:conic-gradient(var(--gold-bright) calc(var(--p)*1%),rgba(255,255,255,.07) 0);
+  display:grid;place-items:center;
+}
+.ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--panel)}
+.ring .in{position:relative;z-index:1;text-align:center;font-family:var(--serif);line-height:1}
+.ring .in b{font-size:20px;font-weight:500}
+.ring .in small{display:block;font-family:var(--sans);font-size:8px;letter-spacing:.16em;color:var(--muted-2);margin-top:3px;text-transform:uppercase}
+.goal-copy{flex:1;min-width:0}
+.goal-copy h3{font-size:14.5px;margin-bottom:4px}
+.goal-copy p{font-size:11.5px;color:var(--muted);line-height:1.5}
+.goal-copy .left{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-dim);margin-top:9px;display:block}
+
+/* ---------- quote ---------- */
+.quote{position:relative;overflow:hidden;border-color:var(--line)}
+.quote .mark{position:absolute;right:14px;top:2px;font-family:var(--serif);font-size:74px;color:rgba(201,169,106,.13);line-height:1}
+.quote blockquote{
+  margin:0;font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.5;
+  letter-spacing:-.005em;max-width:26ch;
+}
+.quote .by{margin-top:12px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+
+/* ---------- secondary pages ---------- */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden}
+.cal .hd{background:var(--panel-2);padding:9px 0;text-align:center;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+.cal .d{background:var(--panel);min-height:74px;padding:8px 9px;font-size:11px;color:var(--muted);position:relative}
+.cal .d.out{color:rgba(142,135,122,.28)}
+.cal .d.today{background:rgba(201,169,106,.07);color:var(--gold-bright)}
+.cal .d b{font-weight:500;font-family:var(--serif);font-size:13px}
+.cal .d i{display:block;margin-top:5px;font-style:normal;font-size:9px;color:var(--gold-dim);line-height:1.3}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.legend span{font-size:10px;color:var(--muted-2);display:inline-flex;align-items:center;gap:6px}
+.legend i{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block}
+
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft);font-size:12.5px}
+.row:first-child{border-top:0;padding-top:0}
+.row .k{color:var(--muted)}
+.row .v{font-family:var(--serif);font-size:15px;color:var(--text)}
+.row .v small{font-family:var(--sans);font-size:10px;color:var(--muted-2);margin-left:4px}
+
+.timer{display:flex;flex-direction:column;align-items:center;gap:20px;padding:14px 0 6px}
+.big-ring{
+  --p:0;width:230px;height:230px;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:conic-gradient(var(--gold-bright) calc(var(--p)*1%),rgba(255,255,255,.06) 0);
+}
+.big-ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel)}
+.big-ring .in{position:relative;z-index:1;text-align:center}
+.big-ring .clock{font-family:var(--serif);font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big-ring .mode{display:block;font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted-2);margin-top:9px}
+
+.flash{
+  min-height:190px;border:1px solid var(--line);border-radius:14px;padding:26px;
+  display:flex;flex-direction:column;justify-content:center;gap:10px;
+  background:linear-gradient(150deg,rgba(201,169,106,.09),rgba(201,169,106,.01));
+}
+.flash .q{font-family:var(--ar);font-size:17px;line-height:1.7;direction:rtl}
+.flash .hint{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+
+.notes{display:flex;flex-direction:column}
+.note{padding:14px 0;border-top:1px solid var(--line-soft)}
+.note:first-child{border-top:0;padding-top:0}
+.note h4{font-size:14px;margin-bottom:5px}
+.note p{font-size:11.5px;color:var(--muted);line-height:1.6}
+.note .tag{font-family:var(--ar);font-size:10px;color:var(--gold-dim);display:block;margin-top:7px}
+
+.subj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.subj{
+  border:1px solid var(--line-soft);border-radius:11px;padding:15px 15px 13px;
+  background:var(--bg-2);transition:border-color .18s,background .18s;
+}
+.subj:hover{border-color:var(--line);background:rgba(201,169,106,.045)}
+.subj .ar{font-family:var(--ar);font-size:13.5px;direction:rtl;text-align:right;line-height:1.5}
+.subj .en{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);margin-top:7px}
+.subj .cnt{font-size:9.5px;color:var(--gold-dim);margin-top:9px;letter-spacing:.08em}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .topbar-row{padding-left:26px;padding-right:26px;gap:14px}
+  .goal-row{padding-left:26px;padding-right:26px}
+  .top-actions .ghost{padding:6px 11px;font-size:9.5px}
+  .page{padding-left:26px;padding-right:26px}
+  .goal-chip .cap{display:none}
+}
+@media (max-width:900px){
+  .topbar-row{flex-wrap:wrap;gap:6px 14px;padding:11px 20px 0}
+  .brand{order:1}
+  .top-actions{order:2;margin-left:auto}
+  .nav{
+    order:3;flex:1 1 100%;
+    border-top:1px solid var(--line-soft);
+    padding:2px 0 0;
+    -webkit-mask-image:linear-gradient(90deg,#000 0,#000 91%,transparent 100%);
+    mask-image:linear-gradient(90deg,#000 0,#000 91%,transparent 100%);
+  }
+  .nav a{padding:11px 12px 12px;font-size:9.5px}
+  .nav a:first-child{padding-left:0}
+  .goal-row{padding:8px 20px 10px;gap:10px}
+  .goal-row .left{display:none}
+  .page{padding:22px 20px 46px}
+  .page-head{margin-bottom:22px;align-items:flex-start}
+  .page-head h1{font-size:28px}
+  .stat{padding:16px 16px 14px}
+  .stat .value{font-size:30px;margin:10px 0 6px}
+  .panel{padding:18px 16px 16px}
+  .chart{height:142px;gap:6px}
+  .quote blockquote{font-size:16px}
+  .grid-3{grid-template-columns:minmax(0,1fr)}
+  .big-ring{width:200px;height:200px}
+  .big-ring .clock{font-size:44px}
+}
+@media (max-width:430px){
+  .stat .label{letter-spacing:.1em;font-size:8px}
+  .stat .value{font-size:26px}
+  .ghost{padding:6px 10px;font-size:9.5px}
+  .brand-name{font-size:17px}
+  .task-tools{flex-direction:column;align-items:stretch}
+  .field.grow{flex:1 1 auto}
+  .goal-card{gap:14px}
+  .ring{flex:0 0 76px;width:76px;height:76px}
+  .cal .d{min-height:56px;padding:6px}
+  .quick-row .field{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- quick add ---------- */
+.quick{display:flex;flex-direction:column;gap:9px}
+.quick-row{display:flex;gap:9px;flex-wrap:wrap}
+.quick-row .field{flex:1 1 120px;min-width:0}
+.quick .btn{align-self:flex-start;margin-top:2px}
+@media (max-width:430px){
+  .stat .label{letter-spacing:.1em;font-size:8px}
+  .quick-row .field{flex:1 1 100%}
+}
+
+/* ---------- schedule import + lessons ---------- */
+.cal .d{cursor:pointer;overflow:hidden}
+.cal .d.sel{background:rgba(201,169,106,.11);box-shadow:inset 0 0 0 1px var(--gold-dim)}
+.cal .d i.les{color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cal .d i.more{color:var(--muted-2);letter-spacing:.04em}
+.sess{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft)}
+.sess:first-child{border-top:0;padding-top:2px}
+.sess .t{font-family:var(--serif);font-size:14px;color:var(--gold-bright);flex:0 0 84px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.sess .m{flex:1 1 auto;min-width:0}
+.sess .m b{display:block;font-weight:500;font-size:13px;line-height:1.45}
+.sess .m span{display:block;font-size:11px;color:var(--muted-2);margin-top:2px;font-family:var(--ar)}
+.sess .w{
+  flex:0 0 auto;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);
+  border:1px solid var(--line-soft);border-radius:999px;padding:2px 8px;
+}
+.sess .w.heavy{color:var(--gold);border-color:var(--line)}
+.sess .dur{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);white-space:nowrap;flex:0 0 auto}
+.empty .btn{display:flex;width:fit-content;margin:14px auto 0}
+.empty b{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-bottom:5px;letter-spacing:.01em}
+.empty{line-height:1.65}
+
+/* ---------- import modal ---------- */
+.overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,5,4,.74);backdrop-filter:blur(6px)}
+.overlay[hidden]{display:none}
+.modal{
+  width:100%;max-width:680px;max-height:88vh;overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:24px 24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.65);
+}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:10px}
+.modal-head h2{font-size:21px}
+.modal-head p{font-size:12px;color:var(--muted);margin-top:7px;max-width:54ch;line-height:1.6}
+.x{
+  border:1px solid var(--line-soft);border-radius:999px;width:28px;height:28px;flex:0 0 28px;
+  display:grid;place-items:center;color:var(--muted);font-size:11px;
+}
+.x:hover{color:var(--gold-bright);border-color:var(--line)}
+.hint{font-size:12px;color:var(--muted-2);line-height:1.75;margin-top:12px}
+.hint code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--gold-dim);
+  background:rgba(201,169,106,.08);padding:1px 5px;border-radius:4px;
+}
+.imp-file{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
+.imp-file .name{font-size:11.5px;color:var(--muted-2)}
+textarea.field{width:100%;min-height:92px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.7}
+.imp-status{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.6}
+.imp-errors{margin-top:10px;padding:12px 14px;border:1px solid rgba(196,121,107,.4);border-radius:10px;background:rgba(196,121,107,.07);font-size:11.5px;color:#E2B4A9;max-height:160px;overflow:auto}
+.imp-errors b{display:block;font-weight:500;color:var(--red);margin-bottom:6px;letter-spacing:.04em}
+.imp-errors div{padding:2px 0;line-height:1.55}
+.imp-list{margin-top:12px;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;padding:2px 12px}
+.imp-list[hidden]{display:none}
+.imp-list .sess{padding:9px 0;gap:10px}
+.imp-list .sess .t{flex:0 0 74px;font-size:13px}
+.imp-list .more-row{padding:9px 0;font-size:11px;color:var(--muted-2);border-top:1px solid var(--line-soft)}
+.modal-foot{display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.modal-foot .left{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted-2);line-height:1.4}
+.modal-foot .right{display:flex;gap:9px;margin-left:auto}
+input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cursor:pointer}
+.btn[disabled]{opacity:.38;cursor:not-allowed;transform:none;pointer-events:none}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;z-index:90;opacity:0;pointer-events:none;
+  transform:translateX(-50%) translateY(10px);
+  transition:opacity .22s ease,transform .22s ease;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:999px;
+  padding:11px 22px;font-size:12px;color:var(--text);text-align:center;
+  box-shadow:0 18px 44px rgba(0,0,0,.55);max-width:calc(100% - 36px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:900px){
+  .sess .t{flex:0 0 72px;font-size:13px}
+  #p-calendar .top-actions{flex-wrap:wrap;gap:8px;width:100%}
+  #p-calendar .top-actions .btn{flex:1 1 100%;justify-content:center}
+  #p-calendar .top-actions .pill{flex:1 1 auto;text-align:center}
+}
+@media (max-width:640px){
+  .overlay{padding:0;align-items:flex-end}
+  .modal{max-width:none;max-height:92vh;border-radius:16px 16px 0 0;padding:18px 16px 18px}
+  .sess{gap:10px}
+  .sess .t{flex:0 0 62px;font-size:13px}
+  .sess .m b{font-size:12.5px}
+  .sess .dur{font-size:10px}
+  .cal .d i{font-size:8.5px;line-height:1.3;margin-top:4px}
+  .cal .d i.les{letter-spacing:.12em;font-size:11px;color:var(--gold)}
+  .modal-foot .right{margin-left:0;width:100%}
+  .modal-foot .right .btn{flex:1 1 auto;justify-content:center}
+  .toast{left:16px;right:16px;bottom:16px;transform:translateY(10px);max-width:none}
+  .toast.show{transform:translateY(0)}
+}
+
+</style>
+</head>
 <body>
-<div id="motion-world" aria-hidden="true">
- <i class="geo cube g1"></i><i class="geo ring g2"></i><i class="geo diamond g3"></i>
- <i class="geo ball g4"></i><i class="geo grid g5"></i><i class="geo cube g6"></i>
-</div>
-<section id="auth" class="auth-wrap"><div class="auth-card">
- <div class="brand"><span class="brand-mark">✦</span><span>StudyDesk</span></div>
- <div class="eyebrow" data-i="tagline">YOUR PERSONAL STUDY SPACE</div><h1 data-i="welcome">Welcome back, learner.</h1><p data-i="authcopy">Sign in to organize your study life and make progress every day.</p>
- <div class="field"><label data-i="username">USERNAME</label><input id="u" autocomplete="username" placeholder="Your username"></div>
- <div class="field"><label data-i="password">PASSWORD</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 4 characters"><label class="show-password"><input id="show-password" type="checkbox"> <span data-i="showPassword">Show password</span></label></div>
- <div class="field" id="grade-field"><label data-i="gradeLabel">SCHOOL GRADE · REQUIRED FOR NEW ACCOUNTS</label><select id="grade"><option value="">Choose your grade</option><optgroup label="Primary"><option value="primary-1">Primary 1</option><option value="primary-2">Primary 2</option><option value="primary-3">Primary 3</option><option value="primary-4">Primary 4</option><option value="primary-5">Primary 5</option><option value="primary-6">Primary 6</option></optgroup><optgroup label="Preparatory"><option value="prep-1">Preparatory 1</option><option value="prep-2">Preparatory 2</option><option value="prep-3">Preparatory 3</option></optgroup><optgroup label="Secondary"><option value="secondary-1">Secondary 1</option><option value="secondary-2">Secondary 2</option><option value="secondary-3">Secondary 3</option></optgroup></select></div>
- <button class="btn primary" id="signin" data-i="signin">Sign in</button><button class="btn" id="signup" data-i="create">Create account</button><div class="error" id="aerr"></div>
- <p class="muted" style="font-size:11px" data-i="local">Your account and study data stay in this browser on this device.</p>
- </div></section>
-<section id="app" hidden><div class="app-shell">
-<aside class="sidebar"><div class="brand"><span class="brand-mark">✦</span><span>StudyDesk</span></div>
-<div><div class="side-label" data-i="workspace">WORKSPACE</div><nav id="tabs">
-<button data-v="tasks" class="active"><span class="nav-icon">▦</span><span data-i="dashboard">Overview</span></button>
-<button data-v="cal"><span class="nav-icon">▣</span><span data-i="calendar">Calendar</span></button>
-<button data-v="stats"><span class="nav-icon">◩</span><span data-i="progress">Progress</span></button>
-<button data-v="focus"><span class="nav-icon">◷</span><span data-i="focus">Focus timer</span></button>
-<button data-v="cards"><span class="nav-icon">▤</span><span data-i="cards">Flashcards</span></button>
-<button data-v="exams"><span class="nav-icon">◇</span><span data-i="exams">Exams</span></button>
-<button data-v="notes"><span class="nav-icon">▧</span><span data-i="notes">Notes</span></button>
-<button data-v="curriculum"><span class="nav-icon">📚</span><span>Curriculum</span></button>
-</nav></div>
-<div class="side-bottom"><div class="goal-box"><span class="muted" data-i="dailygoal">DAILY FOCUS GOAL</span><b id="goal-label">0 / 60 min</b><div class="progress"><i id="goal-bar" style="width:0"></i></div><small class="muted" data-i="keepgoing">Small steps add up. Keep going!</small></div></div>
-</aside>
-<main class="main">
-<header class="topbar"><div class="welcome"><small id="today-label">YOUR STUDY SPACE</small><strong><span data-i="hello">Hello</span>, <span id="who">Student</span> ✨</strong></div><div class="top-actions"><button class="icon-btn" id="thm" title="Theme">◐</button><button class="icon-btn" id="lng">العربية</button><button class="icon-btn" id="bkb">↥ <span data-i="backup">Backup</span></button><button class="icon-btn" id="notif">♧</button><button class="icon-btn" id="out" data-i="signout">Sign out</button></div></header>
-<div id="alerts" aria-live="polite"></div>
-<div class="panel" id="bk" hidden><div class="panel-head"><h2 data-i="backup">Backup</h2><button class="btn small" id="bkclose">✕</button></div><textarea id="bkt" rows="4" placeholder="Exported backup appears here"></textarea><div class="top-actions" style="margin-top:9px"><button class="btn primary" id="bke" data-i="export">Export</button><button class="btn" id="bkd" data-i="download">Download JSON</button><button class="btn" id="bki" data-i="import">Restore backup</button></div></div>
-<section id="v-tasks">
-<div class="page-head"><div><div class="eyebrow" data-i="workspace">WORKSPACE</div><h1 data-i="overviewtitle">Your study overview</h1><p data-i="overviewcopy">Plan your day, stay focused, and make every session count.</p></div><button class="btn primary" onclick="document.querySelector('#tt').focus()" data-i="newtask">＋ New task</button></div>
-<div class="stats-grid"><div class="stat" style="--glow:#8b5cf6"><span class="symbol">▦</span><div class="label" data-i="total">TOTAL TASKS</div><strong id="s-total">0</strong><small class="muted" data-i="alltasks">Across all subjects</small></div><div class="stat" style="--glow:#34d399"><span class="symbol">✓</span><div class="label" data-i="completed">COMPLETED</div><strong id="s-done">0</strong><small class="muted" data-i="keepitup">Keep it up</small></div><div class="stat" style="--glow:#38bdf8"><span class="symbol">◷</span><div class="label" data-i="focusminutes">FOCUS MINUTES</div><strong id="s-focus">0</strong><small class="muted" data-i="today">Today</small></div><div class="stat" style="--glow:#fbbf24"><span class="symbol">◈</span><div class="label" data-i="streak">STUDY STREAK</div><strong id="s-streak">0</strong><small class="muted" data-i="days">Days</small></div></div>
-<div class="content-grid"><div>
-<div class="panel"><div class="panel-head"><h2 data-i="addtask">Create a task</h2><span class="pill">✦ PLAN</span></div><div class="field-grid">
-<div class="field full"><label data-i="taskname">TASK NAME</label><input id="tt" placeholder="What do you need to get done?"></div>
-<div class="field"><label data-i="subject">المادة</label><select id="ts"><option value="">اختار المادة</option></select></div><datalist id="subs"></datalist>
-<div class="field"><label data-i="duedate">DUE DATE & TIME</label><input id="td" type="datetime-local"></div>
-<div class="field"><label data-i="reminder">REMINDER</label><select id="tl"><option value="0">At due time</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></div>
-<div class="field"><label data-i="priority">PRIORITY</label><select id="tp"><option value="1">High</option><option value="2" selected>Medium</option><option value="3">Low</option></select></div>
-<div class="field"><label data-i="repeat">REPEAT</label><select id="tr"><option value="">No repeat</option><option value="d">Daily</option><option value="w">Weekly</option></select></div>
-<div class="field"><label data-i="notesoptional">NOTES</label><input id="tn" placeholder="Optional details"></div>
-<div class="field full"><button class="btn primary" id="add" data-i="addtaskbtn">＋ Add task</button></div></div></div>
-<div class="panel"><div class="panel-head"><h2 data-i="tasks">Your tasks</h2><span class="pill" id="task-count">0 ITEMS</span></div><div class="field-grid" style="margin-bottom:12px"><input id="q" type="search" placeholder="Search tasks"><select id="fs"><option value="">All subjects</option></select><select id="fp"><option value="">All tasks</option><option value="open">Open</option><option value="done">Completed</option><option value="late">Overdue</option><option value="high">High priority</option></select></div><div id="tl-list"></div></div>
-</div><div>
-<div class="panel"><div class="panel-head"><h2 data-i="weeklyfocus">Weekly focus</h2><span class="pill">7 DAYS</span></div><div class="bar-chart" id="mini-chart"></div></div>
-<div class="panel"><div class="panel-head"><h2 data-i="upcoming">Upcoming exams</h2><span class="pill">EXAMS</span></div><div id="mini-exams"></div></div>
-<div class="panel"><div class="panel-head"><h2 data-i="quote">A little reminder</h2>✧</div><p style="font-size:18px;font-weight:800;line-height:1.4" data-i="quoteText">Progress is built one focused session at a time.</p><small class="muted" data-i="quoteSub">You are doing better than you think.</small></div>
-</div></div></section>
-<section id="v-cal" hidden><div class="page-head"><div><div class="eyebrow">PLAN</div><h1 data-i="calendar">Calendar</h1><p data-i="calendarcopy">See your deadlines and plan ahead.</p></div></div><div class="panel"><div class="panel-head"><button class="btn" id="pm">←</button><h2 id="mt"></h2><button class="btn" id="nm">→</button></div><div class="calendar" id="grid"></div></div><div class="panel"><h2 id="dh"></h2><div id="day-list"></div></div></section>
-<section id="v-stats" hidden><div class="page-head"><div><div class="eyebrow">INSIGHTS</div><h1 data-i="progress">Progress</h1><p data-i="progresscopy">See the effort you are putting into your goals.</p></div></div><div id="stats-content"></div></section>
-<section id="v-focus" hidden><div class="page-head"><div><div class="eyebrow">DEEP WORK</div><h1 data-i="focus">Focus timer</h1><p data-i="focuscopy">One thing at a time. You have got this.</p></div></div><div class="panel timer-card"><div class="timer-modes"><button class="btn primary" id="m-f" data-i="focus25">Focus · 25 min</button><button class="btn" id="m-b" data-i="break5">Short break · 5 min</button></div><div class="timer-ring" id="ring"><div class="timer-inner"><div class="clock" id="clock">25:00</div><span class="muted" id="mode-label">FOCUS SESSION</span></div></div><div class="top-actions" style="justify-content:center"><button class="btn primary" id="go" data-i="start">Start session</button><button class="btn" id="rs" data-i="reset">Reset</button></div><p class="muted" id="fmsg"></p></div><div class="stats-grid"><div class="stat"><div class="label" data-i="todayfocus">TODAY'S FOCUS</div><strong id="focus-today">0 min</strong></div><div class="stat"><div class="label" data-i="dailygoal">DAILY GOAL</div><strong id="focus-goal">60 min</strong></div></div></section>
-<section id="v-cards" hidden><div class="page-head"><div><div class="eyebrow">ACTIVE RECALL</div><h1 data-i="cards">Flashcards</h1><p data-i="cardcopy">Remember more with quick review sessions.</p></div></div><div class="content-grid"><div><div class="panel"><h2 data-i="createcard">Create a flashcard</h2><div class="field-grid" style="margin-top:12px"><select id="cs"><option value="">اختار المادة</option></select><input id="cq" placeholder="Question / front"><input id="ca" placeholder="Answer / back"><button class="btn primary" id="cadd" data-i="addcard">Add card</button></div></div><div class="panel" id="rev"></div></div><div class="panel"><h2 data-i="allcards">All cards</h2><div id="clist"></div></div></div></section>
-<section id="v-exams" hidden><div class="page-head"><div><div class="eyebrow">BE READY</div><h1 data-i="exams">Exam countdowns</h1><p data-i="examcopy">Keep important dates in sight.</p></div></div><div class="panel"><div class="field-grid"><input id="en" placeholder="Exam name"><input id="ed" type="date"><button class="btn primary" id="eadd" data-i="addexam">＋ Add exam</button></div></div><div id="elist"></div>
-<div class="panel" style="margin-top:18px"><div class="panel-head"><h2>اختبارات المراجعة</h2><span class="pill">تصحيح تلقائي + أسئلة مقالية</span></div>
-<p class="muted">كوّن اختبارًا من أسئلتك، أو ابدأ اختبارًا محفوظًا. الاختيار من متعدد يُصحح تلقائيًا، والإجابة المقالية تراجعها بنفسك.</p>
-<div class="field-grid">
-<div class="field"><label>اسم الاختبار</label><input id="quiz-name" placeholder="مثال: مراجعة الوحدة الأولى"></div>
-<div class="field"><label>المادة</label><select id="quiz-subject"><option value="">اختار المادة</option></select></div>
-<div class="field"><label>الوحدة / الدرس (اختياري)</label><input id="quiz-topic" placeholder="الوحدة أو الدرس"></div>
-</div>
-<div class="divider" style="height:1px;background:var(--line);margin:16px 0"></div>
-<div class="field-grid">
-<div class="field full"><label>نص السؤال</label><textarea id="quiz-q" rows="2" placeholder="اكتب السؤال هنا"></textarea></div>
-<div class="field"><label>نوع السؤال</label><select id="quiz-type"><option value="mcq">اختيار من متعدد</option><option value="written">مقالي / إجابة قصيرة</option></select></div>
-<div class="field" id="quiz-answer-wrap"><label>رقم الاختيار الصحيح</label><select id="quiz-answer"><option value="0">الاختيار الأول</option><option value="1">الاختيار الثاني</option><option value="2">الاختيار الثالث</option><option value="3">الاختيار الرابع</option></select></div>
-<div class="field" id="quiz-options-wrap"><label>الاختيار الأول</label><input id="quiz-o0" placeholder="الاختيار الأول"></div>
-<div class="field" id="quiz-options-wrap2"><label>الاختيار الثاني</label><input id="quiz-o1" placeholder="الاختيار الثاني"></div>
-<div class="field" id="quiz-options-wrap3"><label>الاختيار الثالث</label><input id="quiz-o2" placeholder="الاختيار الثالث"></div>
-<div class="field" id="quiz-options-wrap4"><label>الاختيار الرابع</label><input id="quiz-o3" placeholder="الاختيار الرابع"></div>
-<div class="field full"><label>تفسير الإجابة / نموذج الإجابة (اختياري)</label><textarea id="quiz-explain" rows="2" placeholder="ليه الإجابة دي صح؟ أو عناصر الإجابة النموذجية"></textarea></div>
-<div class="top-actions"><button class="btn primary" id="quiz-add-q" type="button">＋ إضافة السؤال للاختبار</button><button class="btn" id="quiz-ai-generate" type="button">✦ إنشاء اختبار بالذكاء الاصطناعي</button><small id="quiz-ai-status" class="muted" role="status" aria-live="polite" style="display:block;margin-top:8px"></small></div>
-</div>
-<div id="quiz-draft" class="muted" style="margin-top:12px">لم تضف أسئلة بعد.</div>
-<button class="btn primary" id="quiz-save" type="button" style="margin-top:12px">حفظ الاختبار</button>
-</div>
-<div class="panel"><div class="panel-head"><h2>اختباراتي المحفوظة</h2></div><div id="quiz-list"></div><div id="quiz-run" style="margin-top:14px"></div></div>
-</section>
-<section id="v-notes" hidden><div class="page-head"><div><div class="eyebrow">YOUR KNOWLEDGE</div><h1 data-i="notes">Smart notes</h1><p data-i="notecopy">Keep your important ideas in one place.</p></div></div><div class="content-grid"><div class="panel"><h2 data-i="writeNote">Write a note</h2><div class="field" style="margin:12px 0"><label data-i="subject">SUBJECT</label><input id="ns" list="subs" placeholder="Subject name"></div><textarea id="nt" rows="13" placeholder="Start writing. Your notes save automatically..."></textarea><div class="top-actions" style="margin-top:9px"><button class="btn primary" id="note-done" type="button">Done</button><small class="muted" id="saved-label">Saved locally</small></div></div><div class="panel"><h2 data-i="savedNotes">Saved notes</h2><div class="note-list" id="nl"></div></div></div></section>
+<div class="app">
 
-<section id="v-curriculum" hidden>
- <div class="page-head"><div><div class="eyebrow">EGYPTIAN NATIONAL CURRICULUM</div><h1>My curriculum</h1><p>موادك الدراسية حسب صفك الدراسي، مع روابط الكتب الرسمية.</p></div><span class="pill">2026–2027</span></div>
- <div class="panel">
-  <div class="panel-head"><h2>الصف الدراسي</h2><span class="pill" id="curr-grade">الصف الأول الثانوي</span></div>
-  <div class="field-grid"><div class="field"><label for="curr-grade-select">اختار صفك الدراسي</label><select id="curr-grade-select"><option value="secondary-1">أولى ثانوي</option><option value="secondary-2">تانية ثانوي</option><option value="secondary-3">تالتة ثانوي</option><option value="prep-1">أولى إعدادي</option><option value="prep-2">تانية إعدادي</option><option value="prep-3">تالتة إعدادي</option><option value="primary-1">أولى ابتدائي</option><option value="primary-2">تانية ابتدائي</option><option value="primary-3">تالتة ابتدائي</option><option value="primary-4">رابعة ابتدائي</option><option value="primary-5">خامسة ابتدائي</option><option value="primary-6">سادسة ابتدائي</option></select></div>
-   <div class="field"><label for="curr-term">الفصل الدراسي</label><select id="curr-term"><option value="1">الترم الأول</option><option value="2" disabled>الترم الثاني — لم يتم توثيق كتبه هنا بعد</option></select></div>
-   <div class="field"><label>مصدر المحتوى</label><div class="muted" style="padding:10px 0">الكتب الإلكترونية الرسمية لوزارة التربية والتعليم</div></div>
+  <header class="topbar">
+    <div class="topbar-row">
+      <a class="brand" href="#overview">
+        <span class="brand-mark">✦</span>
+        <span>
+          <span class="brand-name">StudyDesk</span>
+          <span class="brand-sub">Study workspace</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Pages">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#calendar">Calendar</a>
+        <a href="#progress">Progress</a>
+        <a href="#focus">Focus timer</a>
+        <a href="#flashcards">Flashcards</a>
+        <a href="#exams">Exams</a>
+        <a href="#notes">Notes</a>
+        <a href="#curriculum">Curriculum</a>
+      </nav>
+
+      <div class="top-actions">
+        <button class="ghost icon" title="Theme">◐</button>
+        <button class="ghost">العربية</button>
+        <button class="ghost icon" title="Backup">↥</button>
+        <span class="avatar">A</span>
+      </div>
+    </div>
+
+    <div class="goal-row">
+      <span class="cap">Daily focus goal</span>
+      <span class="fig"><b id="goalNow">0</b><span>/ <span id="goalTarget">240</span> min</span></span>
+      <span class="track"><i id="goalBar" style="width:0%"></i></span>
+      <span class="left" id="goalLeft">240 min left</span>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ================= OVERVIEW ================= -->
+    <section class="page on" id="p-overview">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Good evening, Adam</div>
+          <h1>Your study overview</h1>
+          <p>Plan your day, stay focused, and make every session count.</p>
+        </div>
+        <button class="btn solid" id="newTaskBtn">＋ New task</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="label"><i>▦</i> Total tasks</div>
+          <div class="value" id="statTasks">0</div>
+          <div class="foot" id="statTasksFoot">No tasks yet</div>
+        </div>
+        <div class="stat">
+          <div class="label"><i>✓</i> Completed</div>
+          <div class="value" id="statDone">0</div>
+          <div class="foot" id="statDoneFoot">Nothing finished yet</div>
+        </div>
+        <div class="stat">
+          <div class="label"><i>◷</i> Focus minutes</div>
+          <div class="value" id="statFocus">0</div>
+          <div class="foot">No focus logged today</div>
+        </div>
+        <div class="stat">
+          <div class="label"><i>◈</i> Study streak</div>
+          <div class="value">0<small>days</small></div>
+          <div class="foot">No streak yet</div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:22px">
+        <div class="panel-head">
+          <div>
+            <h2>Today's sessions</h2>
+            <div class="sub" id="todaySub">From your timetable</div>
+          </div>
+          <span class="pill" id="todayPill">0 lessons · 0 min</span>
+        </div>
+        <div id="todayRows"></div>
+      </div>
+
+      <div class="layout">
+        <div class="col">
+          <div class="panel gold">
+            <div class="panel-head">
+              <div>
+                <h2>Your tasks</h2>
+                <div class="sub" id="taskSub">No tasks yet</div>
+              </div>
+              <span class="pill gold" id="taskPill">0 items</span>
+            </div>
+            <div class="tasks" id="tasks"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Quick add</h2>
+                <div class="sub">Drop a task in and keep going</div>
+              </div>
+              <span class="pill">New</span>
+            </div>
+            <div class="quick">
+              <input class="field" type="text" id="taskTitle" placeholder="What do you need to get done?">
+              <div class="quick-row">
+                <select class="field" id="taskSubject"><option value="">Subject</option></select>
+                <input class="field" type="date" id="taskDate">
+                <select class="field" id="taskLevel">
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              <button class="btn solid sm" id="taskAdd">＋ Add task</button>
+            </div>
+          </div>
+
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Weekly focus</h2>
+                <div class="sub">Minutes studied each day</div>
+              </div>
+              <span class="pill">7 days</span>
+            </div>
+            <div class="empty">
+              <b>No focus sessions yet</b>
+              Run the focus timer and the minutes you log land here.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2>Upcoming exams</h2></div>
+              <span class="pill">Exams</span>
+            </div>
+            <div class="empty">
+              <b>No exam dates yet</b>
+              Your assessments for this term are not in the timetable file.
+            </div>
+          </div>
+
+          <div class="panel gold">
+            <div class="panel-head">
+              <div><h2>Daily focus goal</h2></div>
+              <span class="pill gold" id="goalPct">0%</span>
+            </div>
+            <div class="goal-card">
+              <div class="ring" id="goalRing" style="--p:0">
+                <div class="in"><b id="goalRingNow">0</b><small>of 240</small></div>
+              </div>
+              <div class="goal-copy">
+                <h3 id="goalCopyTitle">Nothing logged yet today</h3>
+                <p>Start a focus session and this ring fills as the minutes add up.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel quote">
+            <span class="mark">”</span>
+            <blockquote>Progress is built one focused session at a time.</blockquote>
+            <div class="by">A little reminder</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CALENDAR ================= -->
+    <section class="page" id="p-calendar">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Plan</div>
+          <h1>Calendar</h1>
+          <p>Your timetable, your deadlines, and the month ahead.</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn solid" id="importBtn">＋ Import schedule</button>
+          <button class="ghost icon" id="prevMonth" title="Previous month">←</button>
+          <span class="pill" id="monthLabel">December 2026</span>
+          <button class="ghost icon" id="nextMonth" title="Next month">→</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="cal" id="calGrid"></div>
+        <div class="legend">
+          <span><i></i> Lesson</span><span><i style="background:var(--gold-bright)"></i> Today</span>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:22px">
+        <div class="panel-head"><h2 id="dayTitle">Monday, 14 December</h2><span class="pill" id="dayPill">0 lessons</span></div>
+        <div class="rows" id="dayRows"></div>
+      </div>
+    </section>
+
+    <!-- ================= PROGRESS ================= -->
+    <section class="page" id="p-progress">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Insights</div>
+          <h1>Progress</h1>
+          <p>See the effort you are putting into your goals.</p>
+        </div>
+        <span class="pill">This month</span>
+      </div>
+      <div class="stats" style="margin-bottom:22px">
+        <div class="stat"><div class="label"><i>◷</i> Total focus</div><div class="value">0<small>h</small></div><div class="foot">No focus logged yet</div></div>
+        <div class="stat"><div class="label"><i>✓</i> Tasks done</div><div class="value" id="progDone">0</div><div class="foot">Nothing finished yet</div></div>
+        <div class="stat"><div class="label"><i>◈</i> Best streak</div><div class="value">0<small>days</small></div><div class="foot">No streak yet</div></div>
+        <div class="stat"><div class="label"><i>◑</i> Avg / day</div><div class="value">0<small>min</small></div><div class="foot">Goal: 240 min</div></div>
+      </div>
+      <div class="two">
+        <div class="panel">
+          <div class="panel-head"><h2>Focus by subject</h2><span class="pill">Minutes</span></div>
+          <div class="empty">
+            <b>Nothing logged yet</b>
+            Focus minutes are recorded per subject once you start the timer.
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Last 30 days</h2><span class="pill">Daily</span></div>
+          <div class="empty">
+            <b>No history yet</b>
+            This chart fills in as you log focus sessions.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FOCUS ================= -->
+    <section class="page" id="p-focus">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Deep work</div>
+          <h1>Focus timer</h1>
+          <p>One thing at a time. You have got this.</p>
+        </div>
+        <span class="pill">Pomodoro</span>
+      </div>
+      <div class="two">
+        <div class="panel gold">
+          <div class="timer">
+            <div class="big-ring" id="bigRing" style="--p:0">
+              <div class="in"><div class="clock" id="clock">25:00</div><span class="mode" id="modeLabel">Focus session</span></div>
+            </div>
+            <div class="top-actions">
+              <button class="btn solid" id="startBtn">Start session</button>
+              <button class="btn quiet" id="resetBtn">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head"><h2>Today</h2><span class="pill">Sessions</span></div>
+            <div class="rows">
+              <div class="row"><span class="k">Focus minutes</span><span class="v">0</span></div>
+              <div class="row"><span class="k">Daily goal</span><span class="v">240</span></div>
+              <div class="row"><span class="k">Sessions completed</span><span class="v">0</span></div>
+              <div class="row"><span class="k">Longest session</span><span class="v">0<small>min</small></span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>What to work on</h2><span class="pill gold" id="focusPill">Today</span></div>
+            <div class="rows" id="focusNext"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FLASHCARDS ================= -->
+    <section class="page" id="p-flashcards">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Active recall</div>
+          <h1>Flashcards</h1>
+          <p>Remember more with quick review sessions.</p>
+        </div>
+        <span class="pill">0 cards</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Your deck</h2><span class="pill gold">Empty</span></div>
+        <div class="empty">
+          <b>No flashcards yet</b>
+          Cards you write will be reviewed here, one at a time.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= EXAMS ================= -->
+    <section class="page" id="p-exams">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Deadlines</div>
+          <h1>Exams</h1>
+          <p>Keep important dates in sight.</p>
+        </div>
+        <span class="pill">0 exams</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Upcoming</h2><span class="pill">0 exams</span></div>
+        <div class="empty">
+          <b>No exam dates yet</b>
+          Your timetable file holds lessons only, so no assessment dates were imported.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= NOTES ================= -->
+    <section class="page" id="p-notes">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Library</div>
+          <h1>Notes</h1>
+          <p>Keep your important ideas in one place.</p>
+        </div>
+        <span class="pill">0 notes</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Your notes</h2><span class="pill">Empty</span></div>
+        <div class="empty">
+          <b>No notes yet</b>
+          Notes you write will collect here, newest first.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CURRICULUM ================= -->
+    <section class="page" id="p-curriculum">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">2026 – 2027</div>
+          <h1>My curriculum</h1>
+          <p>Your subjects, with the lessons each one has in your timetable.</p>
+        </div>
+        <span class="pill">Secondary 1 · Term 1</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Subjects</h2><span class="pill" id="subjPill">0 subjects</span></div>
+        <div class="subj-grid" id="subjGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= IMPORT MODAL ================= -->
+    <div class="overlay" id="impOverlay" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="impTitle">Import schedule</h2>
+            <p>Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.</p>
+          </div>
+          <button class="x" id="impClose" title="Close">✕</button>
+        </div>
+
+        <p class="hint">One lesson per row: <code>date, start, end, subject, lesson, weight</code><br>
+          Date <code>2026-12-14</code> · start <code>15:30</code> · end <code>16:10</code> · weight <code>heavy</code>, <code>medium</code> or <code>light</code>. A header row is optional, and a duration in minutes works instead of an end time.</p>
+
+        <div class="imp-file">
+          <label class="btn quiet sm" for="impFile">Choose file</label>
+          <input type="file" id="impFile" accept=".csv,.json,.txt,text/csv,application/json,text/plain" hidden>
+          <span class="name" id="impFileName">No file chosen</span>
+        </div>
+
+        <textarea class="field" id="impText" spellcheck="false" placeholder="date,start,end,subject,lesson,weight&#10;2026-12-14,15:30,16:10,عربي,حل تدريبات النحو — الوحدة الثالثة,heavy&#10;2026-12-14,16:15,16:55,رياضيات,تفاضل — تمارين 3-0,medium"></textarea>
+
+        <div class="imp-errors" id="impErrors" hidden></div>
+        <div class="imp-status" id="impStatus">Choose a file or paste rows to see a preview.</div>
+        <div class="imp-list" id="impPreview" hidden></div>
+
+        <div class="modal-foot">
+          <div class="left">
+            <input type="checkbox" id="impAppend">
+            <label for="impAppend">Add to the lessons already in the calendar</label>
+          </div>
+          <div class="right">
+            <button class="btn quiet" id="impCancel">Cancel</button>
+            <button class="btn solid" id="impConfirm" disabled>Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
   </div>
- </div>
- <div class="panel"><div class="panel-head"><h2>مواد أولى ثانوي</h2><span class="muted">اختار المادة عشان تربطها بالمساعد الذكي</span></div><div class="curriculum-grid" id="curr-subjects"></div></div>
- <div class="panel" id="curriculum-outline"><div class="panel-head"><h2>فهرس المنهج الموثّق</h2><span class="pill">قيد الإضافة</span></div><p class="muted">اختار مادة لعرض الوحدات والدروس التي تم التحقق من فهرسها. لن نضيف عناوين غير مؤكدة.</p></div>
- <div class="panel"><div class="panel-head"><h2>مساحة مذاكرة المادة</h2><span class="pill" id="curr-selected-subject">لم تختر مادة بعد</span></div><div class="field-grid"><div class="field"><label for="curr-unit">الوحدة</label><select id="curr-unit" disabled><option value="">اختار المادة الأول</option></select></div><div class="field"><label for="curr-lesson">الدرس الحالي</label><select id="curr-lesson" disabled><option value="">اختار الوحدة الأول</option></select></div></div><div class="top-actions" style="margin-top:12px"><button class="btn primary" id="curr-ask-ai" type="button">ذاكر مع StudyDesk AI ✦</button><a class="btn" href="https://studentbooks.moe.gov.eg/Books" target="_blank" rel="noopener">مكتبة كتب الوزارة ↗</a></div><p class="muted" style="margin-bottom:0">اختيار المادة والدرس هنا يضيف سياقًا للمساعد الذكي. لن ننسب فهرسًا أو أسئلة للوزارة إلا بعد فحص الكتاب نفسه.</p></div>
- <div class="panel"><b>مصادر رسمية متاحة حاليًا</b><div class="curriculum-grid" style="margin-top:12px"><article class="curriculum-card"><strong>تقييمات التاريخ — الأسبوع 9</strong><small>أداءات وتقييمات الصف الأول الثانوي 2026–2027</small><a href="https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/ClassrHomeAssessmentsTest/History_Sec1_TR1_W9.pdf" target="_blank" rel="noopener">فتح ملف الوزارة ↗</a></article><article class="curriculum-card"><strong>تقييمات الرياضيات — الأسبوع 3</strong><small>أداءات وتقييمات الصف الأول الثانوي 2026–2027</small><a href="https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/ClassrHomeAssessmentsTest/Math_AR_Sec1_TR1_W3.pdf" target="_blank" rel="noopener">فتح ملف الوزارة ↗</a></article><article class="curriculum-card"><strong>تقييمات الإنجليزية — الأسبوع 10</strong><small>لغة أجنبية أولى · الصف الأول الثانوي 2026–2027</small><a href="https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/ClassrHomeAssessmentsTest/English_Sec1_TR1_W10.pdf" target="_blank" rel="noopener">فتح ملف الوزارة ↗</a></article></div><p class="muted" style="margin-bottom:0">دي ملفات تقييمات أسبوعية وليست بديلًا عن الكتب الدراسية أو فهرس المنهج الكامل.</p></div>
-</section>
-<footer class="muted" style="text-align:center;padding:22px;font-size:11px">StudyDesk · Learn · Plan · Achieve</footer>
-</main></div></section>
-
-<button class="ai-launch" id="ai-launch" type="button" aria-label="Open StudyDesk AI"><span class="ai-spark">✦</span><span>StudyDesk AI</span></button>
-<aside class="ai-panel" id="ai-panel" aria-label="StudyDesk AI Assistant">
- <div class="ai-head"><div class="ai-brand"><div class="ai-avatar">✦</div><div><strong>StudyDesk AI</strong><small id="ai-status">Your personal study assistant</small></div></div><button class="ai-close" id="ai-close" type="button" aria-label="Close assistant">✕</button></div>
- <div class="ai-messages" id="ai-messages" aria-live="polite"><div class="ai-msg assistant" id="ai-welcome">Hi! I'm your StudyDesk assistant. Ask me to explain a lesson, make a quiz, or plan your study day.</div></div>
- <div class="ai-suggestions" id="ai-suggestions"><button type="button">Make a study plan</button><button type="button">Quiz me</button><button type="button">Summarize my notes</button></div>
- <form class="ai-compose" id="ai-form"><textarea id="ai-input" rows="1" maxlength="2000" placeholder="Ask StudyDesk AI..." aria-label="Message"></textarea><button class="ai-send" id="ai-send" type="submit">➤</button></form>
- <div class="ai-foot">Your study data is shared with Gemini only when you send a message.</div>
-</aside>
+</div>
 <script>
-const $=s=>document.querySelector(s), mem={};const get=(k,d)=>{try{let v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return mem[k]??d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{mem[k]=v}};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const key=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-let me=null,D={},view='tasks',cur=new Date(),selDay=key(Date.now()),editId=0,flip=false;
-const fresh=()=>({tasks:[],focus:{},cards:[],exams:[],notes:{},quizzes:[],goal:60});
-async function hash(u,p){try{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{return btoa(u+':'+p)}}
-async function auth(create){let u=$('#u').value.trim().toLowerCase(),p=$('#pw').value,users=get('sd_users',{}),grade=$('#grade').value;if(!u||p.length<4){$('#aerr').textContent='Enter a username and password of at least 4 characters.';return}if(create&&!grade){$('#aerr').textContent=lang==='ar'?'اختار صفك الدراسي الأول.':'Choose your school grade first.';return}let h=await hash(u,p);if(create){if(users[u]){$('#aerr').textContent='Username already exists. Sign in instead.';return}users[u]=h;put('sd_users',users);put('sd_grade_'+u,grade)}else if(users[u]!==h){$('#aerr').textContent='Incorrect username or password.';return}put('sd_session',u);$('#u').value=$('#pw').value='';$('#aerr').textContent='';start(u)}
-function start(u){me=u;D={...fresh(),...get('sd_data_'+u,fresh())};$('#auth').hidden=true;$('#app').hidden=false;$('#who').textContent=u;render()}
-const save=()=>{if(me)put('sd_data_'+me,D)};
-$('#signin').onclick=()=>auth(false);$('#signup').onclick=()=>auth(true);$('#show-password').addEventListener('change',e=>{$('#pw').type=e.target.checked?'text':'password'});$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')auth(false)});
-$('#out').onclick=()=>{put('sd_session',null);me=null;$('#app').hidden=true;$('#auth').hidden=false;$('#pw').value=''};
-$('#tabs').onclick=e=>{let b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render()};
-function renderCurriculum(){
- const grade=get('sd_grade_'+me,'secondary-1')||'secondary-1';
- put('sd_grade_'+me,grade);
- $('#curr-grade-select').value=grade;
- const names={'secondary-1':'الصف الأول الثانوي','secondary-2':'الصف الثاني الثانوي','secondary-3':'الصف الثالث الثانوي','prep-1':'الصف الأول الإعدادي','prep-2':'الصف الثاني الإعدادي','prep-3':'الصف الثالث الإعدادي','primary-1':'الصف الأول الابتدائي','primary-2':'الصف الثاني الابتدائي','primary-3':'الصف الثالث الابتدائي','primary-4':'الصف الرابع الابتدائي','primary-5':'الصف الخامس الابتدائي','primary-6':'الصف السادس الابتدائي'};
- $('#curr-grade').textContent=names[grade]||'الصف غير محدد';
- const host=$('#curr-subjects');
- if(grade!=='secondary-1'){host.innerHTML='<div class="empty" style="grid-column:1/-1">المحتوى المنظم المتاح حاليًا هو نموذج أولى ثانوي. هنضيف باقي الصفوف بعد توثيق كتب كل صف.</div>';return}
- const arabicSubjects=[['الرياضيات','المنهج باللغة العربية','رياضيات'],['العلوم المتكاملة','المنهج باللغة العربية','علوم'],['البرمجة والذكاء الاصطناعي','المنهج باللغة العربية','برمجة']];
- const languageSubjects=[['Math','المنهج باللغة الإنجليزية','Math'],['Integrated Science','المنهج باللغة الإنجليزية','Science'],['Programming & Artificial Intelligence','المنهج باللغة الإنجليزية','Programming']];
- const sharedSubjects=[['اللغة العربية','كتاب الطالب + القصة + القواعد الأساسية للنحو والصرف','عربي'],['اللغة الإنجليزية','اللغة الأجنبية الأولى','English'],['الفلسفة والمنطق','كتاب المادة','فلسفة'],['التاريخ','مصر الحضارة: حضارة مصر والعالم القديم','تاريخ'],['التربية الدينية الإسلامية','كتاب التربية الدينية الإسلامية للترم الأول','دين إسلامي'],['التربية الدينية المسيحية','كتاب التربية الدينية المسيحية للترم الأول','دين مسيحي'],['اللغة الإنجليزية (لغة أجنبية ثانية)','كتاب اللغة الإنجليزية كلغة ثانية','English 2'],['اللغة الفرنسية (لغة أجنبية ثانية)','كتاب اللغة الفرنسية كلغة ثانية','Français 2'],['اللغة الإسبانية (لغة أجنبية ثانية)','كتاب اللغة الإسبانية كلغة ثانية','Español'],['اللغة الألمانية (لغة أجنبية ثانية)','كتاب اللغة الألمانية كلغة ثانية','Deutsch'],['اللغة الإيطالية (لغة أجنبية ثانية)','كتاب اللغة الإيطالية كلغة ثانية','Italiano'],['قصة أبو الفوارس عنترة','قصة اللغة العربية المقررة','القصة'],['القواعد الأساسية للنحو والصرف','مرجع الوزارة العام للمرحلة الثانوية — راجع توزيع مدرسك','نحو وصرف']];
- const subjects=[...arabicSubjects,...languageSubjects,...sharedSubjects];
- const active=get('sd_curr_subject_'+me,'');
- const bookLinks={
- 'اللغة العربية':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/arabic_1sec_t1.pdf',
- 'اللغة الإنجليزية':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf',
- 'الرياضيات':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_AR_Tr1_Secondary.pdf',
- 'العلوم المتكاملة':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_ARABIC_1_Secondary_TR1.pdf',
- 'الفلسفة والمنطق':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Philosophy_and_Logic_Tr1_1sec.pdf',
- 'التاريخ':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/History_Sec1_Tr1.pdf',
- 'البرمجة والذكاء الاصطناعي':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_AR__Sec1_Tr1.pdf',
- 'التربية الدينية الإسلامية':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/deen_islamy_1sec_t1_t2.pdf',
- 'التربية الدينية المسيحية':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Christian_1sec_t1.pdf',
- 'اللغة الإنجليزية (لغة أجنبية ثانية)':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf',
- 'اللغة الفرنسية (لغة أجنبية ثانية)':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Une_deuxieme_langue_francaise_Sec1_Tr1.pdf',
- 'اللغة الإسبانية (لغة أجنبية ثانية)':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Espanol_language_Sec1_Tr1.pdf',
- 'اللغة الألمانية (لغة أجنبية ثانية)':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Deutschl_anguage_Sec1_Tr1.pdf',
- 'اللغة الإيطالية (لغة أجنبية ثانية)':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Italiano_language_Sec1_Tr1.pdf',
- 'قصة أبو الفوارس عنترة':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Arabic_language_STORY_Sec1_Tr1.pdf',
- 'القواعد الأساسية للنحو والصرف':'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf'
- };
- const bilingualNames={'اللغة العربية':'Arabic / اللغة العربية','اللغة الإنجليزية':'English / اللغة الإنجليزية','الرياضيات':'Math / رياضيات','العلوم المتكاملة':'Science / علوم','الفلسفة والمنطق':'Philosophy & Logic / فلسفة ومنطق','التاريخ':'History / تاريخ','البرمجة والذكاء الاصطناعي':'Programming & AI / برمجة وذكاء اصطناعي','التربية الدينية الإسلامية':'Islamic Education / تربية دينية إسلامية','التربية الدينية المسيحية':'Christian Education / تربية دينية مسيحية','اللغة الإنجليزية (لغة أجنبية ثانية)':'English 2 / إنجليزي لغة ثانية','اللغة الفرنسية (لغة أجنبية ثانية)':'French / فرنسي','اللغة الإسبانية (لغة أجنبية ثانية)':'Spanish / إسباني','اللغة الألمانية (لغة أجنبية ثانية)':'German / ألماني','اللغة الإيطالية (لغة أجنبية ثانية)':'Italian / إيطالي','قصة أبو الفوارس عنترة':'Antarah Story / قصة عنترة','القواعد الأساسية للنحو والصرف':'Grammar & Morphology / نحو وصرف'};
- const card=([name,desc,tag])=>'<article class="curriculum-card"><span class="pill">'+tag+'</span><strong>'+esc(bilingualNames[name]||name)+'</strong><small>'+desc+'</small><button class="btn small '+(active===name?'primary':'')+'" type="button" data-curr-subject="'+esc(name)+'">اختيار المادة</button><a href="'+(bookLinks[name]||'https://studentbooks.moe.gov.eg/Books')+'" target="_blank" rel="noopener">فتح كتاب الوزارة ↗</a></article>';
- host.innerHTML='<section class="curriculum-track"><div class="panel-head"><h3>مواد العربي</h3><span class="muted">المواد التي تُدرّس باللغة العربية</span></div><div class="curriculum-grid">'+arabicSubjects.map(card).join('')+'</div></section><section class="curriculum-track" style="margin-top:18px"><div class="panel-head"><h3>مواد اللغات</h3><span class="muted">المواد التي تُدرّس باللغة الإنجليزية</span></div><div class="curriculum-grid">'+languageSubjects.map(card).join('')+'</div></section><section class="curriculum-track" style="margin-top:18px"><div class="panel-head"><h3>مواد مشتركة / لغات أخرى</h3><span class="muted">مواد إضافية حسب نظام المدرسة</span></div><div class="curriculum-grid">'+sharedSubjects.map(card).join('')+'</div></section>';
- $('#curr-selected-subject').textContent=active||'لم تختر مادة بعد';
- const outline=$('#curriculum-outline');
- const outlines={
- 'التاريخ':{title:'التاريخ — مصر الحضارة',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/History_Sec1_Tr1.pdf',units:[
- ['الوحدة الأولى: مدخل لدراسة حضارة مصر والعالم القديم',['الحضارة والتاريخ','مصادر دراسة الحضارات','عوامل قيام الحضارات']],
- ['الوحدة الثانية: حضارة مصر القديمة (الفرعونية)',['ملامح من تاريخ مصر القديمة','الحياة الاقتصادية','الحياة السياسية والإدارية','الحياة الاجتماعية','الحياة الدينية','الحياة الثقافية والفكرية']],
- ['الوحدة الثالثة: حضارة بلاد العراق القديم وحضارة فينيقيا',['حضارة بلاد العراق القديم','حضارة فينيقيا']],
- ['الوحدة الرابعة: حضارة اليونان وحضارة الرومان',['الحضارة اليونانية «الإغريقية»','مصر تحت حكم البطالمة','الحضارة الرومانية','مصر تحت حكم الرومان']]]},
- 'العلوم المتكاملة':{title:'العلوم المتكاملة',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_ARABIC_1_Secondary_TR1.pdf',units:[
- ['الوحدة الأولى: النظام البيئي المائي',['الغلاف المائي على كوكب الأرض','الخواص الكيميائية للماء','الخواص الفيزيائية للماء','المحاليل المائية وخواصها','الأهمية البيولوجية للماء','التكيفات البيولوجية للكائنات الحية في البيئة المائية','تأثير غازات الهواء الجوي على البيئات المائية','تأثير الضوء والإشعاع الشمسي على البيئات المائية','تأثير الضغط المائي على الكائنات الحية','التوازن البيئي ودور الإنسان في استدامة الحياة المائية']],
- ['الوحدة الثانية: الغلاف الجوي',['مكونات وطبقات الغلاف الجوي','التفاعلات الكيميائية في الغلاف الجوي','العوامل الفيزيائية وتأثيرها في الغلاف الجوي','الغلاف الجوي ودور العلم في استدامته']]]},
- 'اللغة العربية':{title:'اللغة العربية',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/arabic_1sec_t1.pdf',units:[
- ['الوحدة الأولى: قيم عربية',['مكارم الأخلاق وحاتم الطائي (قراءة)','شباب تسامى للعلا وكهول (شعر) — للسموأل','قيم الحياة الزوجية (نثر) — لأمامة بنت الحارث']],
- ['الوحدة الثانية: التسامح والسلام',['قيم اجتماعية (قراءة) — شوقي ضيف','العفو مأمول (شعر) — كعب بن زهير','من أجل حياة كريمة (نص قرآني — سورة الأنعام 151–152)']],
- ['الوحدة الثالثة: العلم والأخلاق',['تكنولوجيا المعلومات (قراءة) — د. نبيل علي','ابدأ بنفسك (شعر) — أبو الأسود الدؤلي','آداب صناعة الكُتّاب (نثر) — عبد الحميد بن يحيى الكاتب']]]},
- 'قصة أبو الفوارس عنترة':{title:'قصة أبو الفوارس عنترة بن شداد',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Arabic_language_STORY_Sec1_Tr1.pdf',units:[
- ['قصة أبو الفوارس عنترة بن شداد',['مغنى القافلة','البطل الثائر','الطريق إلى الحقيقة','حوار ساخن','خطبة عبلة','البطل الحر','انتصار','علاقة قلقة','رحيل عبلة','حياة الغرباء','الفارس النبيل','المهر الغالي','رحلة المخاطر','إقامة كريمة','عودة إلى الديار','خاتمة سعيدة']]]},
- 'اللغة الإنجليزية (لغة أجنبية ثانية)':{title:'English as a Second Foreign Language',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf',units:[
- ['Unit 1 — Back to School',['Who am I?','About Me','My Classroom and Me','About Me Post']],
- ['Unit 2 — Daily Routine and Healthy Life',['My Daily Routine','Technology in my Day']],
- ['Unit 3 — My Time at School',['My Time at School']],
- ['Review 1',['Review 1']]]},
- 'اللغة الفرنسية (لغة أجنبية ثانية)':{title:'Français — langue étrangère seconde',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Une_deuxieme_langue_francaise_Sec1_Tr1.pdf',units:[
- ['Unit 1',['Le Club de ma classe']],
- ['Unit 2',['Le Club des artistes']],
- ['Unit 3',['Le Club des lecteurs']],
- ['Unit 4',['Le Club des athlètes']]]},
- 'اللغة الإيطالية (لغة أجنبية ثانية)':{title:'Italiano — seconda lingua straniera',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Italiano_language_Sec1_Tr1.pdf',units:[
- ['Unit 1',['Benvenuti!']],
- ['Unit 2',['Il ragazzo o la ragazza?']],
- ['Unit 3',['A scuola']],
- ['Unit 4',['Di dove sei?']],
- ['Unit 5',['Tempo libero']],
- ['Unit 6',['Perché non venite a casa mia?']]]},
- 'اللغة الإسبانية (لغة أجنبية ثانية)':{title:'Español — segunda lengua extranjera',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Espanol_language_Sec1_Tr1.pdf',units:[]},
- 'اللغة الألمانية (لغة أجنبية ثانية)':{title:'Deutsch — zweite Fremdsprache',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Deutschl_anguage_Sec1_Tr1.pdf',units:[]},
- 'القواعد الأساسية للنحو والصرف':{title:'القواعد الأساسية للنحو والصرف — مرجع المرحلة الثانوية',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf',units:[
- ['الوحدة الأولى: الكلمة وأقسامها',['الكلام المفيد وأجزاؤه وأقسام الكلمة','علامات الاسم','علامات الفعل','علامات الحرف']],
- ['الوحدة الثانية: الاسم وأقسامه',['الاسم: مذكر أو مؤنث','الاسم: مفرد — مثنى — جمع','الاسم: نكرة — معرفة','الاسم: مقصور — منقوص — ممدود']],
- ['الوحدة الثالثة: الفعل وأقسامه',['أقسام الفعل من حيث الزمن','أقسام الفعل من حيث بنيته','أقسام الفعل من حيث تصرفه','أقسام الفعل من حيث معموله وتركيبه','اسم الفعل']],
- ['الوحدة الرابعة: المعرب والمبني من الأسماء والأفعال',['المعرب والمبني من الأسماء','الأسماء الخمسة وإعرابها','الممنوع من الصرف','المعرب والمبني من الأفعال','الأفعال الخمسة وإعرابها']],
- ['الوحدة الخامسة: مرفوعات الأسماء',['المبتدأ والخبر','كان وأخواتها','أفعال المقاربة والرجاء والشروع','إن وأخواتها','لا النافية للجنس','الفاعل','نائب الفاعل']],
- ['الوحدة السادسة: منصوبات الأسماء',['المفعول به','المفعول المطلق','المفعول لأجله','المفعول معه','ظرفا الزمان والمكان','الحال','الاستثناء','المنادى','التمييز']],
- ['الوحدة السابعة: مجرورات الأسماء',['المجرور بحرف الجر','المجرور بالإضافة']],
- ['الوحدة الثامنة: التوابع',['النعت','العطف','التوكيد','البدل']],
- ['الوحدة التاسعة: الأساليب',['أسلوب الشرط','أسلوب القسم','أسلوب المدح والذم','أسلوب التعجب','أسلوب الإغراء والتحذير','أسلوب الاختصاص','أسلوب الاستفهام']],
- ['الوحدة العاشرة: الجمل',['الجمل التي لها محل من الإعراب','الجمل التي لا محل لها من الإعراب']],
- ['الوحدة الحادية عشرة: الميزان الصرفي والمشتقات',['الميزان الصرفي','الكشف في المعاجم','إسناد الأفعال إلى الضمائر','المصدر وصوغه','المشتقات']],
- ['الوحدة الثانية عشرة: همزتا الوصل والقطع',['همزتا الوصل والقطع','علامات الترقيم']]]},
- 'الفلسفة والمنطق':{title:'الفلسفة والمنطق',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Philosophy_and_Logic_Tr1_1sec.pdf',units:[
- ['الوحدة الأولى: الفلسفة',['التفكير الإنساني','الفلسفة وطبيعة الموقف الفلسفي']],
- ['الوحدة الثانية: المنطق',['مبادئ المنطق (الحدود — القضايا)','الاستدلال (تعريفه — أنواعه)']]]},
- 'اللغة الإنجليزية':{title:'اللغة الإنجليزية',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf',units:[
- ['Unit 1',['Egypt’s Heritage']],
- ['Unit 2',['Hands Help, Hearts Care']],
- ['Unit 3',['Truth Vs. Lies']],
- ['Unit 4',['Save and Shine']],
- ['Unit 5',['Using Technology at Schools']],
- ['Unit 6',['Job Hunting']]]},
- 'التربية الدينية الإسلامية':{title:'التربية الدينية الإسلامية',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/deen_islamy_1sec_t1_t2.pdf',units:[
- ['الوحدة الأولى: إيمان وإحسان',['الإيمان بالله الواحد الأحد','النظافة من الإيمان','حكمة الرسول ﷺ ورحمته']],
- ['الوحدة الثانية: نظرات حول الزواج في الإسلام',['الزواج في الإسلام','الرسول ﷺ زوجًا','الزوجة المجادلة']],
- ['الوحدة الثالثة: الإسلام والعمل الصالح',['الاستعداد ليوم القيامة بالعمل الصالح','الدعاء ودوام الصلة بالله عز وجل','الرسول ﷺ صاحبًا']]]},
- 'التربية الدينية المسيحية':{title:'التربية الدينية المسيحية',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Christian_1sec_t1.pdf',units:[
- ['الوحدة الأولى: العقيدة',['الله واحد مثلث الأقانيم','طبيعة السيد المسيح له المجد','تدبير الخلاص (التجسد والفداء)','سر الإفخارستيا (تأسيسه وممارسته في الكنيسة الأولى)','الوحي في الكتاب المقدس','القديسة مريم والدة الإله']],
- ['الوحدة الثانية: العبادة',['معالم الطريق الروحي','فاعلية الصلاة والصوم','التوبة والاعتراف والتناول','محفوظات: مزامير وصلوات وأقوال الآباء']]]},
- 'البرمجة والذكاء الاصطناعي':{title:'البرمجة والذكاء الاصطناعي',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_AR__Sec1_Tr1.pdf',units:[
- ['الوحدة الأولى: ما هي المعلومات؟',['المعلومات والوسائط','أخلاقيات المعلومات']],
- ['الوحدة الثانية: القوانين والحقوق في مجتمع المعلومات',['البيانات الشخصية','حقوق الملكية الفكرية','استخدام المعلومات والكشف عنها']],
- ['الوحدة الثالثة: أمن المعلومات',['تهديدات وإجراءات مواجهة أمن المعلومات (1)','التهديدات والتدابير المضادة في أمن المعلومات (2)','التهديدات والتدابير المضادة في أمن المعلومات (3)','تقنيات المعلومات للسلامة (1): التشفير','تقنيات المعلومات للسلامة (2): التوقيع الرقمي وSSL/TLS']],
- ['الوحدة الرابعة: تكنولوجيا المعلومات والمجتمع',['تطور تكنولوجيا المعلومات']],
- ['الوحدة الخامسة: الاتصالات',['تطوير وسائل الاتصال','الاتصال وأشكاله','الإنترنت والاتصالات']],
- ['الوحدة السادسة: تصميم المعلومات',['التناظري والرقمي','النظام الثنائي وكمية البيانات','النظام السادس عشر (Hexadecimal)','التمثيل الرقمي للأحرف','العمليات الحسابية العددية (1): جمع وطرح الأعداد الثنائية','العمليات الحسابية العددية (2): المتممات والطرح بالمكملات','رقمنة الصوت','رقمنة الصور وتمثيل اللون','التمثيل الرقمي وضغط الفيديو','تصميم البيانات']],
- ['الوحدة السابعة: الكمبيوترات',['بنية الكمبيوتر: المكونات الخمسة الرئيسية','برامج الكمبيوتر: الأجهزة والبرمجيات','الدوائر المنطقية ودائرتا الجمع النصفي والكامل']],
- ['الوحدة الثامنة: الشبكات',['شبكات الكمبيوتر','عناوين IP وأسماء النطاقات','بروتوكول الاتصال وآلية TCP/IP','آلية عمل صفحات الويب والبريد الإلكتروني','عملية إرسال واستقبال رسائل البريد الإلكتروني','سرعة نقل البيانات على الشبكات']],
- ['الوحدة التاسعة: قواعد البيانات',['قواعد البيانات (1): نظام إدارة قواعد البيانات وأنواعها','قواعد البيانات (2): قاعدة البيانات العلائقية','أنظمة المعلومات وتكامل النظم وERP']],
- ['الوحدة العاشرة: تحليل البيانات',['أنواع البيانات وطرق التحليل','تحليل البيانات (1): جمع البيانات ومقاييس النزعة المركزية','تحليل البيانات (2): الرباعيات ومخطط الصندوق والشارب','تحليل البيانات (3): التباين والانحراف المعياري','تحليل البيانات (4): المخططات المبعثرة والارتباط والجدولة المتقاطعة','تحليل البيانات (5): تحليل الانحدار وخط الانحدار']],
- ['الوحدة الحادية عشرة: المحاكاة',['النمذجة: مفهوم النموذج وتصنيفاته وخطوات بنائه','المحاكاة (1): المراجع في جداول البيانات ومفهوم المحاكاة','المحاكاة (2): الأعداد العشوائية وطريقة مونت كارلو','قوائم الانتظار (الطوابير): نمذجة وقت الانتظار وطول الطابور']],
- ['الوحدة الثانية عشرة: الخوارزميات والبرمجة',['الخوارزميات: المخططات الانسيابية وهياكل التحكم ولغات البرمجة','أساسيات البرمجة (1): الدالة print والمتغيرات والعمليات الحسابية في Python','أساسيات البرمجة (2): التكرار بعبارة for والتفرع بعبارة if في Python','البرمجة التطبيقية (1): المصفوفات (القوائم) أحادية وثنائية الأبعاد','البرمجة التطبيقية (2): الدوال في Python (الوسيطات وقيمة الإرجاع)']],
- ['الوحدة الثالثة عشرة: الذكاء الاصطناعي وتطوير الويب',['الذكاء الاصطناعي التوليدي: كيف يعمل وكيف نستخدمه بمسؤولية','HTML وCSS: بناء هيكل صفحة الويب وتنسيق شكلها','HTML وJavaScript: جعل صفحة الويب تفاعلية','إنشاء صفحة ويب ثابتة بمساعدة الذكاء الاصطناعي التوليدي','إنشاء صفحات ويب تفاعلية بالذكاء الاصطناعي وعرض موقعك تقديميًا','تطوير تطبيق اختبارات بالذكاء الاصطناعي ومراجعته','تطوير لعبة تكسير القوالب (1) و(2) بمساعدة الذكاء الاصطناعي','ملخص لعبة تكسير القوالب وعرضها التقديمي']]]},
- 'الرياضيات':{title:'الرياضيات',book:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_AR_Tr1_Secondary.pdf',units:[
- ['الوحدة الأولى: الجبر والعلاقات والدوال',['مقدمة عن الأعداد المركبة','تحديد نوع جذري المعادلة التربيعية','العلاقة بين جذري معادلة الدرجة الثانية ومعاملات حدودها','إشارة الدالة','متباينات الدرجة الثانية في مجهول واحد']],
- ['الوحدة الثانية: التشابه',['تشابه المضلعات','تشابه المثلثات','العلاقة بين مساحتي سطحي مضلعين متشابهين','تطبيقات التشابه في الدائرة']],
- ['الوحدة الثالثة: نظريات التناسب في المثلث',['المستقيمات المتوازية والأجزاء المتناسبة','منصفا الزاوية والأجزاء المتناسبة']],
- ['الوحدة الرابعة: حساب المثلثات',['الزاوية الموجهة','القياس الستيني والقياس الدائري لزاوية','الدوال المثلثية','الزوايا المنتسبة','التمثيل البياني للدوال المثلثية','إيجاد قياس زاوية بمعلومية إحدى نسبها المثلثية']]]}
- };
- const data=outlines[active];
- const unitKey='sd_curr_unit_'+me+'_'+encodeURIComponent(active||'');
- const lessonKey='sd_curr_lesson_'+me+'_'+encodeURIComponent(active||'');
- const unitSelect=$('#curr-unit'),lessonSelect=$('#curr-lesson');
- const savedUnit=get(unitKey,''),savedLesson=get(lessonKey,'');
- unitSelect.innerHTML='<option value="">اختار الوحدة</option>'+(data?data.units.map(u=>'<option value="'+esc(u[0])+'">'+esc(u[0])+'</option>').join(''):'');
- unitSelect.disabled=!data||!data.units.length;
- unitSelect.value=data&&data.units.some(u=>u[0]===savedUnit)?savedUnit:'';
- const fillCurrLessons=()=>{
-  const unit=data&&data.units.find(u=>u[0]===unitSelect.value);
-  const lessons=unit?unit[1]:[];
-  lessonSelect.innerHTML='<option value="">اختار الدرس</option>'+lessons.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
-  lessonSelect.disabled=!unit;
-  lessonSelect.value=lessons.includes(savedLesson)?savedLesson:'';
- };
- fillCurrLessons();
- unitSelect.onchange=()=>{put(unitKey,unitSelect.value);put(lessonKey,'');fillCurrLessons()};
- lessonSelect.onchange=()=>put(lessonKey,lessonSelect.value);
- if(data){
-  const count=data.units.reduce((n,u)=>n+u[1].length,0);
-  outline.innerHTML='<div class="panel-head"><h2>فهرس '+data.title+'</h2><span class="pill">'+(count?count+' درسًا · 2026–2027':'الفهرس قيد الإضافة')+'</span></div>'+(count?data.units.map(u=>'<div style="padding:12px 0;border-top:1px solid var(--line)"><b>'+u[0]+'</b><ol style="margin:8px 0 0;padding-inline-start:24px">'+u[1].map(lesson=>'<li style="padding:3px 0">'+lesson+'</li>').join('')+'</ol></div>').join(''):'<p class="muted">رابط كتاب الوزارة متاح، لكن لم نضف فهرس الوحدات بعد. استخدم الكتاب نفسه للتأكد من الدروس.</p>')+'<a class="btn primary" style="display:inline-block;text-decoration:none;margin-top:10px" href="'+data.book+'" target="_blank" rel="noopener">فتح كتاب الوزارة PDF ↗</a><p class="muted">الفهرس من بيانات الكتاب الدراسي 2026–2027 المرتبط ببوابة الوزارة. استخدم ملف الكتاب لمراجعة التفاصيل قبل المذاكرة.</p>';
- }else{
-  outline.innerHTML='<div class="panel-head"><h2>فهرس المنهج الموثّق</h2><span class="pill">قيد التوثيق</span></div><p class="muted">لسه ما أضفناش فهرسًا متحققًا للمادة دي. افتح كتاب الوزارة من الرابط الرسمي، وبعد التحقق هنضيف الوحدات والدروس هنا.</p><a href="https://ellibrary.moe.gov.eg/Books-sec/" target="_blank" rel="noopener" style="color:var(--blue);font-weight:800">مكتبة كتب المرحلة الثانوية الرسمية ↗</a>';
- }
- // Unit and lesson selections are restored per subject above.
+var SEED_LESSONS = [{"date":"2026-12-08","start":"15:30","mins":40,"subject":"تاريخ","title":"الحضارة والتاريخ","w":"heavy"},{"date":"2026-12-08","start":"16:15","mins":40,"subject":"عربي","title":"مكارم الأخلاق وقيم الحياة الطيبة","w":"medium"},{"date":"2026-12-08","start":"17:00","mins":40,"subject":"فلسفة","title":"د ١ · تعريف التفكير الإنساني وتطبيقاته","w":"medium"},{"date":"2026-12-08","start":"17:45","mins":40,"subject":"Science","title":"U1 L1 · Hydrosphere on Planet Earth","w":"medium"},{"date":"2026-12-08","start":"18:55","mins":40,"subject":"عربي","title":"نوائح تعلم مجال القراءة","w":"light"},{"date":"2026-12-08","start":"19:40","mins":40,"subject":"منطق","title":"د ١ · تعريف المنطق","w":"light"},{"date":"2026-12-09","start":"15:30","mins":40,"subject":"عربي","title":"قيم اجتماعية","w":"heavy"},{"date":"2026-12-09","start":"16:15","mins":40,"subject":"تاريخ","title":"مصادر دراسة الحضارات","w":"heavy"},{"date":"2026-12-09","start":"17:00","mins":40,"subject":"Science","title":"U1 L2 · Chemical Properties of Water","w":"heavy"},{"date":"2026-12-09","start":"17:45","mins":40,"subject":"عربي","title":"تكنولوجيا المعلومات","w":"medium"},{"date":"2026-12-09","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٢ · أساليب التفكير الإنساني","w":"medium"},{"date":"2026-12-09","start":"19:40","mins":40,"subject":"منطق","title":"د ٢ · عوامل الوقوع في أخطاء التفكير","w":"medium"},{"date":"2026-12-10","start":"15:30","mins":40,"subject":"رياضيات","title":"الوحدة ١","w":"heavy"},{"date":"2026-12-10","start":"16:15","mins":40,"subject":"عربي","title":"لمحة بلاغية + الصورة الفنية والمجاز","w":"medium"},{"date":"2026-12-10","start":"17:00","mins":40,"subject":"عربي","title":"علم البيان: التشبيه والاستعارة","w":"medium"},{"date":"2026-12-10","start":"17:45","mins":40,"subject":"Science","title":"U1 L3 · Physical Properties of Water","w":"medium"},{"date":"2026-12-10","start":"18:55","mins":40,"subject":"English","title":"Unit 1 · Egypt's Heritage ج١","w":"medium"},{"date":"2026-12-13","start":"15:30","mins":40,"subject":"عربي","title":"علم البديع","w":"heavy"},{"date":"2026-12-13","start":"16:15","mins":40,"subject":"Science","title":"U1 L4 · Aqueous Solutions & their Properties","w":"heavy"},{"date":"2026-12-13","start":"17:00","mins":40,"subject":"عربي","title":"علم المعاني","w":"medium"},{"date":"2026-12-13","start":"17:45","mins":40,"subject":"تاريخ","title":"عوامل قيام الحضارات","w":"medium"},{"date":"2026-12-13","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٣ · أهمية التفكير الإنساني والفلسفة","w":"light"},{"date":"2026-12-13","start":"19:40","mins":40,"subject":"منطق","title":"د ٣ · المنطق والعلوم","w":"light"},{"date":"2026-12-14","start":"15:30","mins":40,"subject":"منطق","title":"د ٤ · الحدود المنطقية","w":"heavy"},{"date":"2026-12-14","start":"16:15","mins":40,"subject":"رياضيات","title":"الوحدة ٢","w":"heavy"},{"date":"2026-12-14","start":"17:00","mins":40,"subject":"Science","title":"U1 L5 · Biological Importance of Water","w":"medium"},{"date":"2026-12-14","start":"17:45","mins":40,"subject":"English","title":"Unit 1 · Egypt's Heritage ج٢","w":"medium"},{"date":"2026-12-14","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات شاملة على البلاغة","w":"light"},{"date":"2026-12-15","start":"15:30","mins":40,"subject":"تاريخ","title":"ملامح من تاريخ مصر القديمة","w":"heavy"},{"date":"2026-12-15","start":"16:15","mins":40,"subject":"فلسفة","title":"د ٤ · التفكير الناقد والتفكير الإبداعي","w":"heavy"},{"date":"2026-12-15","start":"17:00","mins":40,"subject":"عربي","title":"الأدب في العصر الجاهلي","w":"medium"},{"date":"2026-12-15","start":"17:45","mins":40,"subject":"عربي","title":"الأدب في عصر صدر الإسلام","w":"medium"},{"date":"2026-12-15","start":"18:55","mins":40,"subject":"English","title":"Unit 2 · Hands Help, Hearts Care ج١","w":"medium"},{"date":"2026-12-15","start":"19:40","mins":40,"subject":"English","title":"Unit 2 · Hands Help, Hearts Care ج٢","w":"medium"},{"date":"2026-12-16","start":"15:30","mins":40,"subject":"عربي","title":"الأدب في العصر الأموي","w":"heavy"},{"date":"2026-12-16","start":"16:15","mins":40,"subject":"عربي","title":"نص: شباب تسامى للعلا وكهول","w":"heavy"},{"date":"2026-12-16","start":"17:00","mins":40,"subject":"منطق","title":"د ٥ · الكليات الخمس","w":"heavy"},{"date":"2026-12-16","start":"17:45","mins":40,"subject":"Science","title":"U1 L6 · Biological Adaptations (Aquatic)","w":"heavy"},{"date":"2026-12-16","start":"18:55","mins":40,"subject":"English","title":"Unit 3 · Truth Vs. Lies ج١","w":"heavy"},{"date":"2026-12-17","start":"15:30","mins":40,"subject":"عربي","title":"نص: العفو مأمول","w":"heavy"},{"date":"2026-12-17","start":"16:15","mins":40,"subject":"عربي","title":"نص: ابدأ بنفسك","w":"heavy"},{"date":"2026-12-17","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الاقتصادية","w":"heavy"},{"date":"2026-12-17","start":"17:45","mins":40,"subject":"منطق","title":"د ٦ · المفاهيم والمصطلحات","w":"heavy"},{"date":"2026-12-17","start":"18:55","mins":40,"subject":"Science","title":"U1 L7 · Effect of Atmospheric Air Gases","w":"heavy"},{"date":"2026-12-17","start":"19:40","mins":40,"subject":"فلسفة","title":"د ١ · نشأة الفلسفة","w":"light"},{"date":"2026-12-20","start":"15:30","mins":40,"subject":"عربي","title":"نص: قيم الحياة الروحية","w":"heavy"},{"date":"2026-12-20","start":"16:15","mins":40,"subject":"English","title":"Unit 3 · Truth Vs. Lies ج٢","w":"heavy"},{"date":"2026-12-20","start":"17:00","mins":40,"subject":"رياضيات","title":"الوحدة ٣","w":"heavy"},{"date":"2026-12-20","start":"17:45","mins":40,"subject":"Science","title":"U1 L8 · Effect of Light & Solar Radiation","w":"medium"},{"date":"2026-12-20","start":"18:55","mins":40,"subject":"English","title":"Review 1 ج١","w":"medium"},{"date":"2026-12-20","start":"19:40","mins":40,"subject":"English","title":"Review 1 ج٢","w":"medium"},{"date":"2026-12-21","start":"15:30","mins":40,"subject":"عربي","title":"نص: من أجل حياة كريمة","w":"heavy"},{"date":"2026-12-21","start":"16:15","mins":40,"subject":"عربي","title":"نص: آداب صناعة الكتاب","w":"heavy"},{"date":"2026-12-21","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة السياسية والإدارية","w":"heavy"},{"date":"2026-12-21","start":"17:45","mins":40,"subject":"فلسفة","title":"د ٢ · مباحث الفلسفة الأساسية ومشكلاتها","w":"heavy"},{"date":"2026-12-21","start":"18:55","mins":40,"subject":"منطق","title":"د ٧ · القضايا المنطقية","w":"heavy"},{"date":"2026-12-22","start":"15:30","mins":40,"subject":"عربي","title":"كان الناقصة والتامة","w":"heavy"},{"date":"2026-12-22","start":"16:15","mins":40,"subject":"عربي","title":"أفعال المقاربة والرجاء والشروع","w":"heavy"},{"date":"2026-12-22","start":"17:00","mins":40,"subject":"English","title":"Unit 5 · Using Technology ج١","w":"heavy"},{"date":"2026-12-22","start":"17:45","mins":40,"subject":"منطق","title":"د ٨ · الاستقراء في القضايا الحكمية","w":"medium"},{"date":"2026-12-22","start":"18:55","mins":40,"subject":"Science","title":"U1 L9 · Effect of Water Pressure on Organisms","w":"light"},{"date":"2026-12-22","start":"19:40","mins":40,"subject":"English","title":"Unit 4 · Save and Shine","w":"light"},{"date":"2026-12-23","start":"15:30","mins":40,"subject":"عربي","title":"اسم الفاعل: صوغه وإعماله","w":"heavy"},{"date":"2026-12-23","start":"16:15","mins":40,"subject":"English","title":"Unit 5 · Using Technology ج٢","w":"heavy"},{"date":"2026-12-23","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الاجتماعية","w":"medium"},{"date":"2026-12-23","start":"17:45","mins":40,"subject":"فلسفة","title":"د ٣ · تعريفات الفلسفة","w":"medium"},{"date":"2026-12-23","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات عامة على الوحدة الأولى","w":"light"},{"date":"2026-12-24","start":"15:30","mins":40,"subject":"عربي","title":"صيغ المبالغة: أوزانها وإعمالها","w":"heavy"},{"date":"2026-12-24","start":"16:15","mins":40,"subject":"English","title":"Unit 6 · Job Hunting ج١","w":"heavy"},{"date":"2026-12-24","start":"17:00","mins":40,"subject":"English","title":"Unit 6 · Job Hunting ج٢","w":"heavy"},{"date":"2026-12-24","start":"17:45","mins":40,"subject":"Science","title":"U1 L10 · Ecological Balance & Human Role","w":"medium"},{"date":"2026-12-24","start":"18:55","mins":40,"subject":"رياضيات","title":"الوحدة ٤ + مراجعة شاملة","w":"medium"},{"date":"2026-12-24","start":"19:40","mins":40,"subject":"منطق","title":"د ١ · تعريف الاستدلال","w":"light"},{"date":"2026-12-27","start":"15:30","mins":40,"subject":"منطق","title":"د ٢ · الاستدلال المباشر (العكس)","w":"heavy"},{"date":"2026-12-27","start":"16:15","mins":40,"subject":"عربي","title":"اسم المفعول: صوغه وإعماله","w":"medium"},{"date":"2026-12-27","start":"17:00","mins":40,"subject":"تاريخ","title":"الحياة الدينية","w":"medium"},{"date":"2026-12-27","start":"17:45","mins":40,"subject":"Science","title":"U2 L1 · Components & Layers of the Atmosphere","w":"medium"},{"date":"2026-12-27","start":"18:55","mins":40,"subject":"عربي","title":"تدريبات عامة على الوحدة الثانية","w":"light"},{"date":"2026-12-27","start":"19:40","mins":40,"subject":"فلسفة","title":"د ٤ · أهمية الفلسفة للإنسان والمجتمع","w":"light"},{"date":"2026-12-28","start":"15:30","mins":40,"subject":"Science","title":"U2 L2 · Chemical Reactions in the Atmosphere","w":"heavy"},{"date":"2026-12-28","start":"16:15","mins":40,"subject":"عربي","title":"أسئلة وتدريبات عامة شاملة","w":"medium"},{"date":"2026-12-28","start":"17:00","mins":40,"subject":"Science","title":"U2 L3 · Physical Factors & their Effect","w":"medium"},{"date":"2026-12-28","start":"17:45","mins":40,"subject":"English","title":"Review 2 ج١","w":"medium"},{"date":"2026-12-28","start":"18:55","mins":40,"subject":"عربي","title":"التعبير الوظيفي","w":"light"},{"date":"2026-12-29","start":"15:30","mins":40,"subject":"عربي","title":"عنترة: ملخص أهم أحداث القصة","w":"heavy"},{"date":"2026-12-29","start":"16:15","mins":40,"subject":"تاريخ","title":"الحياة الثقافية والفكرية","w":"heavy"},{"date":"2026-12-29","start":"17:00","mins":40,"subject":"منطق","title":"د ٣ · الاستدلال غير المباشر (القياس)","w":"heavy"},{"date":"2026-12-29","start":"17:45","mins":40,"subject":"عربي","title":"التعبير الإبداعي","w":"medium"},{"date":"2026-12-29","start":"18:55","mins":40,"subject":"فلسفة","title":"د ٥ · مهارات التفكير الفلسفي","w":"medium"},{"date":"2026-12-30","start":"15:30","mins":40,"subject":"English","title":"Story · Old Man and the Sea ج٢","w":"heavy"},{"date":"2026-12-30","start":"16:15","mins":40,"subject":"English","title":"Review 2 ج٢","w":"medium"},{"date":"2026-12-30","start":"17:00","mins":40,"subject":"English","title":"Story · Old Man and the Sea ج١","w":"medium"},{"date":"2026-12-30","start":"17:45","mins":40,"subject":"عربي","title":"أسئلة عامة على القصة","w":"light"},{"date":"2026-12-30","start":"18:55","mins":40,"subject":"Science","title":"U2 L4 · Atmosphere & the Role of Science","w":"light"}];
+function initApp(){
+  var doc = document;
+  var rootEl = doc.getElementById('p-overview');
+  var PFX = (rootEl && rootEl.className.indexOf('sd-') === 0) ? 'sd-' : '';
+  var ON = PFX + 'on', ACTIVE = PFX + 'active', DONE = PFX + 'done';
+
+  function $(id){ return doc.getElementById(id); }
+  function all(sel){ return Array.prototype.slice.call(doc.querySelectorAll(sel)); }
+  function el(tag, cls, text){
+    var n = doc.createElement(tag);
+    if(cls) n.className = cls;
+    if(text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  /* ================= pages ================= */
+  var pages = ['overview','calendar','progress','focus','flashcards','exams','notes','curriculum'];
+  var links = all('#nav a');
+
+  function show(id){
+    if(pages.indexOf(id) < 0) id = 'overview';
+    pages.forEach(function(p){
+      var page = $('p-' + p);
+      if(page) page.classList.toggle(ON, p === id);
+    });
+    links.forEach(function(a){
+      a.classList.toggle(ACTIVE, a.getAttribute('href') === '#' + id);
+    });
+    window.scrollTo(0,0);
+    if(id === 'calendar') renderCalendar();
+    if(id === 'overview'){ renderToday(); renderTasks(); }
+    if(id === 'progress') renderStats();
+    if(id === 'focus') renderFocusNext();
+    if(id === 'curriculum') renderCurriculum();
+  }
+
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var id = (a.getAttribute('href') || '#overview').slice(1);
+      if(history.pushState) history.pushState(null,'','#' + id);
+      show(id);
+    });
+  });
+  window.addEventListener('popstate', function(){ show(location.hash.slice(1)); });
+
+  /* ================= tasks ================= */
+  var TSTORE = 'studydesk.tasks.v1';
+  var tasks = [];
+
+  function loadTasks(){
+    try {
+      var raw = window.localStorage.getItem(TSTORE);
+      if(!raw) return;
+      var arr = JSON.parse(raw);
+      if(Object.prototype.toString.call(arr) === '[object Array]'){
+        tasks = arr.filter(function(t){ return t && typeof t.title === 'string' && t.title; });
+      }
+    } catch(e){ /* storage blocked: start with no tasks */ }
+  }
+
+  function saveTasks(){
+    try { window.localStorage.setItem(TSTORE, JSON.stringify(tasks)); }
+    catch(e){ toast('This browser blocked local storage, so tasks last only until you close the page.'); }
+  }
+
+  function renderStats(){
+    var open = 0, done = 0;
+    tasks.forEach(function(t){ if(t.done) done++; else open++; });
+    if($('statTasks')) $('statTasks').textContent = String(tasks.length);
+    if($('statDone')) $('statDone').textContent = String(done);
+    if($('statTasksFoot')) $('statTasksFoot').textContent = tasks.length ? (open + ' still open') : 'No tasks yet';
+    if($('statDoneFoot')) $('statDoneFoot').textContent = done ? (done + ' finished') : 'Nothing finished yet';
+    if($('progDone')) $('progDone').textContent = String(done);
+  }
+
+  function levelLabel(v){
+    return v === 'high' ? 'High' : (v === 'low' ? 'Low' : 'Medium');
+  }
+
+  function renderTasks(){
+    var list = $('tasks');
+    if(!list) return;
+    list.innerHTML = '';
+
+    var open = 0, done = 0;
+    tasks.forEach(function(t){ if(t.done) done++; else open++; });
+    if($('taskPill')) $('taskPill').textContent = tasks.length + (tasks.length === 1 ? ' item' : ' items');
+    if($('taskSub')) $('taskSub').textContent = tasks.length
+      ? (open + ' open · ' + done + ' finished')
+      : 'No tasks yet';
+
+    if(!tasks.length){
+      var empty = el('div', PFX + 'empty');
+      empty.appendChild(el('b', '', 'No tasks yet'));
+      empty.appendChild(doc.createTextNode('Add one below and it shows up here.'));
+      list.appendChild(empty);
+      renderStats();
+      return;
+    }
+
+    tasks.forEach(function(t){
+      var row = el('div', PFX + 'task' + (t.done ? ' ' + DONE : ''));
+      var box = el('button', PFX + 'box', '✓');
+      box.type = 'button';
+      box.setAttribute('aria-label', t.done ? 'Completed' : 'Complete');
+      box.addEventListener('click', function(){
+        t.done = !t.done;
+        saveTasks();
+        renderTasks();
+      });
+      row.appendChild(box);
+
+      var body = el('div', PFX + 'body');
+      body.appendChild(el('div', PFX + 'title', t.title));
+      var meta = el('div', PFX + 'meta');
+      if(t.subject) meta.appendChild(el('span', PFX + 'chip ' + PFX + 'ar', t.subject));
+      if(t.due) meta.appendChild(el('span', PFX + 'when', dayLabel(t.due)));
+      body.appendChild(meta);
+      row.appendChild(body);
+
+      var flagCls = PFX + 'flag' + (t.level === 'high' ? ' ' + PFX + 'high' : (t.level === 'medium' ? ' ' + PFX + 'med' : ''));
+      row.appendChild(el('span', flagCls, levelLabel(t.level)));
+      list.appendChild(row);
+    });
+    renderStats();
+  }
+
+  function addTask(){
+    var input = $('taskTitle');
+    if(!input) return;
+    var title = input.value.trim();
+    if(!title){ input.focus(); return; }
+    tasks.push({
+      title: title,
+      subject: $('taskSubject') ? $('taskSubject').value : '',
+      due: $('taskDate') ? $('taskDate').value : '',
+      level: $('taskLevel') ? $('taskLevel').value : 'medium',
+      done: false
+    });
+    input.value = '';
+    saveTasks();
+    renderTasks();
+    toast('Task added');
+  }
+
+  function fillSubjects(){
+    var sel = $('taskSubject');
+    var date = $('taskDate');
+    if(date && !date.value) date.value = isoOf(new Date());
+    if(!sel) return;
+    var seen = {}, list = [];
+    lessons.forEach(function(l){
+      if(l.subject && !seen[l.subject]){ seen[l.subject] = 1; list.push(l.subject); }
+    });
+    list.sort();
+    sel.innerHTML = '';
+    var head = el('option', '', 'Subject');
+    head.value = '';
+    sel.appendChild(head);
+    list.forEach(function(sub){
+      var o = el('option', '', sub);
+      o.value = sub;
+      sel.appendChild(o);
+    });
+  }
+
+  /* ================= focus timer ================= */
+  var clock = $('clock');
+  var ring = $('bigRing');
+  var startBtn = $('startBtn');
+  var resetBtn = $('resetBtn');
+  var total = 25 * 60, left = total, timer = null;
+  function paint(){
+    if(!clock) return;
+    var m = Math.floor(left / 60), s = left % 60;
+    clock.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    if(ring) ring.style.setProperty('--p', String(Math.round((1 - left / total) * 100)));
+  }
+  function tick(){
+    if(left > 0){ left -= 1; paint(); }
+    else if(timer){ clearInterval(timer); timer = null; if(startBtn) startBtn.textContent = 'Start session'; }
+  }
+  if(startBtn && clock){
+    startBtn.addEventListener('click', function(){
+      if(timer){ clearInterval(timer); timer = null; startBtn.textContent = 'Resume'; }
+      else { timer = setInterval(tick, 1000); startBtn.textContent = 'Pause'; }
+    });
+    if(resetBtn) resetBtn.addEventListener('click', function(){
+      clearInterval(timer); timer = null; left = total;
+      startBtn.textContent = 'Start session'; paint();
+    });
+    paint();
+  }
+
+  /* ================= schedule: store ================= */
+  var STORE = 'studydesk.schedule.v1';
+  var lessons = [];
+
+  function validLesson(l){
+    return !!l && typeof l.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.date)
+      && typeof l.start === 'string' && /^\d{2}:\d{2}$/.test(l.start)
+      && typeof l.mins === 'number' && l.mins > 0 && l.mins <= 720;
+  }
+
+  function loadStore(){
+    try {
+      var raw = window.localStorage.getItem(STORE);
+      if(raw){
+        var arr = JSON.parse(raw);
+        if(Object.prototype.toString.call(arr) === '[object Array]'){
+          lessons = arr.filter(validLesson);
+          return;
+        }
+      }
+    } catch(e){ /* storage blocked or unreadable: fall back to the timetable shipped with the page */ }
+    if(typeof SEED_LESSONS !== 'undefined' && SEED_LESSONS.length) lessons = SEED_LESSONS.slice();
+  }
+
+  function saveStore(){
+    try { window.localStorage.setItem(STORE, JSON.stringify(lessons)); }
+    catch(e){ toast('This browser blocked local storage, so the import lasts only until you close the page.'); }
+  }
+
+  /* ================= schedule: helpers ================= */
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+  function parseDate(v){
+    var s = String(v === undefined || v === null ? '' : v).trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), y, mo, da;
+    if(m){ y = +m[1]; mo = +m[2]; da = +m[3]; }
+    else {
+      m = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(s);
+      if(!m) return null;
+      da = +m[1]; mo = +m[2]; y = +m[3];
+    }
+    if(mo < 1 || mo > 12 || da < 1 || da > 31) return null;
+    var d = new Date(y, mo - 1, da);
+    if(d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
+    return d;
+  }
+
+  function parseTime(v){
+    var s = String(v === undefined || v === null ? '' : v).trim();
+    var m = /^(\d{1,2}):(\d{2})\s*([ap])\.?m\.?$/i.exec(s);
+    var h, mi;
+    if(m){
+      h = +m[1]; mi = +m[2];
+      if(h < 1 || h > 12) return null;
+      if(m[3].toLowerCase() === 'p' && h < 12) h += 12;
+      if(m[3].toLowerCase() === 'a' && h === 12) h = 0;
+    } else {
+      m = /^(\d{1,2}):(\d{2})$/.exec(s);
+      if(!m) return null;
+      h = +m[1]; mi = +m[2];
+    }
+    if(h > 23 || mi > 59) return null;
+    return pad2(h) + ':' + pad2(mi);
+  }
+
+  function parseDur(v){
+    var s = String(v === undefined || v === null ? '' : v).trim().toLowerCase();
+    var m, n;
+    if(/^\d+$/.test(s)){ n = +s; return (n > 0 && n <= 720) ? n : null; }
+    m = /^(\d+(?:\.\d+)?)\s*h(?:\s*(\d+)\s*m?)?$/.exec(s);
+    if(m){ n = Math.round(+m[1] * 60) + (m[2] ? +m[2] : 0); return (n > 0 && n <= 720) ? n : null; }
+    m = /^(\d+)\s*m(?:in)?s?$/.exec(s);
+    if(m){ n = +m[1]; return (n > 0 && n <= 720) ? n : null; }
+    return null;
+  }
+
+  function timeLabel(hhmm){
+    var m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    if(!m) return hhmm || '';
+    var h = +m[1], mi = m[2], ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if(h === 0) h = 12;
+    return h + ':' + mi + ' ' + ap;
+  }
+
+  function dayLabel(iso){
+    var d = parseDate(iso);
+    if(!d) return iso;
+    return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+  }
+
+  function lessonsOn(dateStr){
+    return lessons.filter(function(l){ return l.date === dateStr; }).sort(function(a, b){
+      return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
+    });
+  }
+
+  function sumMins(list){
+    var n = 0;
+    list.forEach(function(l){ n += l.mins; });
+    return n;
+  }
+
+  /* ================= schedule: render ================= */
+  var view = new Date();
+  var selected = isoOf(new Date());
+
+  function renderCalendar(){
+    var grid = $('calGrid');
+    if(!grid) return;
+    var y = view.getFullYear(), m = view.getMonth();
+    var label = $('monthLabel');
+    if(label) label.textContent = new Date(y, m, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+
+    grid.innerHTML = '';
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){
+      grid.appendChild(el('div', PFX + 'hd', d));
+    });
+
+    var lead = new Date(y, m, 1).getDay();
+    var start = new Date(y, m, 1 - lead);
+    var inMonth = new Date(y, m + 1, 0).getDate();
+    var cells = Math.ceil((lead + inMonth) / 7) * 7;
+    var todayStr = isoOf(new Date());
+    var narrow = (window.innerWidth || 1200) < 560;
+
+    for(var i = 0; i < cells; i++){
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var key = isoOf(d);
+      var cls = PFX + 'd';
+      if(d.getMonth() !== m) cls += ' ' + PFX + 'out';
+      if(key === todayStr) cls += ' ' + PFX + 'today';
+      if(key === selected) cls += ' ' + PFX + 'sel';
+      var cell = el('div', cls);
+      cell.setAttribute('data-date', key);
+      cell.appendChild(el('b', '', String(d.getDate())));
+
+      var day = lessonsOn(key);
+      var tip = day.map(function(l){
+        return timeLabel(l.start) + ' ' + (l.subject || '') + (l.title ? ' — ' + l.title : '');
+      }).join('\n');
+      if(narrow){
+        if(day.length){
+          var dots = '';
+          for(var k = 0; k < Math.min(day.length, 3); k++) dots += '•';
+          var dotEl = el('i', PFX + 'les', dots);
+          dotEl.title = tip;
+          cell.appendChild(dotEl);
+        }
+      } else {
+        day.slice(0, 2).forEach(function(l){
+          var chip = el('i', PFX + 'les', timeLabel(l.start) + ' · ' + (l.subject || l.title || 'Lesson'));
+          chip.title = tip;
+          cell.appendChild(chip);
+        });
+        if(day.length > 2) cell.appendChild(el('i', PFX + 'more', '+' + (day.length - 2) + ' more'));
+      }
+
+      cell.addEventListener('click', function(k){
+        return function(){ selected = k; renderCalendar(); };
+      }(key));
+
+      grid.appendChild(cell);
+    }
+    renderDay();
+  }
+
+  function sessionRow(l, withDate){
+    var row = el('div', PFX + 'sess');
+    row.appendChild(el('span', PFX + 't', timeLabel(l.start)));
+    var mid = el('div', PFX + 'm');
+    mid.appendChild(el('b', '', l.title || l.subject || 'Lesson'));
+    var meta = [];
+    if(withDate) meta.push(dayLabel(l.date));
+    if(l.subject && l.title && l.subject !== l.title) meta.push(l.subject);
+    if(meta.length) mid.appendChild(el('span', '', meta.join(' · ')));
+    row.appendChild(mid);
+    if(l.w) row.appendChild(el('span', PFX + 'w', l.w));
+    row.appendChild(el('span', PFX + 'dur', l.mins + ' min'));
+    return row;
+  }
+
+  function renderDay(){
+    var rows = $('dayRows');
+    if(!rows) return;
+    var d = parseDate(selected) || new Date();
+    var list = lessonsOn(selected);
+    var mins = sumMins(list);
+    var title = $('dayTitle');
+    var pill = $('dayPill');
+    if(title) title.textContent = d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+    if(pill) pill.textContent = list.length + (list.length === 1 ? ' lesson' : ' lessons') + ' · ' + mins + ' min';
+
+    rows.innerHTML = '';
+    if(!list.length){
+      rows.appendChild(el('div', PFX + 'empty', 'No lessons on this day.'));
+      return;
+    }
+    list.forEach(function(l){ rows.appendChild(sessionRow(l, false)); });
+  }
+
+  function renderToday(){
+    var rows = $('todayRows');
+    if(!rows) return;
+    var list = lessonsOn(isoOf(new Date()));
+    var mins = sumMins(list);
+    var pill = $('todayPill');
+    var sub = $('todaySub');
+    if(pill) pill.textContent = list.length + (list.length === 1 ? ' lesson' : ' lessons') + ' · ' + mins + ' min';
+    if(sub) sub.textContent = lessons.length
+      ? 'From your timetable · ' + lessons.length + ' lessons in total'
+      : 'No timetable yet';
+
+    rows.innerHTML = '';
+    if(!list.length){
+      var box = el('div', PFX + 'empty');
+      box.appendChild(doc.createTextNode(lessons.length ? 'No sessions scheduled for today.' : 'Import your timetable once and today fills itself.'));
+      var btn = el('button', PFX + 'btn ' + PFX + 'sm', 'Import schedule');
+      btn.type = 'button';
+      btn.addEventListener('click', function(){ show('calendar'); openImport(); });
+      box.appendChild(btn);
+      rows.appendChild(box);
+      return;
+    }
+    list.forEach(function(l){ rows.appendChild(sessionRow(l, false)); });
+  }
+
+  /* ================= schedule: parsing ================= */
+  function splitCSV(text){
+    var rows = [], row = [], field = '', q = false, i, c;
+    for(i = 0; i < text.length; i++){
+      c = text.charAt(i);
+      if(q){
+        if(c === '"'){
+          if(text.charAt(i + 1) === '"'){ field += '"'; i++; }
+          else q = false;
+        } else field += c;
+      } else if(c === '"'){ q = true; }
+      else if(c === ','){ row.push(field); field = ''; }
+      else if(c === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+      else if(c !== '\r'){ field += c; }
+    }
+    if(field.length || row.length){ row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function toMin(hhmm){
+    var m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    return m ? (+m[1]) * 60 + (+m[2]) : -1;
+  }
+
+  function normHeader(h){
+    var v = String(h === undefined || h === null ? '' : h).trim().toLowerCase().replace(/\s+/g, '');
+    if(v === 'date' || v === 'day' || v === 'التاريخ') return 'date';
+    if(v === 'start' || v === 'starttime' || v === 'from' || v === 'بداية') return 'start';
+    if(v === 'end' || v === 'endtime' || v === 'to' || v === 'نهاية') return 'end';
+    if(v === 'duration' || v === 'minutes' || v === 'mins' || v === 'المدة') return 'duration';
+    if(v === 'subject' || v === 'المادة') return 'subject';
+    if(v === 'lesson' || v === 'title' || v === 'topic' || v === 'الدرس') return 'lesson';
+    if(v === 'weight' || v === 'priority' || v === 'الأهمية') return 'weight';
+    return '';
+  }
+
+  function cleanWeight(v){
+    var v2 = String(v === undefined || v === null ? '' : v).trim().toLowerCase();
+    return (v2 === 'heavy' || v2 === 'medium' || v2 === 'light') ? v2 : '';
+  }
+
+  function rowsToLessons(rows){
+    var out = [], errs = [];
+    if(!rows.length) return { lessons: out, errors: errs };
+
+    var head = rows[0].map(function(x){ return String(x).trim(); });
+    var map = null;
+    if(normHeader(head[0]) === 'date'){
+      map = {};
+      head.forEach(function(c, i){
+        var k = normHeader(c);
+        if(k && map[k] === undefined) map[k] = i;
+      });
+      rows = rows.slice(1);
+    }
+
+    rows.forEach(function(r, i){
+      var cells = r.map(function(x){ return String(x).trim(); });
+      if(!cells.join('')) return;
+      var line = i + (map ? 2 : 1);
+      function col(name, pos){
+        var idx = map ? map[name] : pos;
+        return (idx === undefined || idx === null || idx < 0) ? '' : (cells[idx] || '');
+      }
+
+      var dateStr = col('date', 0);
+      var startStr = col('start', 1);
+      var d = parseDate(dateStr);
+      if(!d){ errs.push('Line ' + line + ': "' + dateStr + '" is not a date. Use YYYY-MM-DD, or DD/MM/YYYY.'); return; }
+      var t = parseTime(startStr);
+      if(!t){ errs.push('Line ' + line + ': "' + startStr + '" is not a start time. Use 24-hour HH:MM, like 15:30.'); return; }
+
+      var endStr = col('end', -1);
+      var durStr = col('duration', -1);
+      if(!map){
+        var third = cells[2] || '';
+        if(/^\d{1,2}:\d{2}/.test(third)) endStr = third; else durStr = third;
+      }
+
+      var mins = 0;
+      if(endStr){
+        var e = parseTime(endStr);
+        if(!e){ errs.push('Line ' + line + ': "' + endStr + '" is not an end time. Use 24-hour HH:MM, like 16:10.'); return; }
+        mins = toMin(e) - toMin(t);
+        if(mins <= 0){ errs.push('Line ' + line + ': the end time ' + endStr + ' is not after the start time ' + startStr + '.'); return; }
+      } else if(durStr){
+        mins = parseDur(durStr);
+        if(!mins){ errs.push('Line ' + line + ': "' + durStr + '" is not a duration. Use minutes (40) or hours (1h, 1h30).'); return; }
+      } else {
+        errs.push('Line ' + line + ': no end time or duration. Add an end time column, like 15:30,16:10.');
+        return;
+      }
+      if(mins > 720){ errs.push('Line ' + line + ': the lesson is longer than 12 hours.'); return; }
+
+      var subject = col('subject', 3);
+      if(!subject){ errs.push('Line ' + line + ': the subject is empty.'); return; }
+
+      out.push({
+        date: isoOf(d),
+        start: t,
+        mins: mins,
+        subject: subject,
+        title: col('lesson', 4),
+        w: cleanWeight(col('weight', 5))
+      });
+    });
+    return { lessons: out, errors: errs };
+  }
+
+  function jsonToLessons(text){
+    var data;
+    try { data = JSON.parse(text); }
+    catch(e){ return { lessons: [], errors: ['The file is not valid JSON: ' + e.message] }; }
+    var arr = Object.prototype.toString.call(data) === '[object Array]' ? data
+      : (data && Object.prototype.toString.call(data.lessons) === '[object Array]' ? data.lessons : null);
+    if(!arr) return { lessons: [], errors: ['JSON must be a list of lessons, or an object with a "lessons" list.'] };
+
+    var out = [], errs = [];
+    arr.forEach(function(it, i){
+      var where = 'Item ' + (i + 1);
+      if(!it || typeof it !== 'object'){ errs.push(where + ': expected an object with date, start, duration and subject.'); return; }
+      var d = parseDate(it.date);
+      if(!d){ errs.push(where + ': "date" is missing or not a date (YYYY-MM-DD).'); return; }
+      var t = parseTime(it.start === undefined ? it.time : it.start);
+      if(!t){ errs.push(where + ': "start" is missing or not a time (HH:MM).'); return; }
+      var mins = 0;
+      var endRaw = it.end === undefined ? it.to : it.end;
+      if(endRaw !== undefined && endRaw !== null && String(endRaw).trim() !== ''){
+        var endT = parseTime(endRaw);
+        if(!endT){ errs.push(where + ': "end" is not a time (HH:MM).'); return; }
+        mins = toMin(endT) - toMin(t);
+        if(mins <= 0){ errs.push(where + ': "end" is not after "start".'); return; }
+      } else {
+        mins = parseDur(it.duration === undefined ? it.minutes : it.duration);
+        if(!mins){ errs.push(where + ': needs an "end" time or a "duration" in minutes.'); return; }
+      }
+      var subject = String(it.subject === undefined || it.subject === null ? '' : it.subject).trim();
+      if(!subject){ errs.push(where + ': "subject" is empty.'); return; }
+      var title = String(it.lesson !== undefined ? it.lesson : (it.title === undefined || it.title === null ? '' : it.title)).trim();
+      out.push({ date: isoOf(d), start: t, mins: mins, subject: subject, title: title, w: cleanWeight(it.weight) });
+    });
+    return { lessons: out, errors: errs };
+  }
+
+  function parseInput(text, name){
+    var t = String(text || '').replace(/^\uFEFF/, '').trim();
+    if(!t) return { lessons: [], errors: [] };
+    var looksJSON = /\.json$/i.test(name || '') || t.charAt(0) === '[' || t.charAt(0) === '{';
+    return looksJSON ? jsonToLessons(t) : rowsToLessons(splitCSV(t));
+  }
+
+  /* ================= schedule: import UI ================= */
+  var parsed = { lessons: [], errors: [] };
+  var fileName = '';
+
+  function appendMode(){
+    var c = $('impAppend');
+    return !!(c && c.checked);
+  }
+
+  function updatePreview(){
+    var errBox = $('impErrors');
+    var status = $('impStatus');
+    var prev = $('impPreview');
+    var okBtn = $('impConfirm');
+    var ta = $('impText');
+    if(!status || !okBtn) return;
+
+    parsed = parseInput(ta ? ta.value : '', fileName);
+
+    if(errBox){
+      errBox.innerHTML = '';
+      if(parsed.errors.length){
+        errBox.hidden = false;
+        errBox.appendChild(el('b', '', parsed.errors.length === 1
+          ? '1 row could not be read'
+          : parsed.errors.length + ' rows could not be read'));
+        parsed.errors.slice(0, 12).forEach(function(m){ errBox.appendChild(el('div', '', m)); });
+        if(parsed.errors.length > 12) errBox.appendChild(el('div', '', '…and ' + (parsed.errors.length - 12) + ' more.'));
+      } else {
+        errBox.hidden = true;
+      }
+    }
+
+    var n = parsed.lessons.length;
+    var mins = sumMins(parsed.lessons);
+    var days = {};
+    parsed.lessons.forEach(function(l){ days[l.date] = 1; });
+    var dayCount = Object.keys(days).length;
+    var hasText = !!(ta && ta.value.trim());
+
+    if(!hasText){
+      status.textContent = 'Choose a file or paste rows to see a preview.';
+    } else if(!n){
+      status.textContent = 'Nothing to import yet. Fix the rows above and the preview will appear.';
+    } else {
+      status.textContent = n + (n === 1 ? ' lesson' : ' lessons') + ' across ' + dayCount
+        + (dayCount === 1 ? ' day' : ' days') + ' · ' + mins + ' min in total';
+    }
+
+    if(n && lessons.length){
+      status.textContent += appendMode()
+        ? ' · adds to the ' + lessons.length + ' already in the calendar'
+        : ' · replaces the ' + lessons.length + ' already in the calendar';
+    }
+
+    if(prev){
+      prev.innerHTML = '';
+      if(n){
+        prev.hidden = false;
+        parsed.lessons.slice(0, 6).forEach(function(l){ prev.appendChild(sessionRow(l, true)); });
+        if(n > 6) prev.appendChild(el('div', PFX + 'more-row', '+' + (n - 6) + ' more lesson' + (n - 6 === 1 ? '' : 's')));
+      } else {
+        prev.hidden = true;
+      }
+    }
+
+    okBtn.disabled = !n;
+    okBtn.textContent = n
+      ? (appendMode() ? 'Add ' : 'Replace with ') + n + (n === 1 ? ' lesson' : ' lessons')
+      : 'Import';
+  }
+
+  function openImport(){
+    var ov = $('impOverlay');
+    if(!ov) return;
+    fileName = '';
+    if($('impText')) $('impText').value = '';
+    if($('impFile')) $('impFile').value = '';
+    if($('impFileName')) $('impFileName').textContent = 'No file chosen';
+    if($('impAppend')) $('impAppend').checked = false;
+    ov.hidden = false;
+    updatePreview();
+    if($('impText')) $('impText').focus();
+  }
+
+  function closeImport(){
+    var ov = $('impOverlay');
+    if(ov) ov.hidden = true;
+  }
+
+  function commitImport(){
+    var n = parsed.lessons.length;
+    if(!n) return;
+    var add = appendMode();
+    lessons = add ? lessons.concat(parsed.lessons) : parsed.lessons.slice();
+    saveStore();
+    renderCalendar();
+    renderToday();
+    fillSubjects();
+    renderCurriculum();
+    renderFocusNext();
+    closeImport();
+    toast(add
+      ? 'Added ' + n + (n === 1 ? ' lesson' : ' lessons') + ' to the calendar'
+      : 'Imported ' + n + (n === 1 ? ' lesson' : ' lessons') + ' · replaced the previous timetable');
+  }
+
+  function toast(msg){
+    var t = $('toast');
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add(PFX + 'show');
+    if(t._tm) clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove(PFX + 'show'); }, 4500);
+  }
+
+  if($('importBtn')) $('importBtn').addEventListener('click', openImport);
+  if($('impClose')) $('impClose').addEventListener('click', closeImport);
+  if($('impCancel')) $('impCancel').addEventListener('click', closeImport);
+  if($('impConfirm')) $('impConfirm').addEventListener('click', commitImport);
+  if($('impAppend')) $('impAppend').addEventListener('change', updatePreview);
+
+  (function(){
+    var ov = $('impOverlay');
+    if(ov) ov.addEventListener('click', function(e){ if(e.target === ov) closeImport(); });
+    doc.addEventListener('keydown', function(e){
+      if((e.key === 'Escape' || e.key === 'Esc') && ov && !ov.hidden) closeImport();
+    });
+  })();
+
+  (function(){
+    var file = $('impFile');
+    if(!file) return;
+    file.addEventListener('change', function(){
+      var f = file.files && file.files[0];
+      if(!f) return;
+      fileName = f.name || '';
+      if($('impFileName')) $('impFileName').textContent = fileName;
+      var reader = new FileReader();
+      reader.onload = function(){
+        if($('impText')) $('impText').value = String(reader.result || '');
+        updatePreview();
+      };
+      reader.onerror = function(){
+        if($('impStatus')) $('impStatus').textContent = 'That file could not be read. Paste its rows instead.';
+      };
+      reader.readAsText(f);
+    });
+  })();
+
+  (function(){
+    var ta = $('impText');
+    if(!ta) return;
+    var t = null;
+    ta.addEventListener('input', function(){
+      if(t) clearTimeout(t);
+      t = setTimeout(updatePreview, 180);
+    });
+  })();
+
+  if($('prevMonth')) $('prevMonth').addEventListener('click', function(){
+    view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  if($('nextMonth')) $('nextMonth').addEventListener('click', function(){
+    view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+    renderCalendar();
+  });
+
+  function renderCurriculum(){
+    var grid = $('subjGrid');
+    var pill = $('subjPill');
+    if(!grid) return;
+    var map = {}, order = [];
+    lessons.forEach(function(l){
+      if(!l.subject) return;
+      if(!map[l.subject]){ map[l.subject] = { n: 0, mins: 0 }; order.push(l.subject); }
+      map[l.subject].n += 1;
+      map[l.subject].mins += l.mins;
+    });
+    grid.innerHTML = '';
+    if(!order.length){
+      var empty = el('div', PFX + 'empty');
+      empty.appendChild(el('b', '', 'No subjects yet'));
+      empty.appendChild(doc.createTextNode('Import a timetable and your subjects appear here.'));
+      grid.appendChild(empty);
+      if(pill) pill.textContent = '0 subjects';
+      return;
+    }
+    order.sort(function(a, b){
+      if(map[b].n !== map[a].n) return map[b].n - map[a].n;
+      return a < b ? -1 : 1;
+    });
+    if(pill) pill.textContent = order.length + (order.length === 1 ? ' subject' : ' subjects');
+    order.forEach(function(sub){
+      var d = map[sub];
+      var row = el('div', PFX + 'subj');
+      row.appendChild(el('div', PFX + 'ar', sub));
+      row.appendChild(el('div', PFX + 'en', d.n + (d.n === 1 ? ' lesson' : ' lessons')));
+      row.appendChild(el('div', PFX + 'cnt', (Math.round(d.mins / 6) / 10).toFixed(1) + ' h scheduled'));
+      grid.appendChild(row);
+    });
+  }
+
+  function renderFocusNext(){
+    var box = $('focusNext');
+    if(!box) return;
+    box.innerHTML = '';
+    var now = new Date();
+    var today = lessonsOn(isoOf(now));
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var rest = today.filter(function(l){ return toMin(l.start) + l.mins > nowMin; });
+    var list = rest.slice(0, 3);
+    var label = 'Today';
+    if(!list.length){
+      var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      var next = lessonsOn(isoOf(tomorrow));
+      if(next.length){ list = next.slice(0, 3); label = 'Tomorrow'; }
+      else list = today.slice(0, 3);
+    }
+    if($('focusPill')) $('focusPill').textContent = label;
+    if(!list.length){
+      box.appendChild(el('div', PFX + 'empty', 'No lessons on your timetable.'));
+      return;
+    }
+    list.forEach(function(l){
+      var row = el('div', PFX + 'row');
+      row.appendChild(el('span', PFX + 'k', l.title || l.subject));
+      row.appendChild(el('span', PFX + 'v', timeLabel(l.start)));
+      box.appendChild(row);
+    });
+  }
+
+  if($('taskAdd')) $('taskAdd').addEventListener('click', addTask);
+  if($('taskTitle')) $('taskTitle').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); addTask(); }
+  });
+  if($('newTaskBtn')) $('newTaskBtn').addEventListener('click', function(){
+    show('overview');
+    var t = $('taskTitle');
+    if(t){
+      if(t.scrollIntoView) t.scrollIntoView({ block: 'center' });
+      t.focus();
+    }
+  });
+
+  /* ================= start ================= */
+  loadStore();
+  loadTasks();
+  fillSubjects();
+  renderCalendar();
+  renderToday();
+  renderTasks();
+  renderCurriculum();
+  renderFocusNext();
+  show(location.hash.slice(1) || 'overview');
 }
-$('#curr-grade-select').addEventListener('change',e=>{put('sd_grade_'+me,e.target.value);put('sd_curr_subject_'+me,'');renderCurriculum()});
-$('#curr-subjects').addEventListener('click',e=>{const b=e.target.closest('[data-curr-subject]');if(!b)return;put('sd_curr_subject_'+me,b.dataset.currSubject);renderCurriculum()});
 
-$('#curr-ask-ai').addEventListener('click',()=>{const sub=get('sd_curr_subject_'+me,'');if(!sub){alertUser('اختار مادة','اختار المادة الأول عشان المساعد يعرف هتذاكر إيه.');return}const unit=$('#curr-unit').value,lesson=$('#curr-lesson').value;put('sd_curr_unit_'+me+'_'+encodeURIComponent(sub),unit);put('sd_curr_lesson_'+me+'_'+encodeURIComponent(sub),lesson);aiOpen();aiInput.value='اشرح لي '+(unit?'وحدة '+unit+' في ':'')+(lesson?'درس '+lesson+' في ':'')+sub+'، وميّز بوضوح بين المعلومات المؤكدة من مصدر المنهج وأي توضيح إضافي.';aiForm.requestSubmit();});
-$('#curr-term').addEventListener('change',e=>{if(e.target.value==='2'){e.target.value='1';alertUser('الترم الثاني','لسه ما وثقناش كتبه في القسم ده. راجع مكتبة الوزارة للتحديثات.')}});
-
-document.addEventListener('click',e=>{let x=e.target.closest('[data-x]');if(x){D.tasks=D.tasks.filter(t=>t.id!=x.dataset.x);save();render()}let ed=e.target.closest('[data-e]');if(ed)editTask(+ed.dataset.e);let c=e.target.closest('[data-cdel]');if(c){D.cards=D.cards.filter(x=>x.id!=c.dataset.cdel);save();render()}let ex=e.target.closest('[data-edel]');if(ex){D.exams=D.exams.filter(x=>x.id!=ex.dataset.edel);save();render()}let n=e.target.closest('[data-note]');if(n){$('#ns').value=n.dataset.note;$('#nt').value=D.notes[n.dataset.note]||''}let day=e.target.closest('[data-day]');if(day){selDay=day.dataset.day;calendar()}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-done]')){let t=D.tasks.find(t=>t.id==e.target.dataset.done);if(t){t.done=e.target.checked?1:0;if(t.done&&t.rep&&!t.sp){t.sp=1;let step=t.rep==='d'?864e5:6048e5;D.tasks.push({...t,id:Date.now(),due:(t.due||Date.now())+step,done:0,fired:0,sp:0,subs:(t.subs||[]).map(x=>({...x,d:0}))})}save();render()}}if(e.target.matches('[data-sub]')){let [id,i]=e.target.dataset.sub.split(':');let t=D.tasks.find(x=>x.id==id);if(t){t.subs[i].d=e.target.checked?1:0;save();render()}}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-subadd]')){let t=D.tasks.find(x=>x.id==e.target.dataset.subadd),v=e.target.value.trim();if(v&&t){(t.subs=t.subs||[]).push({t:v,d:0});save();render()}}});
-function editTask(id){let t=D.tasks.find(x=>x.id===id);if(!t)return;editId=id;$('#tt').value=t.title;$('#ts').value=t.subject;$('#td').value=t.due?new Date(t.due-new Date(t.due).getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('#tl').value=t.lead||0;$('#tp').value=t.pri||2;$('#tr').value=t.rep||'';$('#tn').value=t.notes||'';$('#add').textContent='Save changes';view='tasks';render();$('#tt').focus();scrollTo(0,0)}
-$('#add').onclick=()=>{let title=$('#tt').value.trim();if(!title){$('#tt').focus();return}let dv=$('#td').value,o={title,subject:$('#ts').value||'General',due:dv?new Date(dv).getTime():0,lead:+$('#tl').value,pri:+$('#tp').value,rep:$('#tr').value,notes:$('#tn').value.trim()};if(editId){Object.assign(D.tasks.find(t=>t.id===editId),o,{fired:0,snz:0});editId=0;$('#add').textContent='＋ Add task'}else D.tasks.push({id:Date.now(),done:0,fired:0,subs:[],...o});['tt','ts','td','tn'].forEach(id=>$('#'+id).value='');$('#tl').value='0';$('#tp').value='2';$('#tr').value='';save();render()};
-function taskHTML(t){let late=!t.done&&t.due&&t.due<Date.now(),pri=t.pri||2;return `<div class="task ${t.done?'done':''}"><input type="checkbox" data-done="${t.id}" ${t.done?'checked':''}><div class="task-main"><div class="task-title">${esc(t.title)}</div><div class="task-meta"><span class="pill">${esc(t.subject||'General')}</span><span class="priority-${pri===1?'high':pri===3?'low':'mid'}">${['','High','Medium','Low'][pri]}</span>${t.rep?`<span class="pill">${t.rep==='d'?'Daily':'Weekly'}</span>`:''}<span class="${late?'priority-high':''}">${t.due?new Date(t.due).toLocaleString():'No due date'}</span></div>${t.notes?`<div class="muted">${esc(t.notes)}</div>`:''}${(t.subs||[]).map((s,i)=>`<label class="task-meta"><input type="checkbox" data-sub="${t.id}:${i}" ${s.d?'checked':''} style="width:auto">${esc(s.t)}</label>`).join('')}<input data-subadd="${t.id}" placeholder="Add a subtask and press Enter" style="margin-top:7px;padding:7px 9px;font-size:12px"></div><div class="task-actions"><button class="btn small" data-e="${t.id}">Edit</button><button class="btn small danger" data-x="${t.id}">×</button></div></div>`}
-const sorted=()=>[...D.tasks].sort((a,b)=>a.done-b.done||(a.due||9e15)-(b.due||9e15));
-const CORE_SUBJECTS=['اللغة العربية','اللغة الإنجليزية','الرياضيات','العلوم المتكاملة','الفلسفة والمنطق','التاريخ','البرمجة والذكاء الاصطناعي','التربية الدينية الإسلامية','التربية الدينية المسيحية','اللغة الإنجليزية (لغة أجنبية ثانية)','اللغة الفرنسية (لغة أجنبية ثانية)','اللغة الإسبانية (لغة أجنبية ثانية)','اللغة الألمانية (لغة أجنبية ثانية)','اللغة الإيطالية (لغة أجنبية ثانية)','قصة أبو الفوارس عنترة','القواعد الأساسية للنحو والصرف'];
-function allSubs(){return [...new Set([...CORE_SUBJECTS,...D.tasks.map(t=>t.subject),...D.cards.map(c=>c.subject),...Object.keys(D.notes)])].filter(Boolean)}
-function streak(){let n=0,d=Date.now();if((D.focus[key(d)]||0)<D.goal)d-=864e5;while((D.focus[key(d)]||0)>=D.goal&&n<365){n++;d-=864e5}return n}
-function render(){if(!me)return;D.cards||=[];D.exams||=[];D.notes||={};D.quizzes||=[];D.focus||={};D.goal||=60;document.querySelectorAll('#tabs [data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===view));['tasks','cal','stats','focus','cards','exams','notes','curriculum'].forEach(v=>$('#v-'+v).hidden=v!==view);
-let subs=allSubs(),cf=$('#fs').value,defaultSubject=get('sd_curr_subject_'+me,''),taskSubject=$('#ts').value||defaultSubject,cardSubject=$('#cs').value||defaultSubject;$('#subs').innerHTML=subs.map(s=>`<option value="${esc(s)}">`).join('');$('#fs').innerHTML='<option value="">All subjects</option>'+subs.map(s=>`<option ${s===cf?'selected':''}>${esc(s)}</option>`).join('');$('#ts').innerHTML='<option value="">اختار المادة</option>'+subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('#cs').innerHTML='<option value="">اختار المادة</option>'+subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');$('#ts').value=taskSubject;$('#cs').value=cardSubject;
-let q=$('#q').value.toLowerCase(),fs=$('#fs').value,fp=$('#fp').value,now=Date.now(),L=D.tasks.filter(t=>(!q||(t.title+(t.notes||'')+t.subject).toLowerCase().includes(q))&&(!fs||t.subject===fs)&&(!fp||(fp==='open'&&!t.done)||(fp==='done'&&t.done)||(fp==='late'&&!t.done&&t.due&&t.due<now)||(fp==='high'&&t.pri===1))).sort((a,b)=>a.done-b.done||(a.pri||2)-(b.pri||2)||(a.due||9e15)-(b.due||9e15));
-$('#tl-list').innerHTML=L.map(taskHTML).join('')||'<div class="empty">No tasks here yet. Add a task to get started.</div>';$('#task-count').textContent=L.length+' ITEMS';
-let done=D.tasks.filter(t=>t.done).length,mins=D.focus[key(now)]||0;$('#s-total').textContent=D.tasks.length;$('#s-done').textContent=done;$('#s-focus').textContent=mins;$('#s-streak').textContent=streak();$('#goal-label').textContent=mins+' / '+D.goal+' min';$('#goal-bar').style.width=Math.min(100,mins/D.goal*100)+'%';$('#today-label').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
-let week=[...Array(7)].map((_,i)=>{let d=new Date(Date.now()-(6-i)*864e5);return{l:d.toLocaleDateString([],{weekday:'short'}),v:D.focus[key(d)]||0}}),mx=Math.max(25,...week.map(x=>x.v));$('#mini-chart').innerHTML=week.map(x=>`<div class="bar-col"><i style="height:${Math.max(3,x.v/mx*125)}px"></i>${x.l}</div>`).join('');
-$('#mini-exams').innerHTML=[...D.exams].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3).map(x=>{let n=Math.ceil((new Date(x.date+'T00:00')-new Date(key(now)+'T00:00'))/864e5);return `<div class="task"><div class="task-main"><b>${esc(x.name)}</b><div class="muted">${n<0?'Passed':n===0?'Today':n+' days left'}</div></div><span class="pill">${x.date}</span></div>`}).join('')||'<p class="muted">No upcoming exams added.</p>';
-if(view==='cal')calendar();if(view==='stats')stats();if(view==='cards')cardsView();if(view==='exams'){examsView();renderQuizzes();$('#quiz-subject').innerHTML='<option value="">اختار المادة</option>'+subs.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')} if(view==='notes')notesView();if(view==='curriculum')renderCurriculum();$('#focus-today').textContent=mins+' min';$('#focus-goal').textContent=D.goal+' min';$('#fmsg').textContent='Today: '+mins+' of '+D.goal+' minutes · '+streak()+' day streak';}
-['q','fs','fp'].forEach(id=>$('#'+id).addEventListener('input',render));
-function calendar(){let y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),today=key(Date.now());$('#mt').textContent=cur.toLocaleString([],{month:'long',year:'numeric'});let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="day-name">${x}</div>`).join('')+'<span></span>'.repeat(first);for(let i=1;i<=n;i++){let k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(i).padStart(2,'0'),count=D.tasks.filter(t=>t.due&&key(t.due)===k).length;h+=`<button data-day="${k}" class="${k===today?'today':''} ${k===selDay?'selected':''}"><b>${i}</b><span class="dots">${'<i></i>'.repeat(Math.min(count,4))}</span></button>`}$('#grid').innerHTML=h;$('#dh').textContent='Tasks · '+new Date(selDay+'T00:00').toLocaleDateString([],{dateStyle:'full'});let list=sorted().filter(t=>t.due&&key(t.due)===selDay);$('#day-list').innerHTML=list.map(taskHTML).join('')||'<div class="empty">Nothing scheduled for this day.</div>'}
-$('#pm').onclick=()=>{cur.setMonth(cur.getMonth()-1);calendar()};$('#nm').onclick=()=>{cur.setMonth(cur.getMonth()+1);calendar()};
-function stats(){let T=D.tasks,done=T.filter(t=>t.done).length,over=T.filter(t=>!t.done&&t.due&&t.due<Date.now()).length,subs={};T.forEach(t=>{(subs[t.subject]=subs[t.subject]||[0,0])[1]++;if(t.done)subs[t.subject][0]++});let days=[...Array(7)].map((_,i)=>{let d=new Date(Date.now()-(6-i)*864e5);return{l:d.toLocaleDateString([],{weekday:'short'}),v:D.focus[key(d)]||0}}),mx=Math.max(25,...days.map(x=>x.v));$('#stats-content').innerHTML=`<div class="stats-grid"><div class="stat"><div class="label">TOTAL TASKS</div><strong>${T.length}</strong></div><div class="stat"><div class="label">COMPLETED</div><strong>${done}</strong></div><div class="stat"><div class="label">COMPLETION RATE</div><strong>${T.length?Math.round(done/T.length*100):0}%</strong></div><div class="stat"><div class="label">OVERDUE</div><strong>${over}</strong></div></div><div class="content-grid"><div class="panel"><h2>Progress by subject</h2>${Object.entries(subs).map(([s,v])=>`<p>${esc(s)} <span class="muted">${v[0]} / ${v[1]}</span></p><div class="progress"><i style="width:${v[1]?v[0]/v[1]*100:0}%"></i></div>`).join('')||'<p class="muted">Add tasks to see your progress.</p>'}</div><div class="panel"><h2>Focus minutes · last 7 days</h2><div class="bar-chart">${days.map(x=>`<div class="bar-col"><i style="height:${Math.max(3,x.v/mx*125)}px"></i>${x.v}m<br>${x.l}</div>`).join('')}</div></div></div><div class="panel"><h2>Daily focus target</h2><p>${D.focus[key(Date.now())]||0} / ${D.goal} minutes · ${streak()} day streak</p><div class="progress"><i style="width:${Math.min(100,(D.focus[key(Date.now())]||0)/D.goal*100)}%"></i></div><label class="muted">Goal minutes <input id="sg" type="number" min="5" value="${D.goal}" style="max-width:110px"></label></div>`;$('#sg').onchange=e=>{D.goal=Math.max(5,+e.target.value||60);save();render()}}
-let mode='f',left=1500,running=false,endAt=0,tick=null;function clock(){let s=Math.max(0,Math.ceil(left));$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('#ring').style.setProperty('--pct',((1-left/(mode==='f'?1500:300))*100)+'%');document.title=running?$('#clock').textContent+' · StudyDesk':'StudyDesk'}
-function setMode(m){mode=m;running=false;clearInterval(tick);left=m==='f'?1500:300;$('#go').textContent='Start session';$('#mode-label').textContent=m==='f'?'FOCUS SESSION':'SHORT BREAK';$('#m-f').classList.toggle('primary',m==='f');$('#m-b').classList.toggle('primary',m==='b');clock()}
-$('#m-f').onclick=()=>setMode('f');$('#m-b').onclick=()=>setMode('b');$('#rs').onclick=()=>setMode(mode);$('#go').onclick=()=>{if(running){running=false;clearInterval(tick);$('#go').textContent='Resume';return}running=true;endAt=Date.now()+left*1000;$('#go').textContent='Pause';tick=setInterval(()=>{left=(endAt-Date.now())/1000;clock();if(left<=0){clearInterval(tick);running=false;if(mode==='f'){D.focus[key(Date.now())]=(D.focus[key(Date.now())]||0)+25;save();alertUser('Focus session complete','Great work! Take a short break.');setMode('b')}else{alertUser('Break complete','Ready for another focus session?');setMode('f')}render()}},300)};
-function alertUser(title,msg){let a=document.createElement('div');a.className='alert';a.innerHTML=`<span><b>${esc(title)}</b> · ${esc(msg)}</span><button class="btn small">Dismiss</button>`;a.querySelector('button').onclick=()=>a.remove();$('#alerts').prepend(a);try{if(Notification.permission==='granted')new Notification(title,{body:msg})}catch{}}
-$('#notif').onclick=async()=>{try{let p=await Notification.requestPermission();alertUser('Notifications',p==='granted'?'Notifications enabled.':'Notifications not enabled.')}catch{alertUser('Notifications','Not supported in this browser.')}};
-$('#cadd').onclick=()=>{let q=$('#cq').value.trim(),a=$('#ca').value.trim();if(!q||!a)return;D.cards.push({id:Date.now(),subject:$('#cs').value||'General',q,a,box:0,due:0});['cs','cq','ca'].forEach(id=>$('#'+id).value='');save();render()};
-function dueCards(){return D.cards.filter(c=>(c.due||0)<=Date.now())}
-function cardsView(){let c=dueCards()[0];$('#rev').innerHTML=c?`<div class="panel-head"><h2>Review · ${dueCards().length} due</h2><span class="pill">${esc(c.subject)}</span></div><div class="flashcard" id="flip"><strong>${esc(flip?c.a:c.q)}</strong><small>${flip?'ANSWER':'TAP TO REVEAL'}</small></div><div class="top-actions" style="justify-content:center;margin-top:12px">${flip?'<button class="btn" data-grade="again">Review again</button><button class="btn primary" data-grade="good">Got it</button>':'<button class="btn primary" data-grade="flip">Show answer</button>'}</div>`:'<h2>Review session</h2><div class="empty">No cards due right now. Add a new card or come back later.</div>';$('#clist').innerHTML=D.cards.map(c=>`<div class="task"><div class="task-main"><b>${esc(c.q)}</b><div class="muted">${esc(c.a)} · ${esc(c.subject)}</div></div><button class="btn small danger" data-cdel="${c.id}">Delete</button></div>`).join('')||'<div class="empty">No flashcards yet.</div>'}
-document.addEventListener('click',e=>{let g=e.target.closest('[data-grade]');if(!g)return;let c=dueCards()[0];if(!c)return;if(g.dataset.grade==='flip'){flip=true}else{c.box=g.dataset.grade==='good'?Math.min((c.box||0)+1,4):0;c.due=Date.now()+(g.dataset.grade==='good'?[0,1,3,7,14][c.box]*864e5:6e5);flip=false;save()}render()});
-$('#eadd').onclick=()=>{let n=$('#en').value.trim(),d=$('#ed').value;if(!n||!d)return;D.exams.push({id:Date.now(),name:n,date:d});$('#en').value=$('#ed').value='';save();render()};
-let quizDraft=[],activeQuizId=null;
-function quizTypeUI(){let mcq=$('#quiz-type').value==='mcq';$('#quiz-answer-wrap').hidden=!mcq;['quiz-options-wrap','quiz-options-wrap2','quiz-options-wrap3','quiz-options-wrap4'].forEach(id=>$('#'+id).hidden=!mcq)}
-$('#quiz-type').addEventListener('change',quizTypeUI);
-function renderQuizDraft(){$('#quiz-draft').innerHTML=quizDraft.length?quizDraft.map((q,i)=>'<div class="task"><div class="task-main"><b>'+(i+1)+'. '+esc(q.q)+'</b><div class="muted">'+(q.type==='mcq'?'اختيار من متعدد':'مقالي')+'</div></div><button class="btn small danger" type="button" data-qremove="'+i+'">حذف</button></div>').join(''):'لم تضف أسئلة بعد.'}
-
-function parseQuizJSON(raw){const text=String(raw||'').trim();let start=text.indexOf('{');if(start<0)throw new Error('المساعد لم يرجع اختبارًا بصيغة منظمة. جرّب مرة تانية.');let depth=0,inString=false,escaped=false,end=-1;for(let i=start;i<text.length;i++){const ch=text[i];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}if(ch==='"'){inString=true;continue}if(ch==='{')depth++;else if(ch==='}'){depth--;if(depth===0){end=i+1;break}}}if(end<0)throw new Error('بيانات الاختبار غير مكتملة. جرّب مرة تانية.');try{return JSON.parse(text.slice(start,end))}catch(e){throw new Error('تنسيق الاختبار غير صالح. جرّب إنشاءه مرة تانية.')}}
-$('#quiz-ai-generate').onclick=async()=>{
- const subject=$('#quiz-subject').value,name=$('#quiz-name').value.trim(),topic=$('#quiz-topic').value.trim(),status=$('#quiz-ai-status');
- if(!subject){alertUser('اختار المادة','حدد المادة الأول عشان الاختبار يبقى مناسب.');return}
- if(!topic){alertUser('حدد الوحدة أو الدرس','اكتب اسم الوحدة أو الدرس قبل توليد الأسئلة.');return}
- const btn=$('#quiz-ai-generate');btn.disabled=true;btn.textContent='جاري إنشاء الاختبار…';status.textContent='بنطلب الأسئلة من المساعد…';
- try{
-  const count=8,request='أنشئ اختبارًا تدريبيًا باللغة العربية من '+count+' أسئلة عن مادة '+subject+'، للصف '+(get('sd_grade_'+me,'secondary-1'))+'، موضوعه المحدد: '+topic+'. أعد JSON صالحًا فقط دون Markdown أو أي نص خارجه، بهذا الشكل الدقيق: {"title":"عنوان قصير","questions":[{"q":"نص السؤال","type":"mcq","options":["أ","ب","ج","د"],"answer":0,"explain":"تفسير مختصر"}]}. اجعل كل الأسئلة اختيارًا من متعدد بأربع اختيارات، answer رقم من 0 إلى 3. لا تخترع حقائق أو تنسب معلومات لكتاب رسمي لم يتم تزويدك به؛ إذا لم تكن واثقًا من محتوى الموضوع فأعد {"error":"لا تتوفر معلومات موثوقة كافية عن هذا الدرس. أرسل ملخص الدرس أو محتواه."}. لا تضع الإجابة الصحيحة بشكل مكشوف في نص السؤال.';
-  const response=await fetch(STUDYDESK_AI_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:request,history:[],context:{...aiStudyContext(),curriculumSubject:subject,curriculumUnit:topic,curriculumLesson:topic,quizGeneration:true}})});
-  let data={};try{data=await response.json()}catch{throw new Error('وصل رد غير مفهوم من خادم الذكاء الاصطناعي.')}
-  if(!response.ok)throw new Error(data.error||('الخادم رجّع خطأ '+response.status));
-  if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('الخادم لم يرجع نص الاختبار. راجع إعدادات API في Vercel.');
-  status.textContent='وصل الرد، بنراجع الأسئلة وبنحفظ الاختبار…';
-  const parsed=parseQuizJSON(data.reply);
-  if(parsed.error)throw new Error(parsed.error);
-  if(!Array.isArray(parsed.questions)||!parsed.questions.length)throw new Error('الاختبار الناتج مفيهوش أسئلة صالحة.');
-  const questions=parsed.questions.filter(q=>q&&typeof q.q==='string'&&q.q.trim()&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>typeof o==='string'&&o.trim())&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4).map(q=>({q:q.q.trim(),type:'mcq',options:q.options.map(String),answer:q.answer,explain:String(q.explain||'')}));
-  if(!questions.length)throw new Error('الرد وصل، لكن صيغة الأسئلة غير مكتملة. جرّب مرة تانية.');
-  D.quizzes.push({id:Date.now(),name:name||parsed.title||('اختبار '+subject),subject,topic,questions,created:Date.now(),generatedByAI:true});
-  save();renderQuizzes();$('#quiz-run').innerHTML='<div class="empty">تم إنشاء الاختبار وحفظه. اضغط «ابدأ» لحله.</div>';
-  status.textContent='تم إنشاء الاختبار وحفظ '+questions.length+' سؤال بنجاح.';
-  alertUser('تم إنشاء الاختبار','اتضاف '+questions.length+' سؤال للاختبارات المحفوظة. راجع الأسئلة قبل الاعتماد عليها.');
- }catch(err){
-  status.textContent='تعذر إنشاء الاختبار: '+(err.message||'حاول مرة تانية.');
-  alertUser('مقدرناش ننشئ الاختبار',err.message||'حاول مرة تانية.');
- }finally{btn.disabled=false;btn.textContent='✦ إنشاء اختبار بالذكاء الاصطناعي'}
-};
-$('#quiz-add-q').onclick=()=>{let q=$('#quiz-q').value.trim(),type=$('#quiz-type').value;if(!q){alertUser('السؤال ناقص','اكتب نص السؤال الأول.');return}let item={q,type,explain:$('#quiz-explain').value.trim()};if(type==='mcq'){let opts=[0,1,2,3].map(i=>$('#quiz-o'+i).value.trim());if(opts.some(x=>!x)){alertUser('الاختيارات ناقصة','اكتب الاختيارات الأربعة.');return}item.options=opts;item.answer=Number($('#quiz-answer').value)}quizDraft.push(item);$('#quiz-q').value=$('#quiz-explain').value='';[0,1,2,3].forEach(i=>$('#quiz-o'+i).value='');renderQuizDraft()};
-$('#quiz-save').onclick=()=>{let name=$('#quiz-name').value.trim(),subject=$('#quiz-subject').value;if(!name||!subject||!quizDraft.length){alertUser('بيانات ناقصة','اكتب اسم الاختبار، واختار المادة، وأضف سؤالًا واحدًا على الأقل.');return}D.quizzes.push({id:Date.now(),name,subject,topic:$('#quiz-topic').value.trim(),questions:quizDraft.map(q=>({...q})),created:Date.now()});quizDraft=[];$('#quiz-name').value=$('#quiz-topic').value='';renderQuizDraft();save();render()};
-function renderQuizzes(){$('#quiz-list').innerHTML=D.quizzes.map(q=>'<div class="exam"><div style="flex:1;min-width:0"><b>'+esc(q.name)+'</b><div class="muted">'+esc(q.subject)+' · '+q.questions.length+' سؤال'+(q.topic?' · '+esc(q.topic):'')+'</div></div><button class="btn small primary" type="button" data-qstart="'+q.id+'">ابدأ</button><button class="btn small danger" type="button" data-qdelete="'+q.id+'">حذف</button></div>').join('')||'<div class="empty">لسه مفيش اختبارات محفوظة.</div>'}
-function startQuiz(id){let q=D.quizzes.find(x=>x.id==id);if(!q)return;activeQuizId=id;$('#quiz-run').innerHTML='<h2>'+esc(q.name)+'</h2><p class="muted">'+esc(q.subject)+(q.topic?' · '+esc(q.topic):'')+'</p><form id="quiz-attempt">'+q.questions.map((x,i)=>'<div class="panel"><b>'+(i+1)+'. '+esc(x.q)+'</b>'+(x.type==='mcq'?x.options.map((o,j)=>'<label style="display:flex;gap:9px;align-items:center;margin-top:9px"><input style="width:auto" type="radio" name="qa'+i+'" value="'+j+'"> '+esc(o)+'</label>').join(''):'<textarea name="qa'+i+'" rows="4" placeholder="اكتب إجابتك هنا" style="margin-top:10px"></textarea>')+'</div>').join('')+'<button class="btn primary" type="submit">إنهاء الاختبار وعرض النتيجة</button></form>'}
-document.addEventListener('submit',e=>{if(e.target.id!=='quiz-attempt')return;e.preventDefault();let q=D.quizzes.find(x=>x.id==activeQuizId);if(!q)return;let correct=0,total=0,review=q.questions.map((x,i)=>{if(x.type==='mcq'){total++;let v=e.target.querySelector('[name="qa'+i+'"]:checked'),ok=!!v&&Number(v.value)===x.answer;if(ok)correct++;return '<div class="task"><div class="task-main"><b>'+(i+1)+'. '+(ok?'إجابة صحيحة ✓':'إجابة غير صحيحة')+'</b><div class="muted">الإجابة الصحيحة: '+esc(x.options[x.answer])+(x.explain?' · '+esc(x.explain):'')+'</div></div></div>'}let v=e.target.querySelector('[name="qa'+i+'"]').value.trim();return '<div class="panel"><b>'+(i+1)+'. إجابتك المقالية</b><p>'+esc(v||'لم تتم الإجابة')+'</p><div class="muted">راجع إجابتك وفق نموذج الإجابة: '+esc(x.explain||'لم يضف نموذج إجابة لهذا السؤال.')+'</div></div>'}).join('');let pct=total?Math.round(correct/total*100):null;$('#quiz-run').innerHTML='<div class="panel"><h2>نتيجتك: '+(pct===null?'تم تسليم الإجابات المقالية':correct+' / '+total+' ('+pct+'%)')+'</h2><p class="muted">التصحيح التلقائي يشمل أسئلة الاختيار من متعدد فقط. الأسئلة المقالية تحتاج مراجعتك أو مراجعة المدرس.</p>'+review+'</div>';D.quizzes.find(x=>x.id==activeQuizId).attempts=(D.quizzes.find(x=>x.id==activeQuizId).attempts||[]).concat([{date:Date.now(),correct,total}]);save()});
-document.addEventListener('click',e=>{let r=e.target.closest('[data-qremove]');if(r){quizDraft.splice(+r.dataset.qremove,1);renderQuizDraft()}let st=e.target.closest('[data-qstart]');if(st)startQuiz(st.dataset.qstart);let del=e.target.closest('[data-qdelete]');if(del){D.quizzes=D.quizzes.filter(q=>q.id!=del.dataset.qdelete);save();renderQuizzes();$('#quiz-run').innerHTML=''}});
-
-function examsView(){let t0=new Date(key(Date.now())+'T00:00');$('#elist').innerHTML=[...D.exams].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>{let d=Math.round((new Date(x.date+'T00:00')-t0)/864e5);return `<div class="exam"><div class="exam-days">${d<0?'—':d}</div><div style="flex:1"><b>${esc(x.name)}</b><div class="muted">${d<0?'Passed':d===0?'Today':d+' days remaining'} · ${x.date}</div></div><button class="btn small danger" data-edel="${x.id}">Delete</button></div>`}).join('')||'<div class="empty">No exams added yet.</div>'}
-$('#ns').oninput=()=>{$('#nt').value=D.notes[$('#ns').value.trim()]||''};$('#nt').oninput=()=>{let k=$('#ns').value.trim();if(!k)return;D.notes[k]=$('#nt').value;save();$('#saved-label').textContent='Saved locally · '+new Date().toLocaleTimeString()};$('#note-done').onclick=()=>{let k=$('#ns').value.trim();if(k&&$('#nt').value.trim()){D.notes[k]=$('#nt').value;save()}$('#ns').value='';$('#nt').value='';$('#saved-label').textContent=lang==='ar'?'تم الحفظ':'Saved locally';render()};
-function notesView(){$('#nl').innerHTML=Object.keys(D.notes).filter(k=>D.notes[k]).map(k=>`<button data-note="${esc(k)}">${esc(k)}</button>`).join('')||'<span class="muted">Your saved notes will appear here.</span>'}
-$('#bkb').onclick=()=>$('#bk').hidden=!$('#bk').hidden;$('#bkclose').onclick=()=>$('#bk').hidden=true;$('#bke').onclick=()=>{ $('#bkt').value=JSON.stringify(D,null,2);navigator.clipboard?.writeText($('#bkt').value).catch(()=>{})};$('#bkd').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='studydesk-backup.json';a.click();URL.revokeObjectURL(a.href)};$('#bki').onclick=()=>{try{let o=JSON.parse($('#bkt').value);if(!Array.isArray(o.tasks))throw 0;D={...fresh(),...o};$('#bkt').value='';save();render();alertUser('Backup restored','Your study data has been restored.')}catch{alertUser('Restore failed','Please paste a valid StudyDesk backup JSON.')}};
-let theme=get('sd_theme','dark');function applyTheme(){document.documentElement.dataset.theme=theme;$('#thm').textContent=theme==='dark'?'☼':'☾'}$('#thm').onclick=()=>{theme=theme==='dark'?'light':'dark';put('sd_theme',theme);applyTheme()};
-const dict={ar:{tagline:'مساحتك الدراسية الخاصة',welcome:'أهلاً بعودتك، يا بطل.',authcopy:'نظّم دراستك وحقق تقدماً كل يوم.',username:'اسم المستخدم',password:'كلمة المرور',showPassword:'إظهار كلمة المرور',gradeLabel:'الصف الدراسي · مطلوب عند إنشاء حساب',signin:'تسجيل الدخول',create:'إنشاء حساب',local:'حسابك وبياناتك محفوظة في هذا المتصفح على هذا الجهاز.',workspace:'مساحة العمل',dashboard:'نظرة عامة',calendar:'التقويم',progress:'التقدم',focus:'مؤقت التركيز',cards:'البطاقات التعليمية',exams:'الامتحانات',notes:'الملاحظات',backup:'نسخة احتياطية',signout:'تسجيل الخروج',hello:'أهلاً',overviewtitle:'ملخص دراستك',overviewcopy:'خطط ليومك، وركّز، واجعل كل جلسة مذاكرة مفيدة.',newtask:'＋ مهمة جديدة',total:'إجمالي المهام',alltasks:'في جميع المواد',completed:'مكتملة',keepitup:'استمر، أنت تتقدم',focusminutes:'دقائق التركيز',today:'اليوم',streak:'سلسلة المذاكرة',days:'أيام',addtask:'إنشاء مهمة',taskname:'اسم المهمة',subject:'المادة',duedate:'موعد التسليم',reminder:'التذكير',priority:'الأولوية',repeat:'التكرار',notesoptional:'ملاحظات',addtaskbtn:'＋ إضافة المهمة',tasks:'مهامك',weeklyfocus:'تركيز الأسبوع',upcoming:'الامتحانات القادمة',quote:'تذكير صغير',quoteText:'التقدم يتحقق بجلسة تركيز واحدة في كل مرة.',quoteSub:'أنت تحقق تقدماً أكبر مما تتخيل.',calendarcopy:'تابع مواعيدك وخطط مسبقاً.',progresscopy:'شاهد المجهود الذي تبذله لتحقيق أهدافك.',focuscopy:'مهمة واحدة في كل مرة. أنت قادر على ذلك.',focus25:'تركيز · ٢٥ دقيقة',break5:'استراحة · ٥ دقائق',start:'ابدأ الجلسة',reset:'إعادة ضبط',todayfocus:'تركيز اليوم',dailygoal:'هدف التركيز اليومي',keepgoing:'الخطوات الصغيرة تصنع فرقاً كبيراً.',cardcopy:'تذكّر المزيد من خلال جلسات مراجعة قصيرة.',createcard:'إنشاء بطاقة تعليمية',addcard:'إضافة بطاقة',allcards:'كل البطاقات',examcopy:'اجعل مواعيدك المهمة أمام عينيك.',addexam:'＋ إضافة امتحان',notecopy:'احتفظ بأفكارك المهمة في مكان واحد.',writeNote:'اكتب ملاحظة',savedNotes:'الملاحظات المحفوظة',export:'تصدير',download:'تنزيل JSON',import:'استعادة نسخة'}};
-let lang=get('sd_lang','en');function translate(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i]').forEach(el=>{let k=el.dataset.i;if(lang==='ar'&&dict.ar[k])el.textContent=dict.ar[k];else if(lang==='en'&&el.dataset.en)el.textContent=el.dataset.en});$('#lng').textContent=lang==='ar'?'English':'العربية'}
-document.querySelectorAll('[data-i]').forEach(el=>el.dataset.en=el.textContent);$('#lng').onclick=()=>{lang=lang==='ar'?'en':'ar';put('sd_lang',lang);translate()};applyTheme();translate();
-const session=get('sd_session',null);if(session&&get('sd_users',{})[session])start(session);
-setInterval(()=>{if(!me)return;let now=Date.now(),changed=false;D.tasks.forEach(t=>{if(!t.done&&!t.fired&&t.due&&now>=Math.max(t.due-(t.lead||0)*60000,t.snz||0)){t.fired=1;changed=true;alertUser('Task reminder',t.title+(t.due>now?' is due soon':' is due now'))}});if(changed){save();render()}},10000);
-
-// Subtle pointer gravity: background objects drift toward/away from the cursor.
-(()=>{const world=document.getElementById('motion-world');if(!world||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const shapes=[...world.querySelectorAll('.geo')];let tx=0,ty=0,x=0,y=0,raf=0;function move(e){tx=(e.clientX/innerWidth-.5)*2;ty=(e.clientY/innerHeight-.5)*2;if(!raf)raf=requestAnimationFrame(tick)}function tick(){x+=(tx-x)*.055;y+=(ty-y)*.055;shapes.forEach((el,i)=>{const d=(i%3+1)*9;el.style.marginLeft=(x*d)+'px';el.style.marginTop=(y*d)+'px';});raf=0;if(Math.abs(tx-x)+Math.abs(ty-y)>.002)raf=requestAnimationFrame(tick)}addEventListener('pointermove',move,{passive:true});addEventListener('pointerleave',()=>{tx=0;ty=0;move({clientX:innerWidth/2,clientY:innerHeight/2})},{passive:true});})();
-
-// === StudyDesk AI · Gemini managed backend ===
-const STUDYDESK_AI_API = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
-const aiPanel=document.getElementById('ai-panel'),aiMessages=document.getElementById('ai-messages'),aiInput=document.getElementById('ai-input'),aiForm=document.getElementById('ai-form'),aiSend=document.getElementById('ai-send');
-let aiHistory=[];
-function aiStoreKey(){return 'sd_ai_chat_'+String(me||'guest').replace(/[^a-z0-9_-]/gi,'_')}
-function aiLoadHistory(){try{aiHistory=JSON.parse(localStorage.getItem(aiStoreKey())||'[]');if(!Array.isArray(aiHistory))aiHistory=[]}catch{aiHistory=[]}aiRenderHistory()}
-function aiSaveHistory(){try{localStorage.setItem(aiStoreKey(),JSON.stringify(aiHistory.slice(-30)))}catch{}}
-function aiRenderHistory(){const welcome=lang==='ar'?'أهلاً! أنا مساعد StudyDesk. اسألني عن شرح درس أو اختبار أو خطة مذاكرة.':'Hi! I\'m your StudyDesk assistant. Ask me to explain a lesson, make a quiz, or plan your study day.';aiMessages.innerHTML='';const items=aiHistory.length?aiHistory:[{role:'assistant',text:welcome}];items.forEach(m=>{const el=document.createElement('div');el.className='ai-msg '+(m.role==='user'?'user':'assistant');el.textContent=m.text;aiMessages.appendChild(el)});aiMessages.scrollTop=aiMessages.scrollHeight}
-function aiAddMessage(role,text,save=true){const el=document.createElement('div');el.className='ai-msg '+role;el.textContent=text;aiMessages.appendChild(el);aiMessages.scrollTop=aiMessages.scrollHeight;if(save){aiHistory.push({role:role==='user'?'user':'assistant',text});aiHistory=aiHistory.slice(-30);aiSaveHistory()}}
-function aiStudyContext(){if(!me||!D)return{};return{language:lang==='ar'?'Arabic':'English',schoolGrade:get('sd_grade_'+me,'not set'),curriculumSubject:get('sd_curr_subject_'+me,''),curriculumUnit:get('sd_curr_unit_'+me+'_'+encodeURIComponent(get('sd_curr_subject_'+me,'')),''),curriculumLesson:get('sd_curr_lesson_'+me+'_'+encodeURIComponent(get('sd_curr_subject_'+me,'')),''),curriculumYear:'2026-2027',goalMinutes:D.goal||60,tasks:(D.tasks||[]).slice(0,80).map(t=>({title:t.title,subject:t.subject,due:t.due?new Date(t.due).toISOString():null,done:!!t.done,priority:t.pri||2,notes:t.notes||''})),exams:(D.exams||[]).slice(0,30),notes:Object.entries(D.notes||{}).slice(0,25).map(([subject,note])=>({subject,note:String(note).slice(0,1800)})),flashcards:(D.cards||[]).slice(0,30).map(c=>({subject:c.subject,question:c.q,answer:c.a})),focusMinutes:D.focus||{}}}
-function aiOpen(){if(!me){aiAddMessage('assistant',lang==='ar'?'سجّل الدخول الأول علشان أقدر أساعدك ببيانات مذاكرتك.':'Please sign in first so I can help with your study data.',false)}else aiLoadHistory();aiPanel.classList.add('open');aiInput.focus()}
-document.getElementById('ai-launch').addEventListener('click',()=>{if(aiPanel.classList.contains('open'))aiPanel.classList.remove('open');else aiOpen()});
-document.getElementById('ai-close').addEventListener('click',()=>aiPanel.classList.remove('open'));
-document.getElementById('ai-suggestions').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;aiInput.value=b.textContent;aiForm.requestSubmit()});
-aiInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiForm.requestSubmit()}});
-aiForm.addEventListener('submit',async e=>{e.preventDefault();const message=aiInput.value.trim();if(!message||aiSend.disabled)return;if(!me){aiAddMessage('assistant',lang==='ar'?'سجّل الدخول الأول.':'Please sign in first.',false);return}
-if(STUDYDESK_AI_API.includes('YOUR-VERCEL-PROJECT')){aiAddMessage('assistant',lang==='ar'?'الواجهة جاهزة، لكن لازم نربط رابط Backend المنشور على Vercel ونضيف GEMINI_API_KEY في إعداداته.':'The assistant UI is ready, but the deployed Vercel backend URL and GEMINI_API_KEY still need to be configured.');return}
-aiInput.value='';aiAddMessage('user',message);aiSend.disabled=true;const typing=document.createElement('div');typing.className='ai-typing';typing.textContent=lang==='ar'?'جاري التفكير…':'Thinking…';aiMessages.appendChild(typing);aiMessages.scrollTop=aiMessages.scrollHeight;
-try{const response=await fetch(STUDYDESK_AI_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:aiHistory.filter(x=>x.role==='user'||x.role==='assistant').slice(-12,-1),context:aiStudyContext()})});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||('Request failed ('+response.status+')'));const answer=String(data.reply||'').trim();if(!answer)throw new Error('Gemini returned an empty response.');const sourceList=Array.isArray(data.sources)?data.sources:[];const sourceText=sourceList.length?'\n\nالمصادر المسترجعة:\n'+sourceList.map((x,i)=>(i+1)+'. '+String(x.title||'كتاب المنهج')+(x.page?' — صفحة '+x.page:'')).join('\n'):'';typing.remove();aiAddMessage('assistant',answer+sourceText)}catch(err){typing.remove();aiAddMessage('assistant',(lang==='ar'?'حصلت مشكلة: ':'Something went wrong: ')+(err.message||'Please try again.'));}finally{aiSend.disabled=false;aiInput.focus()}
-});
-</script></body></html>
+initApp();
+</script>
+</body>
+ </html>
