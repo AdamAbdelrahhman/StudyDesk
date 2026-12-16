@@ -98,21 +98,46 @@ async function uploadOnce(book, index) {
 
   const file = new Blob([bytes], { type: 'application/pdf' });
 
-  let operation = await ai.fileSearchStores.uploadToFileSearchStore({
-    fileSearchStoreName: store,
+  // Upload the PDF through the standalone Files API first. This separates
+  // binary upload from File Search indexing and avoids the failing direct path.
+  console.log(`Uploading PDF to Gemini Files API: ${book.subject}`);
+  const uploadedFile = await ai.files.upload({
     file,
     config: {
       mimeType: 'application/pdf',
-      displayName: displayName(book),
-      customMetadata: [
-        { key: 'subject', stringValue: book.subject },
-        { key: 'language', stringValue: book.language },
-        { key: 'grade', stringValue: book.grade },
-        { key: 'term', stringValue: book.term },
-        { key: 'school_year', stringValue: '2026-2027' }
-      ]
+      displayName: displayName(book)
     }
   });
+
+  if (!uploadedFile?.name) {
+    throw new Error(`Gemini Files API did not return a file name for ${book.subject}`);
+  }
+
+  console.log(`PDF uploaded to Files API: ${uploadedFile.name}`);
+  console.log(`Importing uploaded PDF into File Search: ${book.subject}`);
+
+  let operation;
+  try {
+    operation = await ai.fileSearchStores.importFile({
+      fileSearchStoreName: store,
+      fileName: uploadedFile.name,
+      config: {
+        customMetadata: [
+          { key: 'subject', stringValue: book.subject },
+          { key: 'language', stringValue: book.language },
+          { key: 'grade', stringValue: book.grade },
+          { key: 'term', stringValue: book.term },
+          { key: 'school_year', stringValue: '2026-2027' }
+        ]
+      }
+    });
+  } catch (error) {
+    // Avoid blindly re-uploading another temporary File object on an import
+    // failure. The workflow should stop so the underlying File Search error
+    // can be inspected before retrying.
+    error.noOuterRetry = true;
+    throw error;
+  }
 
   if (!operation.name) {
     throw new Error(`Google did not return an operation name for ${book.subject}`);
