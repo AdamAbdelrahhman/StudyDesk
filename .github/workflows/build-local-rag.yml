@@ -2,6 +2,10 @@ name: Build local StudyDesk curriculum index
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/build-local-rag.js'
+      - '.github/workflows/build-local-rag.yml'
 
 permissions:
   contents: write
