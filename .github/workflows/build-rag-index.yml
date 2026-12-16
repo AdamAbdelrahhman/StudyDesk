@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Google Gen AI SDK
+        run: npm install --no-save --no-audit --no-fund @google/genai
+
       - name: Index official curriculum PDFs in Gemini File Search
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -26,6 +29,10 @@ jobs:
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Add a repository Actions secret named GEMINI_API_KEY first."
+            exit 1
+          fi
+          if [ -z "$GEMINI_FILE_SEARCH_STORE" ]; then
+            echo "::error::Add a repository Actions secret named GEMINI_FILE_SEARCH_STORE first."
             exit 1
           fi
           node scripts/ingest-rag.js
