@@ -9,6 +9,22 @@ const output = path.join(__dirname, '..', 'data', 'curriculum-index.json');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'studydesk-rag-'));
 const MAX_CHARS = 1400;
 const OVERLAP = 180;
+const OCR_LANG = { Arabic: 'ara+eng', English: 'eng', French: 'fra+eng', Spanish: 'spa+eng', German: 'deu+eng', Italian: 'ita+eng' };
+
+function run(command, args) {
+  return execFileSync(command, args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+}
+
+function ocrPage(pdfPath, pageNumber, tempDir, language) {
+  const imagePrefix = path.join(tempDir, 'ocr-page-' + pageNumber);
+  run('pdftoppm', ['-f', String(pageNumber), '-l', String(pageNumber), '-r', '170', '-singlefile', '-png', pdfPath, imagePrefix]);
+  const imagePath = imagePrefix + '.png';
+  try {
+    return run('tesseract', [imagePath, 'stdout', '-l', language, '--psm', '6']);
+  } finally {
+    try { fs.unlinkSync(imagePath); } catch (_) {}
+  }
+}
 
 function normalizeText(value) {
   return String(value || '')
@@ -61,10 +77,25 @@ function makeChunks(pageText) {
       throw new Error('Invalid PDF for ' + book.subject);
     }
     fs.writeFileSync(pdfPath, bytes);
-    execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, txtPath]);
+    run('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, txtPath]);
     const pages = fs.readFileSync(txtPath, 'utf8').split('\f');
     let added = 0;
-    pages.forEach((pageText, pageIndex) => {
+    const pageCount = Math.max(0, pages.length - (pages[pages.length - 1] === '' ? 1 : 0));
+    const bookTemp = path.join(temp, 'ocr-' + i);
+    fs.mkdirSync(bookTemp, { recursive: true });
+    let usedOcr = false;
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      let pageText = pages[pageIndex] || '';
+      if (normalizeText(pageText).length < 40) {
+        const language = OCR_LANG[book.language] || 'eng';
+        try {
+          pageText = ocrPage(pdfPath, pageIndex + 1, bookTemp, language);
+          usedOcr = true;
+        } catch (error) {
+          console.warn('OCR failed for ' + book.subject + ' page ' + (pageIndex + 1) + ': ' + error.message);
+          pageText = '';
+        }
+      }
       for (const text of makeChunks(pageText)) {
         if (text.length < 40) continue;
         chunks.push({
@@ -79,8 +110,8 @@ function makeChunks(pageText) {
         });
         added++;
       }
-    });
-    console.log('Extracted ' + pages.length + ' pages; added ' + added + ' chunks.');
+    }
+    console.log('Extracted ' + pageCount + ' pages; added ' + added + ' chunks.' + (usedOcr ? ' (OCR fallback used)' : ''));
   }
 
   fs.mkdirSync(path.dirname(output), { recursive: true });
