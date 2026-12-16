@@ -22,6 +22,7 @@ jobs:
       - name: Index official curriculum PDFs in Gemini File Search
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_FILE_SEARCH_STORE: ${{ secrets.GEMINI_FILE_SEARCH_STORE }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Add a repository Actions secret named GEMINI_API_KEY first."
