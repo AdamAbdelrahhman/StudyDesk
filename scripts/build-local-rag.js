@@ -101,9 +101,13 @@ function makeChunks(pageText) {
       const normalizedPageText = normalizeText(pageText);
       // Some PDFs contain broken font encodings that produce plenty of characters
       // but unusable text. Detect control/replacement characters and OCR those pages too.
-      const suspiciousChars = (pageText.match(/[\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFD]/g) || []).length;
+      // Detect actual control/replacement characters, not the literal characters "\\u".
+      const suspiciousChars = (pageText.match(/[\u0001-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g) || []).length;
       const suspiciousRatio = suspiciousChars / Math.max(1, pageText.length);
-      if (normalizedPageText.length < 40 || suspiciousChars >= 2 || suspiciousRatio > 0.002) {
+      // Arabic PDFs with broken embedded fonts can yield long but unreadable Latin/glyph text.
+      const arabicChars = (pageText.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
+      const needsArabicOcr = book.language === 'Arabic' && normalizedPageText.length >= 80 && arabicChars < 8;
+      if (normalizedPageText.length < 40 || suspiciousChars >= 2 || suspiciousRatio > 0.002 || needsArabicOcr) {
         const language = OCR_LANG[book.language] || 'eng';
         try {
           pageText = ocrPage(pdfPath, pageIndex + 1, bookTemp, language);
