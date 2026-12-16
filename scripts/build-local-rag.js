@@ -98,7 +98,12 @@ function makeChunks(pageText) {
     let usedOcr = false;
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
       let pageText = pages[pageIndex] || '';
-      if (normalizeText(pageText).length < 40) {
+      const normalizedPageText = normalizeText(pageText);
+      // Some PDFs contain broken font encodings that produce plenty of characters
+      // but unusable text. Detect control/replacement characters and OCR those pages too.
+      const suspiciousChars = (pageText.match(/[\\u0001-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFD]/g) || []).length;
+      const suspiciousRatio = suspiciousChars / Math.max(1, pageText.length);
+      if (normalizedPageText.length < 40 || suspiciousChars >= 2 || suspiciousRatio > 0.002) {
         const language = OCR_LANG[book.language] || 'eng';
         try {
           pageText = ocrPage(pdfPath, pageIndex + 1, bookTemp, language);
