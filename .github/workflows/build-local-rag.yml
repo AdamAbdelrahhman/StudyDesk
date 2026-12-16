@@ -22,7 +22,7 @@ jobs:
       - name: Install PDF text extraction tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y poppler-utils
+          sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-spa tesseract-ocr-deu tesseract-ocr-ita
       - name: Build local curriculum index
         run: node scripts/build-local-rag.js
       - name: Commit generated index
