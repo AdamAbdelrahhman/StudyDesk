@@ -834,6 +834,274 @@ body[data-theme="nocturne"] .cat-open,body[data-theme="nocturne"] .cat-tag{borde
   .cat-row .nm{flex:1 1 100%}
   .cat-tools select.field{flex:1 1 100%}
 }
+
+/* ================================================================
+   Micro-interactions — high-craft transitions layer
+   All of it degrades to an instant change under reduced motion.
+   ================================================================ */
+:root{ --ease-out:cubic-bezier(.22,.9,.24,1); --ease-pop:cubic-bezier(.2,1.25,.36,1); }
+
+/* ---- 4. tab pill glide (top nav) ---- */
+.nav{position:relative}
+.nav-pill{
+  position:absolute;bottom:0;left:0;width:0;height:2px;border-radius:999px;
+  background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright));
+  box-shadow:0 0 10px rgba(201,169,106,.5);
+  opacity:0;pointer-events:none;z-index:2;
+  transition:left .26s var(--ease-out),width .44s var(--ease-pop),opacity .24s ease;
+}
+.nav.nav-pill-ready .nav-pill{opacity:1}
+.nav.nav-pill-ready a.active{border-bottom-color:transparent}
+.nav-pill.moving{width:var(--pw,0)}
+
+/* ---- 1. toggle squash (language switch) ---- */
+.lang-sw{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  height:28px;min-width:98px;padding:3px;border-radius:999px;
+  border:1px solid var(--line-soft);background:rgba(255,255,255,.028);
+  transition:border-color .2s ease,background .2s ease;
+}
+.lang-sw:hover{border-color:var(--line);background:rgba(201,169,106,.07)}
+.lang-sw .knob{
+  position:absolute;top:3px;left:3px;width:26px;height:20px;border-radius:999px;
+  background:linear-gradient(150deg,rgba(227,200,143,.55),rgba(201,169,106,.35));
+  border:1px solid rgba(201,169,106,.55);
+  box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:transform .46s var(--ease-pop),width .16s ease,border-radius .16s ease;
+}
+.lang-sw .knob.squash{width:34px;border-radius:9px}
+.lang-sw #langBtn{
+  position:relative;z-index:1;border:0;background:none;padding:0 8px 0 30px;
+  font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-bright);
+  min-width:0;line-height:20px;white-space:nowrap;
+}
+
+/* ---- 1b. term switch thumb ---- */
+.cat-seg{position:relative;overflow:hidden}
+.cat-seg .cat-thumb{
+  position:absolute;top:0;bottom:0;left:0;width:0;z-index:0;
+  background:rgba(201,169,106,.15);border-radius:999px;
+  transition:left .3s var(--ease-out),width .42s var(--ease-pop),opacity .2s ease;
+  pointer-events:none;
+}
+.cat-seg .cat-thumb.squash{width:var(--tw,0)}
+.cat-seg button{position:relative;z-index:1;transition:color .18s ease}
+.cat-seg button[aria-pressed="true"]{background:transparent}
+
+/* ---- 3. magnetic primary button ---- */
+.btn.solid{--mx:0px;--my:0px;--lift:0px}
+.btn.solid .btn-lbl{display:inline-block;transform:translate3d(calc(var(--mx) * .55),calc(var(--my) * .55),0);transition:transform .18s var(--ease-out)}
+@media (hover:hover) and (pointer:fine){
+  .btn.solid.mag{transform:translate3d(var(--mx),calc(var(--my) + var(--lift)),0);transition:background .18s,border-color .18s,color .18s,transform .18s var(--ease-out)}
+  .btn.solid.mag:hover{--lift:-1px}
+  .btn.solid.mag:active{--lift:0px}
+}
+
+/* ---- 5. skeleton handoff (page switches) ---- */
+.page{position:relative}
+.page.is-in > *{animation:revealUp .46s var(--ease-out) backwards}
+.page.is-in > *:nth-child(2){animation-delay:.04s}
+.page.is-in > *:nth-child(3){animation-delay:.08s}
+.page.is-in > *:nth-child(4){animation-delay:.12s}
+.page.is-in > *:nth-child(5){animation-delay:.15s}
+.page .sk-band{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;opacity:0}
+.page .sk-band i{
+  position:absolute;top:-12%;bottom:-12%;left:0;width:42%;
+  background:linear-gradient(100deg,transparent,rgba(233,209,155,.13) 35%,rgba(233,209,155,.26) 50%,rgba(233,209,155,.13) 65%,transparent);
+  transform:translateX(-150%) skewX(-9deg);
+}
+.page .sk-band.run{opacity:1;animation:bandFade .78s ease forwards}
+.page .sk-band.run i{animation:bandMove .78s var(--ease-out) forwards}
+@keyframes bandMove{from{transform:translateX(-150%) skewX(-9deg)}to{transform:translateX(340%) skewX(-9deg)}}
+@keyframes bandFade{0%,78%{opacity:1}100%{opacity:0}}
+@keyframes revealUp{from{opacity:0;transform:translateY(10px)}}
+
+/* ---- 5b. skeleton handoff (curriculum list) ---- */
+.cat-sk{display:flex;flex-direction:column;gap:7px}
+.cat-sk i{
+  display:block;height:44px;border-radius:9px;border:1px solid var(--line-soft);
+  background:rgba(255,255,255,.028);position:relative;overflow:hidden;
+}
+.cat-sk i::after{
+  content:"";position:absolute;inset:0;width:46%;
+  background:linear-gradient(100deg,transparent,rgba(233,209,155,.16),transparent);
+  transform:translateX(-120%);animation:skBand 1.15s linear infinite;
+}
+@keyframes skBand{from{transform:translateX(-120%)}to{transform:translateX(330%)}}
+.cat-list.revealing .cat-row,.cat-list.revealing .cat-h{animation:revealUp .4s var(--ease-out) backwards}
+.cat-list.revealing .cat-row:nth-child(2n){animation-delay:.03s}
+.cat-list.revealing .cat-row:nth-child(3n){animation-delay:.06s}
+.cat-list.revealing .cat-row:nth-child(5n){animation-delay:.09s}
+
+/* ---- 6. button to progress ---- */
+.btn.is-bar{
+  position:relative;overflow:hidden;color:transparent!important;
+  background:rgba(201,169,106,.12)!important;border-color:var(--line)!important;
+  pointer-events:none;
+}
+.btn.is-bar::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0) * 1%);
+  background:linear-gradient(90deg,var(--gold),var(--gold-bright));
+  transition:width .16s linear;
+}
+.btn.is-bar::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0) * 1%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  background-size:60px 100%;background-repeat:no-repeat;background-position:-60px 0;
+  animation:barGlint 1.2s linear infinite;
+}
+.btn.is-bar.indet::before{width:36%;animation:barSlide 1.15s var(--ease-out) infinite}
+.btn.is-bar.indet::after{display:none}
+.btn.is-bar.done::before{width:100%;transition:width .1s linear}
+@keyframes barSlide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+@keyframes barGlint{0%{background-position:-60px 0}100%{background-position:110% 0}}
+
+/* ---- 2. hold to confirm ---- */
+[data-hold]{position:relative;overflow:hidden;touch-action:manipulation}
+[data-hold] .hold-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0;z-index:0;
+  background:linear-gradient(90deg,rgba(196,121,107,.34),rgba(196,121,107,.5));
+  border-right:1px solid rgba(196,121,107,.7);
+  pointer-events:none;transition:width .18s ease-out,opacity .2s ease;
+}
+[data-hold] > *{position:relative;z-index:1}
+[data-hold].is-holding{color:#E8A79A;border-color:rgba(196,121,107,.55)}
+[data-hold].is-armed{color:#F2C0B4;border-color:rgba(196,121,107,.8);box-shadow:0 0 0 2px rgba(196,121,107,.18)}
+
+/* ---- 7. origin-aware menus ---- */
+.theme-menu,.sfilter-menu{transform-origin:top right;will-change:transform,opacity}
+.theme-menu.is-open,.sfilter-menu.is-open{animation:menuGrow .2s var(--ease-out) both}
+@keyframes menuGrow{from{opacity:0;transform:scale(.84) translateY(-7px)}to{opacity:1;transform:none}}
+html[dir="rtl"] .theme-menu,html[dir="rtl"] .sfilter-menu{transform-origin:top left}
+
+.sfilter{position:relative;display:inline-flex}
+.sfilter-btn{
+  display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;
+  border:1px solid var(--line-soft);border-radius:999px;background:var(--bg-2);
+  font-size:11px;color:var(--muted);max-width:230px;
+}
+.sfilter-btn:hover{color:var(--text);border-color:var(--line)}
+.sfilter-btn .car{transition:transform .2s ease;font-size:9px;opacity:.7}
+.sfilter-btn[aria-expanded="true"] .car{transform:rotate(180deg)}
+.sfilter-btn .val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfilter-menu{
+  position:fixed;z-index:85;min-width:190px;max-height:min(300px,60vh);overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.sfilter-menu button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;
+  font-size:12px;color:var(--muted);
+}
+html[dir="rtl"] .sfilter-menu button{text-align:right}
+.sfilter-menu button:hover,.sfilter-menu button:focus-visible{background:rgba(201,169,106,.1);color:var(--text);outline:none}
+.sfilter-menu button[aria-selected="true"]{color:var(--gold-bright)}
+.sfilter-menu button .tk{opacity:0;margin-left:auto}
+html[dir="rtl"] .sfilter-menu button .tk{margin-left:0;margin-right:auto}
+.sfilter-menu button[aria-selected="true"] .tk{opacity:1}
+
+/* ---- 8. search expand ---- */
+.sx{
+  display:inline-flex;align-items:center;flex:0 0 auto;
+  border:1px solid var(--line-soft);border-radius:999px;background:var(--bg-2);
+  transition:border-color .22s ease,background .22s ease,box-shadow .22s ease;
+  max-width:100%;
+}
+.sx:focus-within,.sx.open{border-color:var(--line);background:var(--bg);box-shadow:0 0 0 3px rgba(201,169,106,.06)}
+.sx-btn{
+  display:grid;place-items:center;width:34px;height:32px;flex:0 0 auto;
+  color:var(--muted);border-radius:999px;
+}
+.sx-btn:hover{color:var(--gold-bright)}
+.sx-btn svg{width:14px;height:14px;display:block}
+.sx input.field,.cat-tools .sx input.field{
+  width:0;opacity:0;padding:0!important;height:32px;
+  border:0!important;background:transparent!important;border-radius:0;outline:none;
+  transition:width .36s var(--ease-out),opacity .24s ease,padding .36s var(--ease-out);
+  color:var(--text)!important;min-width:0;
+}
+.sx.open input.field,.sx:focus-within input.field{
+  width:188px;opacity:1;padding:8px 12px 8px 0!important;
+}
+html[dir="rtl"] .sx.open input.field,html[dir="rtl"] .sx:focus-within input.field{padding:8px 0 8px 12px!important}
+.sx input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+
+/* ---- 9. velocity tilt (flashcard drag) ---- */
+.review .txt{
+  transform:translate3d(var(--tx,0px),0,0) rotate(var(--rot,0deg));
+  transition:transform .42s var(--ease-pop);
+  touch-action:pan-y;cursor:grab;
+}
+.review .txt.dragging{transition:none;cursor:grabbing}
+.review .txt.swiped{transition:transform .3s ease-in,opacity .3s ease-in}
+.review .drag-hint{
+  font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);
+  margin-top:6px;opacity:.75;
+}
+
+/* ---- 10. liquid heart (flashcard "Good") ---- */
+.btn.liquid{position:relative;overflow:hidden;isolation:isolate;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.btn.liquid .liq{
+  position:absolute;left:50%;top:50%;width:22px;height:22px;z-index:0;
+  transform:translate(-50%,-50%);pointer-events:none;opacity:0;
+  transition:opacity .18s ease,width .2s ease,height .2s ease;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2 10.6 19.9C5.5 15.4 2 12.2 2 8.6 2 5.5 4.4 3.1 7.5 3.1c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1C19.6 3.1 22 5.5 22 8.6c0 3.6-3.5 6.8-8.6 11.3z'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2 10.6 19.9C5.5 15.4 2 12.2 2 8.6 2 5.5 4.4 3.1 7.5 3.1c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1C19.6 3.1 22 5.5 22 8.6c0 3.6-3.5 6.8-8.6 11.3z'/%3E%3C/svg%3E");
+  -webkit-mask-size:contain;mask-size:contain;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  background:rgba(201,169,106,.18);
+}
+.btn.liquid .liq .lv{
+  position:absolute;left:-25%;width:150%;height:150%;top:100%;
+  background:var(--gold);border-radius:44% 56% 48% 52%/52% 46% 54% 48%;
+}
+.btn.liquid.filling{background:rgba(201,169,106,.10);border-color:var(--gold-dim);color:transparent!important;box-shadow:0 0 0 1px rgba(201,169,106,.25)}
+.btn.liquid.filling .liq{opacity:1;width:32px;height:32px}
+.btn.liquid.filling .liq .lv{animation:liqRise .62s cubic-bezier(.45,.05,.35,1) forwards,liqSlosh .31s ease-in-out 2}
+.btn.liquid > span,.btn.liquid > i{position:relative}
+@keyframes liqRise{from{top:100%}to{top:-24%}}
+@keyframes liqSlosh{0%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+
+/* ---- theme-aware surfaces for the new controls ---- */
+body[data-theme="paper"] .sx,body[data-theme="paper"] .sfilter-btn{background:#FCF8EE;border-color:rgba(31,26,20,.14)}
+body[data-theme="paper"] .sx.open,body[data-theme="paper"] .sx:focus-within{background:#FFFCF4}
+body[data-theme="signal"] .sx,body[data-theme="signal"] .sfilter-btn{background:#FFFFFF;border-color:rgba(20,20,20,.16)}
+body[data-theme="signal"] .sx.open,body[data-theme="signal"] .sx:focus-within{background:#FFFFFF}
+body[data-theme="nocturne"] .sx,body[data-theme="nocturne"] .sfilter-btn{background:#0F0F12;border-color:rgba(217,192,137,.2);border-radius:4px}
+body[data-theme="nocturne"] .sfilter-menu,body[data-theme="nocturne"] .theme-menu{border-radius:4px}
+body[data-theme="nocturne"] .lang-sw{border-radius:4px}
+body[data-theme="nocturne"] .lang-sw .knob{border-radius:3px}
+body[data-theme="signal"] .lang-sw{background:#F4F4F6;border-color:rgba(20,20,20,.14)}
+body[data-theme="signal"] .lang-sw .knob{background:rgba(43,68,255,.18);border-color:rgba(43,68,255,.4)}
+body[data-theme="signal"] .lang-sw #langBtn{color:#2B44FF}
+body[data-theme="paper"] .lang-sw{background:#F4EBD9;border-color:rgba(31,26,20,.14)}
+body[data-theme="paper"] .lang-sw .knob{background:rgba(193,80,46,.16);border-color:rgba(193,80,46,.35)}
+body[data-theme="paper"] .lang-sw #langBtn{color:#8A3418}
+
+/* ---- small screens ---- */
+@media (max-width:640px){
+  .sx.open input.field,.sx:focus-within input.field{width:min(168px,44vw)}
+  .lang-sw{min-width:64px;height:26px}
+  .lang-sw .knob{width:22px;height:18px}
+  .lang-sw #langBtn{font-size:8.5px;min-width:48px}
+  .btn.liquid .liq svg{width:72px;height:72px}
+  .page.is-in::after{animation-duration:.6s}
+}
+
+/* ---- reduced motion: everything is an instant change ---- */
+@media (prefers-reduced-motion:reduce){
+  .nav-pill,.lang-sw .knob,.cat-seg .cat-thumb,.btn.solid,.btn.solid .btn-lbl,
+  .page.is-in > *,.cat-list.revealing .cat-row,.cat-list.revealing .cat-h,
+  .review .txt,.sx input.field,.sfilter-menu,.theme-menu,[data-hold] .hold-fill{
+    animation:none!important;transition:none!important;transform:none!important;
+  }
+  .page .sk-band{display:none!important}
+  .btn.is-bar::after{display:none!important}
+  .btn.is-bar::before{transition:none!important}
+  .cat-sk i::after{animation:none!important;display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -4327,5 +4595,694 @@ initApp();
 
 </script>
 <script type="application/json" id="catalogueData">{"meta":{"source":"Ministry of Education e-library (elearnningcontent.blob.core.windows.net)","library_url":"https://studentbooks.moe.gov.eg/books/","generated":"2026-12-15","term1_year":"2026/2027","term2_year":"2025/2026","note_en":"Term 1 books are the 2026/2027 editions. Term 2 of 2026/2027 is not on the ministry server yet, so Term 2 shows the 2025/2026 editions, and only books confirmed to open.","note_ar":"كتب الترم الأول نسخة ٢٠٢٦/٢٠٢٧. كتب الترم التاني ٢٠٢٦/٢٠٢٧ لسه مش منشورة على سيرفر الوزارة، فالموجود في الترم التاني نسخة ٢٠٢٥/٢٠٢٦، والكتب اللي اتأكدنا إنها بتفتح بس."},"grades":[{"id":"p4","stage":"primary","grade":4,"name_en":"Primary 4","name_ar":"الصف الرابع الابتدائي","subjects":[{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"libraries-and-research-skills","en":"Libraries and research skills","ar":"المكتبات ومهارات البحث","lang":"ar","track":"activity"},{"id":"ict-in-arabic","en":"ICT in Arabic","ar":"تكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"home-management-and-entrepreneurship-skills","en":"Home management and entrepreneurship skills","ar":"مهارات إدارة الأسرة وريادة الأعمال","lang":"ar","track":"activity"},{"id":"agriculture-and-entrepreneurship-skills","en":"Agriculture and entrepreneurship skills","ar":"مهارات الزراعة وريادة الأعمال","lang":"ar","track":"activity"}],"terms":{"1":{"year":"2026/2027","books":{"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Islamic_religion_prim4_t1.pdf","file":"Islamic_religion_prim4_t1.pdf","mb":33.4},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Cristian_religion_prim4_t1.pdf","file":"Cristian_religion_prim4_t1.pdf","mb":42.7},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Social_studies_prim4_t1.pdf","file":"Social_studies_prim4_t1.pdf","mb":61.4},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Math_EN_P4_T1.pdf","file":"Math_EN_P4_T1.pdf","mb":24.9},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Math_Ar_prim4_t1.pdf","file":"Math_Ar_prim4_t1.pdf","mb":24.3},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Math_FR_P4_T1.pdf","file":"Math_FR_P4_T1.pdf","mb":96.3},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Science_EN_PRIM4_Tr1.pdf","file":"Science_EN_PRIM4_Tr1.pdf","mb":28.1},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Science_Ar_prim4_t1.pdf","file":"Science_Ar_prim4_t1.pdf","mb":34.5},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Science_FR_prim4_TR1.pdf","file":"Science_FR_prim4_TR1.pdf","mb":60.4},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/English_language_prim4_t1.pdf","file":"English_language_prim4_t1.pdf","mb":27.8},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Arabic_language_prim4_t1.pdf","file":"Arabic_language_prim4_t1.pdf","mb":63.5},"libraries-and-research-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Libraries_prim4_t1.pdf","file":"Libraries_prim4_t1.pdf","mb":1.2},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/ICT_ARABIC_Prim4_TR1.pdf","file":"ICT_ARABIC_Prim4_TR1.pdf","mb":12.7},"home-management-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Family_management_Prim4_TR1.pdf","file":"Family_management_Prim4_TR1.pdf","mb":18.8},"agriculture-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Farming_skills_prim4_t1.pdf","file":"Farming_skills_prim4_t1.pdf","mb":8.5}}},"2":{"year":"2025/2026","books":{"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Arabic_prim4_TR2.pdf","file":"Arabic_prim4_TR2.pdf","mb":20.6},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/CH_Prim4_T2_.pdf","file":"CH_Prim4_T2_.pdf","mb":5.9},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/English_Prim4_Tr2.pdf","file":"English_Prim4_Tr2.pdf","mb":210.5},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/ICT_AR_prim4_Tr2.pdf","file":"ICT_AR_prim4_Tr2.pdf","mb":16.5},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Islamic_prim4_TR2.pdf","file":"Islamic_prim4_TR2.pdf","mb":3.6},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Math_Ar_prim4_TR2.pdf","file":"Math_Ar_prim4_TR2.pdf","mb":24.3},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Math_EN_prim4_Tr2.pdf","file":"Math_EN_prim4_Tr2.pdf","mb":220.7},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Science_AR_prim4_TR2.pdf","file":"Science_AR_prim4_TR2.pdf","mb":315.8},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Science_EN_Prim4_Tr2.pdf","file":"Science_EN_Prim4_Tr2.pdf","mb":1037.2},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/Science_FR_prim4_TR2.pdf","file":"Science_FR_prim4_TR2.pdf","mb":4.3}}}}},{"id":"p5","stage":"primary","grade":5,"name_en":"Primary 5","name_ar":"الصف الخامس الابتدائي","subjects":[{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"libraries-and-research-skills","en":"Libraries and research skills","ar":"المكتبات ومهارات البحث","lang":"ar","track":"activity"},{"id":"ict-in-arabic","en":"ICT in Arabic","ar":"تكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"home-management-and-entrepreneurship-skills","en":"Home management and entrepreneurship skills","ar":"مهارات إدارة الأسرة وريادة الأعمال","lang":"ar","track":"activity"},{"id":"agriculture-and-entrepreneurship-skills","en":"Agriculture and entrepreneurship skills","ar":"مهارات الزراعة وريادة الأعمال","lang":"ar","track":"activity"}],"terms":{"1":{"year":"2026/2027","books":{"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Islamic_prim5_tr1.pdf","file":"Islamic_prim5_tr1.pdf","mb":25.3},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Cristian_reliogion_prim5_t1.pdf","file":"Cristian_reliogion_prim5_t1.pdf","mb":46.7},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Social_studies_prim5_t1.pdf","file":"Social_studies_prim5_t1.pdf","mb":22.7},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Math_EN_prim5_t1.pdf","file":"Math_EN_prim5_t1.pdf","mb":35.5},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Math_Ar_prim5_t1.pdf","file":"Math_Ar_prim5_t1.pdf","mb":48.6},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Math_FR_prim5_TR1.pdf","file":"Math_FR_prim5_TR1.pdf","mb":16.4},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Science_EN_Prim5_TR1.pdf","file":"Science_EN_Prim5_TR1.pdf","mb":62.7},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Science_Ar_prim5_t1.pdf","file":"Science_Ar_prim5_t1.pdf","mb":30.7},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Science_FR_prim5_TR1.pdf","file":"Science_FR_prim5_TR1.pdf","mb":60.1},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/English_language_prim5_t1.pdf","file":"English_language_prim5_t1.pdf","mb":17.9},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Arabic_langugae_prim5_t1.pdf","file":"Arabic_langugae_prim5_t1.pdf","mb":35.6},"libraries-and-research-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Libraries_prim5_t1.pdf","file":"Libraries_prim5_t1.pdf","mb":2.1},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/ICT_ARABIC_Prim5_TR1.pdf","file":"ICT_ARABIC_Prim5_TR1.pdf","mb":13.7},"home-management-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Family_management_Prim5_TR1.pdf","file":"Family_management_Prim5_TR1.pdf","mb":17.9},"agriculture-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary5/Term1/StudentBook/Farming_skills_prim5_t1.pdf","file":"Farming_skills_prim5_t1.pdf","mb":10.9}}},"2":{"year":"2025/2026","books":{"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Arabic_prim5_TR2.pdf","file":"Arabic_prim5_TR2.pdf","mb":264.0},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/CH_Prim5_T2.pdf","file":"CH_Prim5_T2.pdf","mb":6.1},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/English_Prim5_Tr2.pdf","file":"English_Prim5_Tr2.pdf","mb":6.8},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/ICT_Ar_5prim_T2.pdf","file":"ICT_Ar_5prim_T2.pdf","mb":13.6},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Islamic_prim5_Tr2.pdf","file":"Islamic_prim5_Tr2.pdf","mb":13.0},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Math_AR_prim5_TR2.pdf","file":"Math_AR_prim5_TR2.pdf","mb":433.6},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Math_EN_prim5_Tr2.pdf","file":"Math_EN_prim5_Tr2.pdf","mb":488.8},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Math_FR_prim5_Tr2.pdf","file":"Math_FR_prim5_Tr2.pdf","mb":190.5},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Science_AR_prim5_TR2.pdf","file":"Science_AR_prim5_TR2.pdf","mb":291.3},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Science_EN_Prim5_Tr2.pdf","file":"Science_EN_Prim5_Tr2.pdf","mb":108.2},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/Science_FR_prim5_TR2.pdf","file":"Science_FR_prim5_TR2.pdf","mb":30.5}}}}},{"id":"p6","stage":"primary","grade":6,"name_en":"Primary 6","name_ar":"الصف السادس الابتدائي","subjects":[{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"libraries-and-research-skills","en":"Libraries and research skills","ar":"المكتبات ومهارات البحث","lang":"ar","track":"activity"},{"id":"ict-in-arabic","en":"ICT in Arabic","ar":"تكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"home-management-and-entrepreneurship-skills","en":"Home management and entrepreneurship skills","ar":"مهارات إدارة الأسرة وريادة الأعمال","lang":"ar","track":"activity"},{"id":"agriculture-and-entrepreneurship-skills","en":"Agriculture and entrepreneurship skills","ar":"مهارات الزراعة وريادة الأعمال","lang":"ar","track":"activity"}],"terms":{"1":{"year":"2026/2027","books":{"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Islamic_Education_Primary6_T1.pdf","file":"Islamic_Education_Primary6_T1.pdf","mb":13.5},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Christian_Education_Primary6_T1.pdf","file":"Christian_Education_Primary6_T1.pdf","mb":14.1},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Social_Studies_Primary6_T1.pdf","file":"Social_Studies_Primary6_T1.pdf","mb":90.0},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Math_EN_P6_T1.pdf","file":"Math_EN_P6_T1.pdf","mb":32.8},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Math_Primary6_T1.pdf","file":"Math_Primary6_T1.pdf","mb":65.0},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Math_FR_P6_T1.pdf","file":"Math_FR_P6_T1.pdf","mb":8.3},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Science_EN_prim6_TR1.pdf","file":"Science_EN_prim6_TR1.pdf","mb":25.3},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Science_Primary6_T1.pdf","file":"Science_Primary6_T1.pdf","mb":32.9},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Science_FR_prim6_TR1.pdf","file":"Science_FR_prim6_TR1.pdf","mb":26.1},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/English_Primary6_T1.pdf","file":"English_Primary6_T1.pdf","mb":39.4},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Arabic_Primary6_T1.pdf","file":"Arabic_Primary6_T1.pdf","mb":44.3},"libraries-and-research-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Libraries_prim6_t1.pdf","file":"Libraries_prim6_t1.pdf","mb":3.2},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/ICT_ARABIC_Prim6_TR1.pdf","file":"ICT_ARABIC_Prim6_TR1.pdf","mb":10.8},"home-management-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Family_management_Prim6_TR1.pdf","file":"Family_management_Prim6_TR1.pdf","mb":14.4},"agriculture-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary6/Term1/StudentBook/Farming_skills_prim6_t1.pdf","file":"Farming_skills_prim6_t1.pdf","mb":12.3}}},"2":{"year":"2025/2026","books":{"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Arabic_prim6_TR2.pdf","file":"Arabic_prim6_TR2.pdf","mb":13.9},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/CH_prim6_Tr2.pdf","file":"CH_prim6_Tr2.pdf","mb":6.5},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/English_Prim6_Tr2.pdf","file":"English_Prim6_Tr2.pdf","mb":10.9},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/ICT_EN_Prim6_TR2.pdf","file":"ICT_EN_Prim6_TR2.pdf","mb":8.6},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Math_AR_Prim6_TR2.pdf","file":"Math_AR_Prim6_TR2.pdf","mb":3.9},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Math_EN_prim6_Tr2.pdf","file":"Math_EN_prim6_Tr2.pdf","mb":298.6},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Math_FR_prim6_Tr2.pdf","file":"Math_FR_prim6_Tr2.pdf","mb":381.7},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Science_AR_Prim6_Tr2.pdf","file":"Science_AR_Prim6_Tr2.pdf","mb":7.0},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Science_E_Prim6_TR2.pdf","file":"Science_E_Prim6_TR2.pdf","mb":13.6},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/Science_FR_prim6_TR2.pdf","file":"Science_FR_prim6_TR2.pdf","mb":8.3}}}}},{"id":"prep1","stage":"prep","grade":7,"name_en":"First Preparatory","name_ar":"الصف الأول الإعدادي","subjects":[{"id":"educational-media","en":"Educational Media","ar":"الإعلام التربوي","lang":"ar","track":"activity"},{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"drama-education","en":"Drama Education","ar":"التربية المسرحية","lang":"ar","track":"activity"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"computers-and-ict-in-arabic","en":"Computers and ICT in Arabic","ar":"الكمبيوتر وتكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"english-second-foreign-language","en":"English - second foreign language","ar":"الإنجليزية (لغة تانية)","lang":"en","track":"second-language"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"libraries-and-research-skills","en":"Libraries and research skills","ar":"المكتبات ومهارات البحث","lang":"ar","track":"activity"},{"id":"industrial-skills-and-entrepreneurship","en":"Industrial Skills and Entrepreneurship","ar":"مهارات الصناعة وريادة الأعمال","lang":"ar","track":"activity"}],"terms":{"1":{"year":"2026/2027","books":{"educational-media":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Educational_media_Pep1_Tr1.pdf","file":"Educational_media_Pep1_Tr1.pdf","mb":4.4},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Islamic_Education_Prep1_T1.pdf","file":"Islamic_Education_Prep1_T1.pdf","mb":24.0},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Christian_Education_Prep1_T1.pdf","file":"Christian_Education_Prep1_T1.pdf","mb":54.5},"drama-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Thetar_prep1_Tr1.pdf","file":"Thetar_prep1_Tr1.pdf","mb":3.3},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Social_Studies_Prep1_T1.pdf","file":"Social_Studies_Prep1_T1.pdf","mb":81.2},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Math_EN_Prp1_T1.pdf","file":"Math_EN_Prp1_T1.pdf","mb":135.0},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Math_Prep1_T1.pdf","file":"Math_Prep1_T1.pdf","mb":56.0},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_EN_Prp1_TR1..pdf","file":"Science_EN_Prp1_TR1..pdf","mb":26.8},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_Prep1_T1.pdf","file":"Science_Prep1_T1.pdf","mb":65.8},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_FR_Prp1_TR1.pdf","file":"Science_FR_Prp1_TR1.pdf","mb":30.8},"computers-and-ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/ICT_ARABIC_Prp1_TR1.pdf","file":"ICT_ARABIC_Prp1_TR1.pdf","mb":6.3},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_Prep1_T1.pdf","file":"English_Prep1_T1.pdf","mb":82.7},"english-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_sec_lang_prep1_t1.pdf","file":"English_sec_lang_prep1_t1.pdf","mb":11.4},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Arabic_Prep1_T1.pdf","file":"Arabic_Prep1_T1.pdf","mb":52.6},"libraries-and-research-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Librarie_research_skills_prep1_Tr1.pdf","file":"Librarie_research_skills_prep1_Tr1.pdf","mb":5.3},"industrial-skills-and-entrepreneurship":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Industry_Skills_prep1_t1.pdf","file":"Industry_Skills_prep1_t1.pdf","mb":9.5}}},"2":{"year":"2025/2026","books":{"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/CH_PE1_T2.pdf","file":"CH_PE1_T2.pdf","mb":3.4},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/English_Prep1_Tr2.pdf","file":"English_Prep1_Tr2.pdf","mb":184.0},"computers-and-ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/ICT_EN_prap1_TR2.pdf","file":"ICT_EN_prap1_TR2.pdf","mb":4.8},"industrial-skills-and-entrepreneurship":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/Industry_prep1_TR2.pdf","file":"Industry_prep1_TR2.pdf","mb":7.9},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/Islamic_prp1_Tr2.pdf","file":"Islamic_prp1_Tr2.pdf","mb":13.0},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/Math_AR_prp1_TR2.pdf","file":"Math_AR_prp1_TR2.pdf","mb":13.5},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term2/StudentBook/Science_AR_Prp1_TR2.pdf","file":"Science_AR_Prp1_TR2.pdf","mb":356.9}}}}},{"id":"prep2","stage":"prep","grade":8,"name_en":"Second Preparatory","name_ar":"الصف الثاني الإعدادي","subjects":[{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"computers-and-ict-in-english","en":"Computers and ICT in English","ar":"الكمبيوتر وتكنولوجيا المعلومات (إنجليزي)","lang":"en","track":"core"},{"id":"computers-and-ict-in-arabic","en":"Computers and ICT in Arabic","ar":"الكمبيوتر وتكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"english-second-foreign-language","en":"English - second foreign language","ar":"الإنجليزية (لغة تانية)","lang":"en","track":"second-language"},{"id":"italian-second-foreign-language","en":"Italian - second foreign language","ar":"الإيطالية (لغة تانية)","lang":"it","track":"second-language"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"libraries-and-research-skills","en":"Libraries and research skills","ar":"المكتبات ومهارات البحث","lang":"ar","track":"activity"},{"id":"agriculture-and-entrepreneurship-skills","en":"Agriculture and entrepreneurship skills","ar":"مهارات الزراعة وريادة الأعمال","lang":"ar","track":"activity"},{"id":"industrial-skills-and-entrepreneurship","en":"Industrial Skills and Entrepreneurship","ar":"مهارات الصناعة وريادة الأعمال","lang":"ar","track":"activity"}],"terms":{"1":{"year":"2026/2027","books":{"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Islamic_religion_prep2_t1.pdf","file":"Islamic_religion_prep2_t1.pdf","mb":11.4},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Cristian_religion_prep2_t1.pdf","file":"Cristian_religion_prep2_t1.pdf","mb":58.9},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Social_studies_prep2_t1.pdf","file":"Social_studies_prep2_t1.pdf","mb":30.8},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_EN_Prp2_T1.pdf","file":"Math_EN_Prp2_T1.pdf","mb":32.0},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_Ar_prep2_t1.pdf","file":"Math_Ar_prep2_t1.pdf","mb":22.2},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_FR_Prp2_T1.pdf","file":"Math_FR_Prp2_T1.pdf","mb":51.8},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_EN_Pep2_T1.pdf","file":"Science_EN_Pep2_T1.pdf","mb":48.1},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_Ar_prep2_t1.pdf","file":"Science_Ar_prep2_t1.pdf","mb":22.1},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_FR_Pep2_T1.pdf","file":"Science_FR_Pep2_T1.pdf","mb":21.7},"computers-and-ict-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/ICT_EN_Prp2_Tr1.pdf","file":"ICT_EN_Prp2_Tr1.pdf","mb":16.9},"computers-and-ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/ICT_ARABIC_Prp2_TR1.pdf","file":"ICT_ARABIC_Prp2_TR1.pdf","mb":5.4},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/English_language_prep2_t1.pdf","file":"English_language_prep2_t1.pdf","mb":88.4},"english-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/English_sec_lang_prep2_t1.pdf","file":"English_sec_lang_prep2_t1.pdf","mb":19.2},"italian-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Italiano_prep2_t1.pdf","file":"Italiano_prep2_t1.pdf","mb":23.9},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Arabic_language_prep2_t1.pdf","file":"Arabic_language_prep2_t1.pdf","mb":101.6},"libraries-and-research-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Libraries_2prep_tr1.pdf","file":"Libraries_2prep_tr1.pdf","mb":5.8},"agriculture-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Agriculture_2_Preparatory_TR1.pdf","file":"Agriculture_2_Preparatory_TR1.pdf","mb":15.4},"industrial-skills-and-entrepreneurship":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Industry_Prep2_T1.pdf","file":"Industry_Prep2_T1.pdf","mb":11.6}}},"2":{"year":"2025/2026","books":{"agriculture-and-entrepreneurship-skills":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Agriculture_Prep2_TR2.pdf","file":"Agriculture_Prep2_TR2.pdf","mb":12.2},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Arabic_prep2_Tr2.pdf","file":"Arabic_prep2_Tr2.pdf","mb":250.9},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/English_prep2_Tr2.pdf","file":"English_prep2_Tr2.pdf","mb":194.8},"computers-and-ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/ICT_Ar_2prep_T2.pdf","file":"ICT_Ar_2prep_T2.pdf","mb":14.1},"computers-and-ict-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/ICT_EN_2prep_T2.pdf","file":"ICT_EN_2prep_T2.pdf","mb":14.5},"industrial-skills-and-entrepreneurship":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Industry_prep2_TR2.pdf","file":"Industry_prep2_TR2.pdf","mb":4.0},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Math_AR_prep2_Tr2.pdf","file":"Math_AR_prep2_Tr2.pdf","mb":205.4},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Math_EN_prep2_Tr2.pdf","file":"Math_EN_prep2_Tr2.pdf","mb":51.5},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory2/Term2/StudentBook/Science_AR_Prp2_Tr2.pdf","file":"Science_AR_Prp2_Tr2.pdf","mb":43.2}}}}},{"id":"prep3","stage":"prep","grade":9,"name_en":"Third Preparatory","name_ar":"الصف الثالث الإعدادي","subjects":[{"id":"educational-media","en":"Educational Media","ar":"الإعلام التربوي","lang":"ar","track":"activity"},{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"drama-education","en":"Drama Education","ar":"التربية المسرحية","lang":"ar","track":"activity"},{"id":"social-studies","en":"Social studies","ar":"الدراسات الاجتماعية","lang":"ar","track":"core"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"science-in-english","en":"Science in English","ar":"العلوم (إنجليزي)","lang":"en","track":"core"},{"id":"science-in-arabic","en":"Science in Arabic","ar":"العلوم (عربي)","lang":"ar","track":"core"},{"id":"science-in-french","en":"Science in French","ar":"العلوم (فرنسي)","lang":"fr","track":"language-school"},{"id":"computers-and-ict-in-arabic","en":"Computers and ICT in Arabic","ar":"الكمبيوتر وتكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"english-second-foreign-language","en":"English - second foreign language","ar":"الإنجليزية (لغة تانية)","lang":"en","track":"second-language"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"}],"terms":{"1":{"year":"2026/2027","books":{"educational-media":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Edu_media_prep3_t1.pdf","file":"Edu_media_prep3_t1.pdf","mb":3.6},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Islamic_religion_prep3_t1.pdf","file":"Islamic_religion_prep3_t1.pdf","mb":26.6},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Cristian_Prp3_Tr1.pdf","file":"Cristian_Prp3_Tr1.pdf","mb":9.6},"drama-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Theatre_Edu_prep3_t1.pdf","file":"Theatre_Edu_prep3_t1.pdf","mb":1.5},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Social_studies_prep3_t1.pdf","file":"Social_studies_prep3_t1.pdf","mb":27.5},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_EN_prep3_t1.pdf","file":"Math_EN_prep3_t1.pdf","mb":44.1},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_Ar_prep3_t1.pdf","file":"Math_Ar_prep3_t1.pdf","mb":61.9},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_fr_prep3_t1.pdf","file":"Math_fr_prep3_t1.pdf","mb":58.6},"science-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_EN_Prp3_TR1.pdf","file":"Science_EN_Prp3_TR1.pdf","mb":58.9},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_AR_Prp3_Tr1.pdf","file":"Science_AR_Prp3_Tr1.pdf","mb":77.8},"science-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_FR_Prp3_TR1.pdf","file":"Science_FR_Prp3_TR1.pdf","mb":68.1},"computers-and-ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/ICT_ARABIC_Prp3_TR1.pdf","file":"ICT_ARABIC_Prp3_TR1.pdf","mb":2.1},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_language_prep3_t1.pdf","file":"English_language_prep3_t1.pdf","mb":83.8},"english-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_sec_lang_prep3_t1.pdf","file":"English_sec_lang_prep3_t1.pdf","mb":20.3},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Arabic_language_prep3_t1.pdf","file":"Arabic_language_prep3_t1.pdf","mb":129.8}}},"2":{"year":"2025/2026","books":{"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory3/Term2/StudentBook/Cristian_Prp3_Tr1_2.pdf","file":"Cristian_Prp3_Tr1_2.pdf","mb":14.6},"science-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory3/Term2/StudentBook/Science_AR_Prp3_Tr1_2.pdf","file":"Science_AR_Prp3_Tr1_2.pdf","mb":28.3},"social-studies":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory3/Term2/StudentBook/Social_prp3_T1_2.pdf","file":"Social_prp3_T1_2.pdf","mb":26.8}}}}},{"id":"sec1","stage":"secondary","grade":10,"name_en":"First Secondary","name_ar":"الصف الأول الثانوي","subjects":[{"id":"programming-and-artificial-intelligence-in-english","en":"Programming and Artificial Intelligence in English","ar":"البرمجة والذكاء الاصطناعي (إنجليزي)","lang":"en","track":"core"},{"id":"programming-and-artificial-intelligence-in-arabic","en":"Programming and Artificial Intelligence in Arabic","ar":"البرمجة والذكاء الاصطناعي (عربي)","lang":"ar","track":"core"},{"id":"history","en":"History","ar":"التاريخ","lang":"ar","track":"core"},{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"math-in-english","en":"Math in English","ar":"الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"math-in-arabic","en":"Math in Arabic","ar":"الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"math-in-french","en":"Math in French","ar":"الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"integrated-sciences-in-english","en":"Integrated Sciences in English","ar":"العلوم المتكاملة (إنجليزي)","lang":"en","track":"core"},{"id":"integrated-sciences-in-arabic","en":"Integrated Sciences in Arabic","ar":"العلوم المتكاملة (عربي)","lang":"ar","track":"core"},{"id":"integrated-sciences-in-french","en":"Integrated Sciences in French","ar":"العلوم المتكاملة (فرنسي)","lang":"fr","track":"language-school"},{"id":"philosophy-and-logic","en":"Philosophy and Logic","ar":"الفلسفة والمنطق","lang":"ar","track":"core"},{"id":"german-second-foreign-language","en":"German - second foreign language","ar":"الألمانية (لغة تانية)","lang":"de","track":"second-language"},{"id":"spanish-second-foreign-language","en":"Spanish - second foreign language","ar":"الإسبانية (لغة تانية)","lang":"es","track":"second-language"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"english-second-foreign-language","en":"English - second foreign language","ar":"الإنجليزية (لغة تانية)","lang":"en","track":"second-language"},{"id":"italian-second-foreign-language","en":"Italian - second foreign language","ar":"الإيطالية (لغة تانية)","lang":"it","track":"second-language"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"arabic-the-story","en":"Arabic - the story","ar":"اللغة العربية - القصة","lang":"ar","track":"core"},{"id":"arabic-basic-grammar-and-morphology","en":"Arabic - basic grammar and morphology","ar":"اللغة العربية - النحو والصرف","lang":"ar","track":"core"},{"id":"french-first-foreign-language","en":"French - first foreign language","ar":"الفرنسية (لغة أولى)","lang":"fr","track":"language-school"},{"id":"french-first-foreign-language-the-story","en":"French - first foreign language - the story","ar":"الفرنسية (لغة أولى) - القصة","lang":"ar","track":"language-school"},{"id":"french-first-foreign-language-workbook","en":"French - first foreign language - workbook","ar":"الفرنسية (لغة أولى) - كتاب التدريبات","lang":"fr","track":"language-school"},{"id":"french-second-foreign-language","en":"French - second foreign language","ar":"الفرنسية (لغة تانية)","lang":"fr","track":"second-language"}],"terms":{"1":{"year":"2026/2027","books":{"programming-and-artificial-intelligence-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_EN__Sec1_Tr1.pdf","file":"ICT_EN__Sec1_Tr1.pdf","mb":6.6},"programming-and-artificial-intelligence-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_AR__Sec1_Tr1.pdf","file":"ICT_AR__Sec1_Tr1.pdf","mb":6.6},"history":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/History_Sec1_Tr1.pdf","file":"History_Sec1_Tr1.pdf","mb":34.4},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/deen_islamy_1sec_t1_t2.pdf","file":"deen_islamy_1sec_t1_t2.pdf","mb":91.3},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Christian_1sec_t1.pdf","file":"Christian_1sec_t1.pdf","mb":30.0},"math-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_EN_Tr1_Secondary.pdf","file":"Mathematics_EN_Tr1_Secondary.pdf","mb":27.1},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_AR_Tr1_Secondary.pdf","file":"Mathematics_AR_Tr1_Secondary.pdf","mb":23.8},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_FR_Tr1_Secondary.pdf","file":"Mathematics_FR_Tr1_Secondary.pdf","mb":30.5},"integrated-sciences-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_EN_1_Secondary_TR1.pdf","file":"integratedscience_EN_1_Secondary_TR1.pdf","mb":27.6},"integrated-sciences-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_ARABIC_1_Secondary_TR1.pdf","file":"integratedscience_ARABIC_1_Secondary_TR1.pdf","mb":19.3},"integrated-sciences-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_FR_1_Secondary_TR1.pdf","file":"integratedscience_FR_1_Secondary_TR1.pdf","mb":20.5},"philosophy-and-logic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Philosophy_and_Logic_Tr1_1sec.pdf","file":"Philosophy_and_Logic_Tr1_1sec.pdf","mb":4.5},"german-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Deutschl_anguage_Sec1_Tr1.pdf","file":"Deutschl_anguage_Sec1_Tr1.pdf","mb":11.2},"spanish-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Espanol_language_Sec1_Tr1.pdf","file":"Espanol_language_Sec1_Tr1.pdf","mb":5.9},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf","file":"English_1sec_t1.pdf","mb":5.0},"english-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf","file":"English_second_language_secondary1.pdf","mb":3.6},"italian-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Italiano_language_Sec1_Tr1.pdf","file":"Italiano_language_Sec1_Tr1.pdf","mb":26.8},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/arabic_1sec_t1.pdf","file":"arabic_1sec_t1.pdf","mb":9.7},"arabic-the-story":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Arabic_language_STORY_Sec1_Tr1.pdf","file":"Arabic_language_STORY_Sec1_Tr1.pdf","mb":7.0},"arabic-basic-grammar-and-morphology":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf","file":"naho_general_TR1_1sec.pdf","mb":22.9},"french-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_Sec1_Tr1.pdf.pdf","file":"Premiere_langue_francaise_Sec1_Tr1.pdf.pdf","mb":13.6},"french-first-foreign-language-the-story":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_STORY_Sec1_Tr1.pdf","file":"Premiere_langue_francaise_STORY_Sec1_Tr1.pdf","mb":9.4},"french-first-foreign-language-workbook":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_WB_Sec1_Tr1.pdf","file":"Premiere_langue_francaise_WB_Sec1_Tr1.pdf","mb":3.0},"french-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Une_deuxieme_langue_francaise_Sec1_Tr1.pdf","file":"Une_deuxieme_langue_francaise_Sec1_Tr1.pdf","mb":22.7}}},"2":{"year":"2025/2026","books":{"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/Arabic_sec1_TR2.pdf","file":"Arabic_sec1_TR2.pdf","mb":9.3},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/Christian_1sec_Tr1_2.pdf","file":"Christian_1sec_Tr1_2.pdf","mb":29.6},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/English_Sec1_Tr2.pdf","file":"English_Sec1_Tr2.pdf","mb":5.9},"math-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/Math_AR_Sec1_Tr2.pdf","file":"Math_AR_Sec1_Tr2.pdf","mb":16.8},"math-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/Math_FR_Sec1_Tr2.pdf","file":"Math_FR_Sec1_Tr2.pdf","mb":25.6},"integrated-sciences-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term2/StudentBook/integrated_science_EN_1_Secondary_TR2.pdf","file":"integrated_science_EN_1_Secondary_TR2.pdf","mb":36.1}}}}},{"id":"sec2","stage":"secondary","grade":11,"name_en":"Second Secondary","name_ar":"الصف الثاني الثانوي","subjects":[{"id":"history","en":"History","ar":"التاريخ","lang":"ar","track":"core"},{"id":"islamic-religious-education","en":"Islamic religious education","ar":"التربية الدينية الإسلامية","lang":"ar","track":"religion"},{"id":"christian-religious-education","en":"Christian religious education","ar":"التربية الدينية المسيحية","lang":"ar","track":"religion"},{"id":"pure-mathematics-in-english","en":"Pure Mathematics in English","ar":"الرياضيات البحتة (إنجليزي)","lang":"en","track":"core"},{"id":"pure-mathematics-in-arabic","en":"Pure Mathematics in Arabic","ar":"الرياضيات البحتة (عربي)","lang":"ar","track":"core"},{"id":"pure-mathematics-in-french","en":"Pure Mathematics in French","ar":"الرياضيات البحتة (فرنسي)","lang":"fr","track":"language-school"},{"id":"general-mathematics-in-english","en":"General Mathematics in English","ar":"الرياضيات العامة (إنجليزي)","lang":"en","track":"core"},{"id":"general-mathematics-in-arabic","en":"General Mathematics in Arabic","ar":"الرياضيات العامة (عربي)","lang":"ar","track":"core"},{"id":"physics-in-english","en":"Physics in English","ar":"الفيزياء (إنجليزي)","lang":"en","track":"core"},{"id":"physics-in-arabic","en":"Physics in Arabic","ar":"الفيزياء (عربي)","lang":"ar","track":"core"},{"id":"physics-in-french","en":"Physics in French","ar":"الفيزياء (فرنسي)","lang":"fr","track":"language-school"},{"id":"chemistry-in-english","en":"Chemistry in English","ar":"الكيمياء (إنجليزي)","lang":"en","track":"core"},{"id":"chemistry-in-arabic","en":"Chemistry in Arabic","ar":"الكيمياء (عربي)","lang":"ar","track":"core"},{"id":"chemistry-in-french","en":"Chemistry in French","ar":"الكيمياء (فرنسي)","lang":"fr","track":"language-school"},{"id":"german-second-foreign-language","en":"German - second foreign language","ar":"الألمانية (لغة تانية)","lang":"de","track":"second-language"},{"id":"spanish-second-foreign-language","en":"Spanish - second foreign language","ar":"الإسبانية (لغة تانية)","lang":"es","track":"second-language"},{"id":"english-first-foreign-language","en":"English - first foreign language","ar":"الإنجليزية (لغة أولى)","lang":"en","track":"language-school"},{"id":"english-second-foreign-language","en":"English - second foreign language","ar":"الإنجليزية (لغة تانية)","lang":"en","track":"second-language"},{"id":"italian-second-foreign-language","en":"Italian - second foreign language","ar":"الإيطالية (لغة تانية)","lang":"it","track":"second-language"},{"id":"arabic","en":"Arabic","ar":"اللغة العربية","lang":"ar","track":"core"},{"id":"arabic-the-story","en":"Arabic - the story","ar":"اللغة العربية - القصة","lang":"ar","track":"core"},{"id":"arabic-basic-grammar-and-morphology","en":"Arabic - basic grammar and morphology","ar":"اللغة العربية - النحو والصرف","lang":"ar","track":"core"},{"id":"french-first-foreign-language","en":"French - first foreign language","ar":"الفرنسية (لغة أولى)","lang":"fr","track":"language-school"},{"id":"french-first-foreign-language-the-story","en":"French - first foreign language - the story","ar":"الفرنسية (لغة أولى) - القصة","lang":"ar","track":"language-school"},{"id":"french-first-foreign-language-workbook","en":"French - first foreign language - workbook","ar":"الفرنسية (لغة أولى) - كتاب التدريبات","lang":"fr","track":"language-school"},{"id":"french-second-foreign-language","en":"French - second foreign language","ar":"الفرنسية (لغة تانية)","lang":"fr","track":"second-language"},{"id":"citizenship-and-human-rights","en":"Citizenship and Human Rights","ar":"المواطنة وحقوق الإنسان","lang":"ar","track":"core"},{"id":"mathematics-applications-in-english","en":"Mathematics Applications in English","ar":"تطبيقات الرياضيات (إنجليزي)","lang":"en","track":"core"},{"id":"mathematics-applications-in-arabic","en":"Mathematics Applications in Arabic","ar":"تطبيقات الرياضيات (عربي)","lang":"ar","track":"core"},{"id":"mathematics-applications-in-french","en":"Mathematics Applications in French","ar":"تطبيقات الرياضيات (فرنسي)","lang":"fr","track":"language-school"},{"id":"ict-in-english","en":"ICT in English","ar":"تكنولوجيا المعلومات (إنجليزي)","lang":"en","track":"core"},{"id":"ict-in-arabic","en":"ICT in Arabic","ar":"تكنولوجيا المعلومات (عربي)","lang":"ar","track":"core"},{"id":"development-geography","en":"Development Geography","ar":"جغرافيا التنمية","lang":"ar","track":"core"},{"id":"psychology-and-sociology","en":"Psychology and Sociology","ar":"علم النفس والاجتماع","lang":"ar","track":"core"}],"terms":{"1":{"year":"2026/2027","books":{"history":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/History_Sec2_Tr1.pdf","file":"History_Sec2_Tr1.pdf","mb":30.2},"islamic-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Islamic_religion_Sec2_Tr1.pdf","file":"Islamic_religion_Sec2_Tr1.pdf","mb":6.6},"christian-religious-education":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Christian_religion_Sec2_Tr1.pdf","file":"Christian_religion_Sec2_Tr1.pdf","mb":16.6},"pure-mathematics-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_ENGLISH_Sec2_Tr1.pdf","file":"pure_Mathematics_ENGLISH_Sec2_Tr1.pdf","mb":31.7},"pure-mathematics-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_ARABIC_Sec2_Tr1.pdf","file":"pure_Mathematics_ARABIC_Sec2_Tr1.pdf","mb":25.5},"pure-mathematics-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_FR_Sec2_Tr1.pdf","file":"pure_Mathematics_FR_Sec2_Tr1.pdf","mb":29.9},"general-mathematics-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/General_Mathematics_ENGLISH_Sec2_Tr1.pdf","file":"General_Mathematics_ENGLISH_Sec2_Tr1.pdf","mb":23.4},"general-mathematics-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/General_Mathematics_ARABIC_Sec2_Tr1.pdf","file":"General_Mathematics_ARABIC_Sec2_Tr1.pdf","mb":19.6},"physics-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_EN_Secondary2_TR1.pdf","file":"Physics_EN_Secondary2_TR1.pdf","mb":49.8},"physics-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_Arabic_2_Secondary_TR1.pdf","file":"Physics_Arabic_2_Secondary_TR1.pdf","mb":17.7},"physics-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_F_Secondary2_TR1.pdf","file":"Physics_F_Secondary2_TR1.pdf","mb":46.5},"chemistry-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/chemistry_English_Sec2_TR1.pdf","file":"chemistry_English_Sec2_TR1.pdf","mb":59.1},"chemistry-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Chemistry_Arabic_2_Secondary_TR1.pdf","file":"Chemistry_Arabic_2_Secondary_TR1.pdf","mb":12.8},"chemistry-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/chemistry_FR_Sec2_TR1.pdf","file":"chemistry_FR_Sec2_TR1.pdf","mb":59.5},"german-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Deutsch_language_Sec2_Tr1.pdf","file":"Deutsch_language_Sec2_Tr1.pdf","mb":13.0},"spanish-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Espanol_language_Sec2_Tr1.pdf","file":"Espanol_language_Sec2_Tr1.pdf","mb":8.1},"english-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_language_2sec_t1.pdf","file":"English_language_2sec_t1.pdf","mb":8.6},"english-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_second_language_secondary2.pdf","file":"English_second_language_secondary2.pdf","mb":1.0},"italian-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Italiano_language_Sec2_Tr1.pdf","file":"Italiano_language_Sec2_Tr1.pdf","mb":30.2},"arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Arabic_language_Sec2_Tr1.pdf","file":"Arabic_language_Sec2_Tr1.pdf","mb":131.7},"arabic-the-story":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Arabic_language_Story_Sec2_Tr1.pdf","file":"Arabic_language_Story_Sec2_Tr1.pdf","mb":7.3},"arabic-basic-grammar-and-morphology":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf","file":"naho_general_TR1_1sec.pdf","mb":22.9,"note":{"en":"The ministry publishes this grammar file under Secondary 1 too.","ar":"نفس ملف النحو منشور عند الوزارة تحت الأول الثانوي كمان."}},"french-first-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_SB_Sec2_Tr1-125.pdf","file":"Premiere_langue_francaise_SB_Sec2_Tr1-125.pdf","mb":66.2},"french-first-foreign-language-the-story":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_STORY_Sec2_Tr1.pdf","file":"Premiere_langue_francaise_STORY_Sec2_Tr1.pdf","mb":7.3},"french-first-foreign-language-workbook":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_WB_Sec2_Tr1.pdf","file":"Premiere_langue_francaise_WB_Sec2_Tr1.pdf","mb":26.4},"french-second-foreign-language":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Une_deuxieme_langue_francaise_Sec2_Tr1.pdf","file":"Une_deuxieme_langue_francaise_Sec2_Tr1.pdf","mb":28.1},"citizenship-and-human-rights":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Citizenship_and_Human_Rights_Sec2_Tr1.pdf","file":"Citizenship_and_Human_Rights_Sec2_Tr1.pdf","mb":18.4},"mathematics-applications-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_Mathematics_EN_Sec2_Tr1.pdf","file":"Application_Mathematics_EN_Sec2_Tr1.pdf","mb":19.5},"mathematics-applications-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_Mathematics_AR_Sec2_Tr1.pdf","file":"Application_Mathematics_AR_Sec2_Tr1.pdf","mb":15.5},"mathematics-applications-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_des_Mathematiques_FR_Sec2_Tr1.pdf","file":"Application_des_Mathematiques_FR_Sec2_Tr1.pdf","mb":20.3},"ict-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/ICT_En_SEC2_Tr1.pdf","file":"ICT_En_SEC2_Tr1.pdf","mb":11.9},"ict-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/ICT_AR_SEC2_Tr1.pdf","file":"ICT_AR_SEC2_Tr1.pdf","mb":15.9},"development-geography":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Geography_Sec2_Tr1.pdf","file":"Geography_Sec2_Tr1.pdf","mb":38.4},"psychology-and-sociology":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Psychologyand_sociology_Sec2_Tr1.pdf","file":"Psychologyand_sociology_Sec2_Tr1.pdf","mb":7.1}}},"2":{"year":"2025/2026","books":{"mathematics-applications-in-french":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/applid_math_2s_FR.pdf","file":"applid_math_2s_FR.pdf","mb":10.6},"mathematics-applications-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/applid_math_AR_Sec2_Tr2.pdf","file":"applid_math_AR_Sec2_Tr2.pdf","mb":10.8},"mathematics-applications-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/applid_math_EN_Sec2_Tr2.pdf","file":"applid_math_EN_Sec2_Tr2.pdf","mb":10.9},"general-mathematics-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/genral_math_2s_t2_FR.pdf","file":"genral_math_2s_t2_FR.pdf","mb":8.0},"general-mathematics-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/genral_math_EN_Sec2_Tr2.pdf","file":"genral_math_EN_Sec2_Tr2.pdf","mb":9.3},"pure-mathematics-in-arabic":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/pure_math_2s.pdf","file":"pure_math_2s.pdf","mb":27.0},"pure-mathematics-in-english":{"url":"https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry2/Term2/StudentBook/pure_math_English_2s.pdf","file":"pure_math_English_2s.pdf","mb":32.0}}}}}]}</script>
+<script>
+/* StudyDesk micro-interactions layer.
+   Ten high-craft transitions, each wired to where it genuinely fits.
+   Every one falls back to an instant change under reduced motion. */
+(function(){
+  var SD = window.SD || {};
+  var doc = document;
+  var MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var FINE = window.matchMedia ? window.matchMedia('(hover:hover) and (pointer:fine)') : null;
+  function reduce(){ return !!(MQ && MQ.matches); }
+  function fine(){ return !!(FINE && FINE.matches); }
+  function $(id){ return doc.getElementById(id); }
+  function T(s){ return SD.T ? SD.T(s) : s; }
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+  /* 1. tab pill glide: leading edge moves first, trailing edge catches up */
+  function navPill(){
+    var nav = $('nav');
+    if(!nav || nav.querySelector('.nav-pill')) return;
+    var pill = doc.createElement('span');
+    pill.className = 'nav-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    nav.appendChild(pill);
+    var first = true;
+    function place(){
+      var a = nav.querySelector('a.active');
+      if(!a){ return; }
+      nav.classList.add('nav-pill-ready');
+      var instant = reduce() || first;
+      if(instant) pill.style.transition = 'none';
+      pill.style.left = a.offsetLeft + 'px';
+      pill.style.width = a.offsetWidth + 'px';
+      first = false;
+      if(instant){ void pill.offsetWidth; pill.style.transition = ''; }
+    }
+    place();
+    var mo = new MutationObserver(place);
+    Array.prototype.forEach.call(nav.querySelectorAll('a'), function(a){
+      mo.observe(a, { attributes: true, attributeFilter: ['class'] });
+    });
+    window.addEventListener('resize', place);
+    window.addEventListener('orientationchange', place);
+    if(doc.fonts && doc.fonts.ready) doc.fonts.ready.then(place).catch(function(){});
+    var prev = SD.onShow;
+    SD.onShow = function(id){ if(prev) prev(id); requestAnimationFrame(place); };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(prevLang) prevLang(); setTimeout(place, 40); setTimeout(place, 300); };
+    try {
+      new MutationObserver(place).observe(doc.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
+    } catch(e){}
+    setTimeout(place, 400);
+    setTimeout(place, 1200);
+  }
+
+  /* 2. toggle squash: the knob stretches as it slides, lands round */
+  function langSwitch(){
+    var b = $('langBtn');
+    if(!b || !b.parentNode) return;
+    if(b.parentNode.classList && b.parentNode.classList.contains('lang-sw')) return;
+    var wrap = doc.createElement('span');
+    wrap.className = 'lang-sw';
+    b.parentNode.insertBefore(wrap, b);
+    wrap.appendChild(b);
+    var knob = doc.createElement('span');
+    knob.className = 'knob';
+    knob.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(knob);
+    function paint(animate){
+      var ar = doc.documentElement.getAttribute('lang') === 'ar';
+      var w = wrap.clientWidth, kw = knob.offsetWidth || 26;
+      var x = ar ? Math.max(3, w - kw - 3) : 3;
+      b.style.padding = ar ? '0 30px 0 8px' : '0 8px 0 30px';
+      if(!animate || reduce()){
+        knob.style.transition = 'none';
+        knob.style.transform = 'translateX(' + x + 'px)';
+        void knob.offsetWidth;
+        knob.style.transition = '';
+        return;
+      }
+      var from = parseFloat((knob.style.transform.match(/-?\d+(\.\d+)?/) || [3])[0]) || 0;
+      var dir = x > from ? 1 : -1;
+      knob.classList.add('squash');
+      knob.style.transform = 'translateX(' + (from + dir * 4) + 'px)';
+      setTimeout(function(){
+        knob.style.transform = 'translateX(' + x + 'px)';
+        setTimeout(function(){ knob.classList.remove('squash'); }, 150);
+      }, 130);
+    }
+    b.addEventListener('click', function(){ setTimeout(function(){ paint(true); }, 0); });
+    window.addEventListener('resize', function(){ paint(false); });
+    var prev = SD.onLangChange;
+    SD.onLangChange = function(){ if(prev) prev(); paint(false); setTimeout(function(){ paint(false); }, 60); };
+    paint(false);
+    setTimeout(function(){ paint(false); }, 300);
+  }
+
+  /* 2b. term switch thumb, same squash on a segmented control */
+  function termSwitch(){
+    var seg = $('catTerm');
+    if(!seg || seg.querySelector('.cat-thumb')) return;
+    var thumb = doc.createElement('span');
+    thumb.className = 'cat-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    seg.insertBefore(thumb, seg.firstChild);
+    var first = true;
+    function place(){
+      var on = seg.querySelector('button[aria-pressed="true"]');
+      if(!on) return;
+      var instant = reduce() || first;
+      if(instant) thumb.style.transition = 'none';
+      thumb.style.width = on.offsetWidth + 'px';
+      thumb.style.left = on.offsetLeft + 'px';
+      thumb.style.opacity = '1';
+      first = false;
+      if(instant){ void thumb.offsetWidth; thumb.style.transition = ''; }
+    }
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
+      new MutationObserver(place).observe(b, { attributes: true, attributeFilter: ['aria-pressed'] });
+      b.addEventListener('click', function(){ setTimeout(place, 0); });
+    });
+    window.addEventListener('resize', place);
+    seg.__place = place;
+    place();
+    setTimeout(place, 300);
+  }
+
+  /* 3. magnetic primary button: the button leans to the cursor, label leans further */
+  function magnetic(){
+    if(!fine() || reduce()) return;
+    var STR = 7;
+    function label(b){
+      if(b.__lbl && b.contains(b.__lbl)) return b.__lbl;
+      var s = b.querySelector('span');
+      if(!s && !b.hasAttribute('data-i18n')){
+        var hasEl = false, i;
+        for(i = 0; i < b.childNodes.length; i++){ if(b.childNodes[i].nodeType === 1) hasEl = true; }
+        if(!hasEl && b.firstChild){
+          s = doc.createElement('span');
+          while(b.firstChild) s.appendChild(b.firstChild);
+          b.appendChild(s);
+        }
+      }
+      if(!s) return null;
+      b.__lbl = s;
+      s.classList.add('btn-lbl');
+      return s;
+    }
+    function move(e){
+      var b = e.target && e.target.closest ? e.target.closest('.btn.solid') : null;
+      if(!b || b.disabled || b.classList.contains('is-bar')) return;
+      var r = b.getBoundingClientRect();
+      var dx = clamp(((e.clientX - r.left) / r.width - .5) * 2 * STR, -STR, STR);
+      var dy = clamp(((e.clientY - r.top) / r.height - .5) * 2 * STR * .6, -STR, STR);
+      b.classList.add('mag');
+      b.style.setProperty('--mx', dx.toFixed(1) + 'px');
+      b.style.setProperty('--my', dy.toFixed(1) + 'px');
+      label(b);
+    }
+    function leave(e){
+      var b = e.target && e.target.closest ? e.target.closest('.btn.solid') : null;
+      if(!b) return;
+      b.style.setProperty('--mx', '0px');
+      b.style.setProperty('--my', '0px');
+    }
+    doc.addEventListener('pointermove', move, { passive: true });
+    doc.addEventListener('pointerout', leave, { passive: true });
+  }
+
+  /* 5. skeleton handoff: the shimmer itself hands over to the content */
+  function pageHandoff(){
+    var prev = SD.onShow;
+    SD.onShow = function(id){
+      if(prev) prev(id);
+      var page = $('p-' + id);
+      if(!page) return;
+      var band = page.querySelector(':scope > .sk-band');
+      if(!band){
+        band = doc.createElement('span');
+        band.className = 'sk-band';
+        band.setAttribute('aria-hidden', 'true');
+        band.appendChild(doc.createElement('i'));
+        page.appendChild(band);
+      }
+      page.classList.remove('is-in');
+      band.classList.remove('run');
+      void page.offsetWidth;
+      page.classList.add('is-in');
+      if(!reduce()) band.classList.add('run');
+      clearTimeout(page.__inT);
+      page.__inT = setTimeout(function(){
+        page.classList.remove('is-in');
+        band.classList.remove('run');
+      }, reduce() ? 0 : 800);
+    };
+    var first = doc.querySelector('.page.on');
+    if(first && !reduce()){
+      first.classList.add('is-in');
+      setTimeout(function(){ first.classList.remove('is-in'); }, 500);
+    }
+  }
+
+  /* 5b. curriculum library: skeleton rows, then rows fade through the shimmer */
+  function catSkeleton(){
+    var list = $('catList'), seg = $('catTerm'), grade = $('catGrade');
+    if(!list) return;
+    function skeleton(){
+      var box = doc.createElement('div');
+      box.className = 'cat-sk';
+      for(var i = 0; i < 6; i++) box.appendChild(doc.createElement('i'));
+      list.innerHTML = '';
+      list.appendChild(box);
+    }
+    function reveal(){
+      list.classList.add('revealing');
+      setTimeout(function(){ list.classList.remove('revealing'); }, 700);
+    }
+    function defer(run){
+      if(reduce()){ run(); return; }
+      skeleton();
+      setTimeout(function(){ run(); reveal(); }, 210);
+    }
+    if(seg){
+      seg.addEventListener('click', function(e){
+        var b = e.target && e.target.closest ? e.target.closest('button[data-term]') : null;
+        if(!b || b.__pass) return;
+        e.stopPropagation();
+        e.preventDefault();
+        defer(function(){ b.__pass = true; b.click(); b.__pass = false; });
+      }, true);
+    }
+    if(grade){
+      grade.addEventListener('change', function(e){
+        if(grade.__pass) return;
+        e.stopPropagation();
+        var v = grade.value;
+        defer(function(){
+          grade.__pass = true;
+          grade.value = v;
+          grade.dispatchEvent(new Event('change'));
+          grade.__pass = false;
+        });
+      }, true);
+    }
+    var add = $('catAdd');
+    if(add) add.addEventListener('click', function(){ setTimeout(reveal, 40); });
+  }
+
+  /* 6. button to progress: the button becomes the bar, then turns back */
+  function barMorph(btn, done){
+    if(!btn) return;
+    if(reduce()){ done(); return; }
+    btn.classList.add('is-bar');
+    btn.style.setProperty('--p', '0');
+    var t0 = performance.now(), dur = 620;
+    function step(t){
+      var k = clamp((t - t0) / dur, 0, 1);
+      btn.style.setProperty('--p', String(Math.round(k * 100)));
+      if(k < 1){ requestAnimationFrame(step); return; }
+      btn.classList.add('done');
+      setTimeout(function(){
+        done();
+        setTimeout(function(){
+          btn.classList.remove('is-bar', 'done');
+          btn.style.setProperty('--p', '0');
+        }, 60);
+      }, 140);
+    }
+    requestAnimationFrame(step);
+  }
+  function chatProgress(){
+    var b = $('chatSend');
+    if(!b || b.__bar) return;
+    b.__bar = true;
+    var on = false;
+    new MutationObserver(function(){
+      if(b.disabled && !on){
+        on = true;
+        if(reduce()) return;
+        b.classList.add('is-bar', 'indet');
+        b.style.setProperty('--p', '0');
+      } else if(!b.disabled && on){
+        on = false;
+        if(!b.classList.contains('is-bar')) return;
+        b.classList.remove('indet');
+        b.classList.add('done');
+        setTimeout(function(){
+          b.classList.remove('is-bar', 'done');
+          b.style.setProperty('--p', '0');
+        }, 420);
+      }
+    }).observe(b, { attributes: true, attributeFilter: ['disabled'] });
+  }
+
+  /* 2. hold to confirm: press and hold, release early and it drains back */
+  function holdify(b){
+    if(!b || b.__hold) return;
+    b.__hold = true;
+    b.setAttribute('data-hold', '');
+    var fill = doc.createElement('span');
+    fill.className = 'hold-fill';
+    fill.setAttribute('aria-hidden', 'true');
+    b.insertBefore(fill, b.firstChild);
+    var raf = 0, t0 = 0, HOLD = 900;
+    b.__armed = false;
+    b.__reset = function(){
+      cancelAnimationFrame(raf);
+      b.classList.remove('is-holding', 'is-armed');
+      fill.style.width = '0%';
+    };
+    function tick(t){
+      var k = clamp((t - t0) / HOLD, 0, 1);
+      fill.style.width = (k * 100) + '%';
+      if(k < 1){ raf = requestAnimationFrame(tick); return; }
+      b.__armed = true;
+      b.classList.remove('is-holding');
+      b.classList.add('is-armed');
+    }
+    function down(e){
+      if(e.button !== undefined && e.button !== 0) return;
+      if(reduce()) return;
+      b.__armed = false;
+      b.classList.add('is-holding');
+      fill.style.width = '0%';
+      t0 = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
+    function up(){
+      if(b.__armed) return;
+      cancelAnimationFrame(raf);
+      b.classList.remove('is-holding');
+      fill.style.width = '0%';
+    }
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('pointerleave', up);
+    b.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        b.__armed = true;
+        b.classList.add('is-armed');
+      }
+    });
+  }
+
+  function holdToConfirm(){
+    ['cardDelete', 'examDelete', 'noteDelete', 'chatClear'].forEach(function(id){ holdify($(id)); });
+    var zones = ['cardGrid', 'examList', 'examPast', 'noteList'];
+    function scan(){
+      zones.forEach(function(z){
+        var c = $(z);
+        if(!c) return;
+        Array.prototype.forEach.call(c.querySelectorAll('button.iconbtn.danger'), holdify);
+      });
+    }
+    var mo = new MutationObserver(scan);
+    zones.forEach(function(z){ var c = $(z); if(c) mo.observe(c, { childList: true, subtree: true }); });
+    scan();
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){ if(prevShow) prevShow(id); setTimeout(scan, 30); };
+
+    /* one capture-phase gate: no destructive click lands without the hold */
+    doc.addEventListener('click', function(e){
+      var t = e.target;
+      if(!t || !t.closest) return;
+      var hold = t.closest('[data-hold]');
+      if(hold){
+        if(hold.__armed){ hold.__armed = false; hold.__reset(); return; }
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      var bar = t.closest('#impConfirm, #cardSave');
+      if(bar){
+        if(bar.__pass || bar.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        barMorph(bar, function(){
+          bar.__pass = true;
+          bar.click();
+          bar.__pass = false;
+        });
+      }
+    }, true);
+  }
+
+  /* 7a. origin-aware theme menu: it grows out of the button you pressed */
+  function themeOrigin(){
+    var btn = $('themeBtn');
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      var m = $('themeMenu');
+      if(!m) return;
+      if(m.hidden){ m.classList.remove('is-open'); return; }
+      m.style.transformOrigin = (doc.documentElement.getAttribute('dir') === 'rtl') ? 'top left' : 'top right';
+      m.classList.remove('is-open');
+      void m.offsetWidth;
+      m.classList.add('is-open');
+    });
+    doc.addEventListener('click', function(e){
+      var m = $('themeMenu');
+      if(m && !m.hidden && e.target && e.target.closest && !e.target.closest('#themeMenu') && !e.target.closest('#themeBtn')){
+        m.classList.remove('is-open');
+      }
+    }, true);
+  }
+
+  /* 7b. origin-aware subject filter: a real menu, grown from its trigger */
+  function subjectFilter(){
+    var sel = $('cardFilter');
+    if(!sel || sel.__sf) return;
+    sel.__sf = true;
+    var wrap = doc.createElement('span');
+    wrap.className = 'sfilter';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.style.display = 'none';
+    sel.setAttribute('tabindex', '-1');
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sfilter-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    var val = doc.createElement('span'); val.className = 'val';
+    var car = doc.createElement('span'); car.className = 'car'; car.textContent = '▾';
+    btn.appendChild(val); btn.appendChild(car);
+    wrap.insertBefore(btn, sel);
+    var menu = doc.createElement('div');
+    menu.className = 'sfilter-menu';
+    menu.id = 'cardFilterMenu';
+    menu.setAttribute('role', 'listbox');
+    menu.hidden = true;
+    doc.body.appendChild(menu);
+    function current(){ return sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : T('All subjects'); }
+    function paint(){
+      val.textContent = current();
+      btn.setAttribute('aria-label', T('Filter by subject') + ': ' + current());
+      menu.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function(o){
+        var b = doc.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', o.value === sel.value ? 'true' : 'false');
+        var s = doc.createElement('span'); s.textContent = o.text;
+        var tk = doc.createElement('span'); tk.className = 'tk'; tk.textContent = '✓';
+        b.appendChild(s); b.appendChild(tk);
+        b.addEventListener('click', function(){ pick(o.value); });
+        menu.appendChild(b);
+      });
+    }
+    function pick(v){
+      sel.value = v;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      paint();
+      close();
+      btn.focus();
+    }
+    function open(){
+      paint();
+      var r = btn.getBoundingClientRect();
+      menu.hidden = false;
+      var w = Math.max(190, r.width);
+      menu.style.minWidth = w + 'px';
+      var mh = menu.offsetHeight;
+      var top = r.bottom + 8;
+      if(top + mh > window.innerHeight - 12) top = Math.max(12, r.top - mh - 8);
+      var left = doc.documentElement.getAttribute('dir') === 'rtl' ? r.right - w : r.left;
+      menu.style.top = Math.round(top) + 'px';
+      menu.style.left = Math.round(clamp(left, 10, window.innerWidth - w - 10)) + 'px';
+      menu.style.transformOrigin = doc.documentElement.getAttribute('dir') === 'rtl' ? 'top right' : 'top left';
+      menu.classList.remove('is-open');
+      void menu.offsetWidth;
+      menu.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      var f = menu.querySelector('[aria-selected="true"]') || menu.firstChild;
+      if(f && f.focus) f.focus();
+    }
+    function close(){
+      menu.hidden = true;
+      menu.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      if(menu.hidden) open(); else close();
+    });
+    btn.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); }
+    });
+    menu.addEventListener('keydown', function(e){
+      var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+      var i = items.indexOf(doc.activeElement);
+      if(e.key === 'ArrowDown'){ e.preventDefault(); if(items[i + 1]) items[i + 1].focus(); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); if(items[i - 1]) items[i - 1].focus(); else btn.focus(); }
+      else if(e.key === 'Escape'){ e.preventDefault(); close(); btn.focus(); }
+      else if(e.key === 'Tab'){ close(); }
+    });
+    doc.addEventListener('click', function(e){
+      if(menu.hidden) return;
+      if(e.target && e.target.closest && (e.target.closest('#cardFilterMenu') || e.target.closest('.sfilter'))) return;
+      close();
+    }, true);
+    window.addEventListener('scroll', function(){ if(!menu.hidden) close(); }, true);
+    new MutationObserver(function(){ paint(); }).observe(sel, { childList: true });
+    paint();
+  }
+
+  /* 8. search expand: the icon unrolls into the field, then slides aside */
+  function searchExpand(){
+    ['noteSearch', 'catSearch'].forEach(function(id){
+      var inp = $(id);
+      if(!inp || inp.__sx) return;
+      inp.__sx = true;
+      var wrap = doc.createElement('span');
+      wrap.className = 'sx';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      var b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'sx-btn';
+      b.setAttribute('aria-label', T('Search'));
+      b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+      wrap.insertBefore(b, inp);
+      function setOpen(on){
+        wrap.classList.toggle('open', on);
+        b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      }
+      b.addEventListener('click', function(e){
+        e.preventDefault();
+        setOpen(true);
+        inp.focus();
+      });
+      inp.addEventListener('focus', function(){ setOpen(true); });
+      inp.addEventListener('blur', function(){
+        setTimeout(function(){ if(!inp.value.trim()) setOpen(false); }, 140);
+      });
+      inp.addEventListener('keydown', function(e){
+        if(e.key !== 'Escape') return;
+        if(inp.value){ inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); return; }
+        inp.blur();
+        setOpen(false);
+      });
+      if(inp.value.trim()) setOpen(true);
+    });
+  }
+
+  /* 9. velocity tilt: the card swings with how fast you drag it */
+  function cardTilt(){
+    var face = $('cardFace'), btns = $('cardBtns');
+    if(!face || !btns || face.__tilt) return;
+    face.__tilt = true;
+    var sx = 0, sy = 0, lx = 0, lt = 0, vx = 0, dx = 0, active = false, decided = false;
+    function rate(dir){
+      var list = btns.querySelectorAll('button');
+      if(!list.length) return;
+      var target = list.length === 1 ? list[0] : (dir > 0 ? list[1] : list[0]);
+      face.classList.add('swiped');
+      face.style.setProperty('--tx', (dir > 0 ? 1 : -1) * 320 + 'px');
+      face.style.setProperty('--rot', (dir > 0 ? 16 : -16) + 'deg');
+      setTimeout(function(){
+        face.classList.remove('swiped');
+        face.style.setProperty('--tx', '0px');
+        face.style.setProperty('--rot', '0deg');
+        target.click();
+      }, 190);
+    }
+    function spring(){
+      face.classList.remove('dragging');
+      face.style.setProperty('--tx', '0px');
+      face.style.setProperty('--rot', '0deg');
+    }
+    face.addEventListener('pointerdown', function(e){
+      if(reduce()) return;
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY; lx = sx; lt = performance.now();
+      vx = 0; dx = 0; active = true; decided = false;
+    });
+    face.addEventListener('pointermove', function(e){
+      if(!active) return;
+      var mx = e.clientX - sx, my = e.clientY - sy;
+      if(!decided){
+        if(Math.abs(mx) < 7 && Math.abs(my) < 7) return;
+        if(Math.abs(my) > Math.abs(mx)){ active = false; return; }
+        decided = true;
+        face.classList.add('dragging');
+        try { face.setPointerCapture(e.pointerId); } catch(err){}
+      }
+      var now = performance.now(), dt = Math.max(1, now - lt);
+      vx = (e.clientX - lx) / dt;
+      lx = e.clientX; lt = now;
+      dx = mx;
+      var rot = clamp(dx / 14, -15, 15) + clamp(vx * 16, -11, 11);
+      face.style.setProperty('--tx', dx + 'px');
+      face.style.setProperty('--rot', rot.toFixed(2) + 'deg');
+    });
+    function end(){
+      if(!active && !decided) return;
+      active = false;
+      if(!decided) return;
+      decided = false;
+      var far = Math.abs(dx) > 78 || Math.abs(vx) > 0.5;
+      if(far && Math.abs(dx) > 24){ rate(dx > 0 ? 1 : -1); return; }
+      spring();
+    }
+    face.addEventListener('pointerup', end);
+    face.addEventListener('pointercancel', end);
+    face.addEventListener('lostpointercapture', function(){ if(decided) end(); });
+  }
+
+  /* 10. liquid heart: the good mark fills like a glass, sloshes, settles */
+  function liquidHeart(){
+    var btns = $('cardBtns');
+    if(!btns || btns.__liq) return;
+    btns.__liq = true;
+    function wrap(b){
+      if(b.classList.contains('liquid')) return;
+      b.classList.add('liquid');
+      var liq = doc.createElement('span');
+      liq.className = 'liq';
+      liq.setAttribute('aria-hidden', 'true');
+      var lv = doc.createElement('i');
+      lv.className = 'lv';
+      liq.appendChild(lv);
+      b.insertBefore(liq, b.firstChild);
+      b.addEventListener('click', function(e){
+        if(b.__pass || reduce()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        b.classList.add('filling');
+        setTimeout(function(){
+          b.__pass = true;
+          b.click();
+          b.__pass = false;
+          b.classList.remove('filling');
+        }, 740);
+      }, true);
+    }
+    function scan(){
+      Array.prototype.forEach.call(btns.querySelectorAll('button'), function(b){
+        if(b.classList.contains('solid') && b.textContent.trim() === T('Good')) wrap(b);
+      });
+    }
+    new MutationObserver(scan).observe(btns, { childList: true });
+    scan();
+  }
+
+  function init(){
+    if(SD.i18n && SD.i18n.dict){
+      SD.i18n.dict['Search'] = SD.i18n.dict['Search'] || 'بحث';
+      SD.i18n.dict['Filter by subject'] = SD.i18n.dict['Filter by subject'] || 'فلترة حسب المادة';
+    }
+    function safe(fn){ try { fn(); } catch(err){ if(window.console) console.warn('mic', err); } }
+    safe(navPill);
+    safe(langSwitch);
+    safe(termSwitch);
+    safe(magnetic);
+    safe(pageHandoff);
+    safe(catSkeleton);
+    safe(chatProgress);
+    safe(holdToConfirm);
+    safe(themeOrigin);
+    safe(subjectFilter);
+    safe(searchExpand);
+    safe(cardTilt);
+    safe(liquidHeart);
+    /* keep the moving parts aligned after a language flip or a resize */
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){
+      if(prevLang) prevLang();
+      setTimeout(function(){
+        var seg = $('catTerm');
+        if(seg && seg.__place) seg.__place();
+      }, 80);
+    };
+    window.addEventListener('resize', function(){
+      var seg = $('catTerm');
+      if(seg && seg.__place) seg.__place();
+    });
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  } else {
+    setTimeout(init, 0);
+  }
+})();
+
+</script>
 </body>
  </html>
