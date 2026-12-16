@@ -201,8 +201,8 @@ async function uploadWithRetry(book, index) {
         );
       }
 
-      const transient = !error.status ||
-        [408, 429, 500, 502, 503, 504].includes(error.status);
+      const transient = !error.noOuterRetry && (!error.status ||
+        [408, 429, 500, 502, 503, 504].includes(error.status));
 
       if (!transient || attempt === maxAttempts - 1) {
         throw error;
