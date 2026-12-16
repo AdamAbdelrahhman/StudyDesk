@@ -1,6 +1,7 @@
 // StudyDesk RAG Indexer
-// Resume-safe, duplicate-aware, with detailed diagnostics and retries.
+// Resume-safe, duplicate-aware, using the official Google Gen AI SDK for uploads.
 
+const { GoogleGenAI } = require('@google/genai');
 const books = require('../rag-books.json');
 
 const key = process.env.GEMINI_API_KEY;
@@ -9,9 +10,8 @@ const store = process.env.GEMINI_FILE_SEARCH_STORE;
 if (!key) throw new Error('Missing GEMINI_API_KEY');
 if (!store) throw new Error('Missing GEMINI_FILE_SEARCH_STORE');
 
+const ai = new GoogleGenAI({ apiKey: key });
 const base = 'https://generativelanguage.googleapis.com/v1beta';
-const uploadBase = 'https://generativelanguage.googleapis.com/upload/v1beta';
-
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function displayName(book) {
@@ -44,17 +44,13 @@ async function request(url, options = {}, label = 'Gemini API request') {
   return data;
 }
 
-// Get all indexed documents.
+// Get all indexed documents. Keep pagination so reruns do not create duplicates.
 async function getDocuments() {
   const documents = [];
   let pageToken = '';
 
   do {
-    const params = new URLSearchParams({
-      key,
-      pageSize: '20'
-    });
-
+    const params = new URLSearchParams({ key, pageSize: '20' });
     if (pageToken) params.set('pageToken', pageToken);
 
     const data = await request(
@@ -70,20 +66,21 @@ async function getDocuments() {
   return documents;
 }
 
-// Check whether a book is already indexed.
 async function checkBook(book) {
   const documents = await getDocuments();
   return documents.find(doc => doc.displayName === displayName(book));
 }
 
-// Upload one book.
+// Download and validate the source PDF, then let the official SDK handle
+// the resumable upload protocol and File Search operation.
 async function uploadOnce(book, index) {
   console.log(`[${index + 1}/${books.length}] Downloading ${book.subject}`);
 
   const download = await fetch(book.url);
-
   if (!download.ok) {
-    throw new Error(`Download failed: ${book.subject} HTTP ${download.status}`);
+    const error = new Error(`Download failed: ${book.subject} HTTP ${download.status}`);
+    error.status = download.status;
+    throw error;
   }
 
   const bytes = Buffer.from(await download.arrayBuffer());
@@ -99,70 +96,32 @@ async function uploadOnce(book, index) {
     );
   }
 
-  // Start resumable upload.
-  const start = await fetch(
-    `${uploadBase}/${store}:uploadToFileSearchStore?key=${key}`,
-    {
-      method: 'POST',
-      headers: {
-        'X-Goog-Upload-Protocol': 'resumable',
-        'X-Goog-Upload-Command': 'start',
-        'X-Goog-Upload-Header-Content-Length': String(bytes.length),
-        'X-Goog-Upload-Header-Content-Type': 'application/pdf',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        displayName: displayName(book),
-        customMetadata: [
-          { key: 'subject', stringValue: book.subject },
-          { key: 'language', stringValue: book.language },
-          { key: 'grade', stringValue: book.grade },
-          { key: 'term', stringValue: book.term },
-          { key: 'school_year', stringValue: '2026-2027' }
-        ]
-      })
+  const file = new Blob([bytes], { type: 'application/pdf' });
+
+  let operation = await ai.fileSearchStores.uploadToFileSearchStore({
+    fileSearchStoreName: store,
+    file,
+    config: {
+      mimeType: 'application/pdf',
+      displayName: displayName(book),
+      customMetadata: [
+        { key: 'subject', stringValue: book.subject },
+        { key: 'language', stringValue: book.language },
+        { key: 'grade', stringValue: book.grade },
+        { key: 'term', stringValue: book.term },
+        { key: 'school_year', stringValue: '2026-2027' }
+      ]
     }
-  );
+  });
 
-  if (!start.ok) {
-    const details = safeText(await start.text());
-    const error = new Error(
-      `Start resumable upload failed: HTTP ${start.status} ${start.statusText}. ${details.slice(0, 2000)}`
-    );
-    error.status = start.status;
-    error.requestLabel = 'Start resumable upload';
-    throw error;
+  if (!operation.name) {
+    throw new Error(`Google did not return an operation name for ${book.subject}`);
   }
 
-  const uploadUrl = start.headers.get('x-goog-upload-url');
-  if (!uploadUrl) {
-    throw new Error('Google did not return the resumable upload URL header.');
-  }
-
-  // Upload and finalize. Never print the resumable URL because it is a temporary credential.
-  let operation = await request(
-    uploadUrl,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Length': String(bytes.length),
-        'X-Goog-Upload-Offset': '0',
-        'X-Goog-Upload-Command': 'upload, finalize',
-        'Content-Type': 'application/pdf'
-      },
-      body: bytes
-    },
-    `Upload/finalize PDF for ${book.subject}`
-  );
-
-  // Wait for indexing.
-  for (let i = 0; operation.name && !operation.done && i < 120; i++) {
+  // Wait for indexing to finish. SDK refreshes the long-running operation.
+  for (let i = 0; !operation.done && i < 120; i++) {
     await sleep(5000);
-    operation = await request(
-      `${base}/${operation.name}?key=${key}`,
-      {},
-      `Poll indexing operation for ${book.subject}`
-    );
+    operation = await ai.operations.get({ operation });
   }
 
   if (operation.error) {
@@ -171,14 +130,13 @@ async function uploadOnce(book, index) {
     );
   }
 
-  if (operation.done === false) {
+  if (!operation.done) {
     throw new Error(`Indexing timeout: ${book.subject}`);
   }
 
   console.log(`Indexed successfully: ${book.subject}`);
 }
 
-// Retry transient Google errors with a longer exponential backoff.
 async function uploadWithRetry(book, index) {
   const maxAttempts = 5;
 
@@ -204,7 +162,7 @@ async function uploadWithRetry(book, index) {
         `Attempt ${attempt + 1}/${maxAttempts} failed for ${book.subject}: ${safeText(error.message)}`
       );
 
-      // Check whether Google completed the upload despite returning an error.
+      // The service may finish processing even if the client lost its response.
       const existingAfterError = await checkBook(book);
 
       if (existingAfterError?.state === 'STATE_ACTIVE') {
@@ -234,7 +192,6 @@ async function uploadWithRetry(book, index) {
   }
 }
 
-// Main process.
 (async () => {
   console.log('StudyDesk RAG indexing started.');
   console.log('Using existing store:', store);
