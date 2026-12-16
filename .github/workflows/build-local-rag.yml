@@ -1,0 +1,38 @@
+name: Build local StudyDesk curriculum index
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out StudyDesk
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PDF text extraction tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Build local curriculum index
+        run: node scripts/build-local-rag.js
+      - name: Commit generated index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/curriculum-index.json
+          if git diff --cached --quiet; then
+            echo "Curriculum index is unchanged."
+          else
+            git commit -m "Build local curriculum RAG index"
+            git push
+          fi
