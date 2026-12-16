@@ -70,8 +70,20 @@ function makeChunks(pageText) {
     const pdfPath = path.join(temp, 'book-' + i + '.pdf');
     const txtPath = path.join(temp, 'book-' + i + '.txt');
     console.log('[' + (i + 1) + '/' + books.length + '] Downloading ' + book.subject);
-    const response = await fetch(book.url);
-    if (!response.ok) throw new Error('Download failed for ' + book.subject + ': HTTP ' + response.status);
+    let response;
+    let lastDownloadError;
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      try {
+        response = await fetch(book.url, { signal: AbortSignal.timeout(120000) });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        break;
+      } catch (error) {
+        lastDownloadError = error;
+        console.warn('Download attempt ' + attempt + '/5 failed for ' + book.subject + ': ' + error.message);
+        if (attempt < 5) await new Promise(resolve => setTimeout(resolve, attempt * 5000));
+      }
+    }
+    if (!response || !response.ok) throw new Error('Download failed for ' + book.subject + ' after 5 attempts: ' + (lastDownloadError?.message || 'unknown error'));
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length < 1000 || bytes.subarray(0, 5).toString() !== '%PDF-') {
       throw new Error('Invalid PDF for ' + book.subject);
