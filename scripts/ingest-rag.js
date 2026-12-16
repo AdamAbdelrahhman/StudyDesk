@@ -1,5 +1,5 @@
 // StudyDesk RAG Indexer
-// Resume-safe, duplicate-aware, with retries.
+// Resume-safe, duplicate-aware, with detailed diagnostics and retries.
 
 const books = require('../rag-books.json');
 
@@ -18,21 +18,26 @@ function displayName(book) {
   return `${book.subject} — ${book.grade} — Term ${book.term}`;
 }
 
-async function request(url, options = {}) {
+function safeText(value) {
+  return String(value || '').replaceAll(key, '[REDACTED_API_KEY]');
+}
+
+async function request(url, options = {}, label = 'Gemini API request') {
   const response = await fetch(url, options);
-  const text = await response.text();
+  const responseText = await response.text();
 
   let data = {};
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(responseText);
   } catch {}
 
   if (!response.ok) {
+    const details = data.error?.message || responseText || 'No response body';
     const error = new Error(
-      data.error?.message || text || `HTTP ${response.status}`
+      `${label} failed: HTTP ${response.status} ${response.statusText}. ${safeText(details).slice(0, 2000)}`
     );
-
     error.status = response.status;
+    error.requestLabel = label;
     throw error;
   }
 
@@ -53,12 +58,13 @@ async function getDocuments() {
     if (pageToken) params.set('pageToken', pageToken);
 
     const data = await request(
-      `${base}/${store}/documents?${params}`
+      `${base}/${store}/documents?${params}`,
+      {},
+      'List File Search documents'
     );
 
     documents.push(...(data.documents || []));
     pageToken = data.nextPageToken || '';
-
   } while (pageToken);
 
   return documents;
@@ -67,33 +73,30 @@ async function getDocuments() {
 // Check whether a book is already indexed.
 async function checkBook(book) {
   const documents = await getDocuments();
-
-  return documents.find(
-    doc => doc.displayName === displayName(book)
-  );
+  return documents.find(doc => doc.displayName === displayName(book));
 }
 
 // Upload one book.
 async function uploadOnce(book, index) {
-  console.log(
-    `[${index + 1}/${books.length}] Downloading ${book.subject}`
-  );
+  console.log(`[${index + 1}/${books.length}] Downloading ${book.subject}`);
 
   const download = await fetch(book.url);
 
   if (!download.ok) {
-    throw new Error(
-      `Download failed: ${book.subject} HTTP ${download.status}`
-    );
+    throw new Error(`Download failed: ${book.subject} HTTP ${download.status}`);
   }
 
   const bytes = Buffer.from(await download.arrayBuffer());
+  const contentType = download.headers.get('content-type') || 'unknown';
 
-  if (
-    bytes.length < 1000 ||
-    bytes.subarray(0, 5).toString() !== '%PDF-'
-  ) {
-    throw new Error(`Invalid PDF: ${book.subject}`);
+  console.log(
+    `Downloaded ${book.subject}: ${bytes.length} bytes; content-type: ${contentType}`
+  );
+
+  if (bytes.length < 1000 || bytes.subarray(0, 5).toString() !== '%PDF-') {
+    throw new Error(
+      `Invalid PDF: ${book.subject}; bytes=${bytes.length}; content-type=${contentType}`
+    );
   }
 
   // Start resumable upload.
@@ -122,40 +125,50 @@ async function uploadOnce(book, index) {
   );
 
   if (!start.ok) {
-    const error = new Error(await start.text());
+    const details = safeText(await start.text());
+    const error = new Error(
+      `Start resumable upload failed: HTTP ${start.status} ${start.statusText}. ${details.slice(0, 2000)}`
+    );
     error.status = start.status;
+    error.requestLabel = 'Start resumable upload';
     throw error;
   }
 
   const uploadUrl = start.headers.get('x-goog-upload-url');
-
   if (!uploadUrl) {
-    throw new Error('Missing upload URL');
+    throw new Error('Google did not return the resumable upload URL header.');
   }
 
-  // Upload and finalize.
-  let operation = await request(uploadUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Length': String(bytes.length),
-      'X-Goog-Upload-Offset': '0',
-      'X-Goog-Upload-Command': 'upload, finalize',
-      'Content-Type': 'application/pdf'
+  // Upload and finalize. Never print the resumable URL because it is a temporary credential.
+  let operation = await request(
+    uploadUrl,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Length': String(bytes.length),
+        'X-Goog-Upload-Offset': '0',
+        'X-Goog-Upload-Command': 'upload, finalize',
+        'Content-Type': 'application/pdf'
+      },
+      body: bytes
     },
-    body: bytes
-  });
+    `Upload/finalize PDF for ${book.subject}`
+  );
 
   // Wait for indexing.
   for (let i = 0; operation.name && !operation.done && i < 120; i++) {
     await sleep(5000);
-
     operation = await request(
-      `${base}/${operation.name}?key=${key}`
+      `${base}/${operation.name}?key=${key}`,
+      {},
+      `Poll indexing operation for ${book.subject}`
     );
   }
 
   if (operation.error) {
-    throw new Error(JSON.stringify(operation.error));
+    throw new Error(
+      `Indexing operation failed for ${book.subject}: ${safeText(JSON.stringify(operation.error))}`
+    );
   }
 
   if (operation.done === false) {
@@ -165,11 +178,11 @@ async function uploadOnce(book, index) {
   console.log(`Indexed successfully: ${book.subject}`);
 }
 
-// Retry with exponential backoff.
+// Retry transient Google errors with a longer exponential backoff.
 async function uploadWithRetry(book, index) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  const maxAttempts = 5;
 
-    // Avoid duplicate uploads.
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const existing = await checkBook(book);
 
     if (existing) {
@@ -186,14 +199,16 @@ async function uploadWithRetry(book, index) {
     try {
       await uploadOnce(book, index);
       return;
-
     } catch (error) {
+      console.error(
+        `Attempt ${attempt + 1}/${maxAttempts} failed for ${book.subject}: ${safeText(error.message)}`
+      );
 
-      // Check whether Google completed the upload despite an error.
+      // Check whether Google completed the upload despite returning an error.
       const existingAfterError = await checkBook(book);
 
       if (existingAfterError?.state === 'STATE_ACTIVE') {
-        console.log(`Upload completed: ${book.subject}`);
+        console.log(`Upload completed despite response error: ${book.subject}`);
         return;
       }
 
@@ -203,21 +218,17 @@ async function uploadWithRetry(book, index) {
         );
       }
 
-      if (
-        error.status &&
-        ![408, 429, 500, 502, 503, 504].includes(error.status)
-      ) {
+      const transient = !error.status ||
+        [408, 429, 500, 502, 503, 504].includes(error.status);
+
+      if (!transient || attempt === maxAttempts - 1) {
         throw error;
       }
 
-      if (attempt === 3) throw error;
-
-      const delay = Math.min(3000 * (2 ** attempt), 30000);
-
+      const delay = Math.min(10000 * (2 ** attempt), 120000);
       console.log(
-        `Retry ${attempt + 1}/3 for ${book.subject} after ${delay}ms`
+        `Transient error. Retry ${attempt + 1}/${maxAttempts - 1} for ${book.subject} after ${delay / 1000}s.`
       );
-
       await sleep(delay);
     }
   }
@@ -238,8 +249,7 @@ async function uploadWithRetry(book, index) {
   console.log('Store:', store);
   console.log('Indexed documents:', documents.length);
   console.log('Expected curriculum books:', books.length);
-
 })().catch(error => {
-  console.error('\nRAG INDEXING FAILED:', error);
+  console.error('\nRAG INDEXING FAILED:', safeText(error.stack || error.message));
   process.exit(1);
 });
