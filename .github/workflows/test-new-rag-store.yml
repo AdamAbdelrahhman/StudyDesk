@@ -1,0 +1,30 @@
+name: Test new Gemini File Search store
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-new-store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out StudyDesk
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Google Gen AI SDK
+        run: npm install --no-save --no-audit --no-fund @google/genai
+      - name: Create isolated store and import one PDF
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add GEMINI_API_KEY in repository Actions secrets."
+            exit 1
+          fi
+          node scripts/test-new-rag-store.js
