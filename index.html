@@ -1690,7 +1690,7 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
    Glassy sign-in - the third reel
    Floating labels, a password that measures itself, an eye that
    opens, and a button that folds into a spinner, ticks, then flips
-   the card into a greeting. Local profile only: no server, no send.
+   the card into a greeting. The sign-in form uses the same glass styles.
    ================================================================ */
 #sdLoginHost{display:contents}
 
@@ -1943,6 +1943,43 @@ body[data-theme="signal"] .gl-guest,body[data-theme="signal"] .gl-x{border:1.5px
 body[data-theme="signal"] .gl-orb{display:none}
 body[data-theme="nocturne"] .gl-card{border-radius:6px}
 
+/* ---- the button you have to earn ----
+   Empty form: it bolts from the pointer and stays tied to its spot by a
+   stretchy line. One field filled: it only shuffles. Both fields valid:
+   it snaps home and lights up, then submits exactly as it did before.
+   Pointer-only: keyboard, touch and reduced motion always submit. */
+.gl-flip.back .gl-front{pointer-events:none}
+.gl-go.lit{
+  background:var(--gold-bright);border-color:var(--gold-bright);color:#141110;
+  box-shadow:0 16px 40px rgba(201,169,106,.30),0 0 0 4px rgba(227,200,143,.09),0 0 26px rgba(227,200,143,.26);
+}
+.gl-go.lit:hover{box-shadow:0 20px 46px rgba(201,169,106,.38),0 0 0 5px rgba(227,200,143,.12),0 0 32px rgba(227,200,143,.32)}
+.gl-go.lit::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(104deg,transparent 36%,rgba(255,255,255,.42) 50%,transparent 64%);
+  transform:translate3d(-120%,0,0);
+  animation:glGoSheen 3.4s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes glGoSheen{0%,58%{transform:translate3d(-120%,0,0)}100%{transform:translate3d(120%,0,0)}}
+.gl-go.dodging{
+  z-index:3;will-change:transform;
+  width:auto;min-width:150px;padding:0 34px;margin-inline:auto;
+  box-shadow:0 22px 44px rgba(0,0,0,.42),0 0 0 1px rgba(201,169,106,.20) inset;
+  transition:transform .46s cubic-bezier(.18,1.32,.32,1),background .2s ease,border-color .2s ease,box-shadow .25s ease,width .46s var(--ease-out,cubic-bezier(.22,.9,.24,1));
+}
+.gl-leash{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:130;opacity:0;transition:opacity .16s ease}
+.gl-leash.on{opacity:1}
+.gl-leash-line{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;opacity:.66}
+.gl-leash-slot{fill:rgba(201,169,106,.045);stroke:var(--gold-dim);stroke-width:1;stroke-dasharray:4 5;opacity:.55}
+.gl-leash-dot{fill:var(--gold-bright);opacity:.75}
+.gl-leash-ring{fill:none;stroke:var(--gold-dim);stroke-width:1;opacity:.5}
+body[data-theme="signal"] .gl-leash-line{stroke:#2B44FF;opacity:.7}
+body[data-theme="signal"] .gl-leash-dot{fill:#2B44FF}
+body[data-theme="signal"] .gl-leash-slot{fill:rgba(43,68,255,.05);stroke:#2B44FF;opacity:.4}
+body[data-theme="signal"] .gl-leash-ring{stroke:#2B44FF;opacity:.35}
+body[data-theme="paper"] .gl-flip.back .gl-front{pointer-events:none}
+.gl-go.lit{box-shadow:0 16px 40px rgba(193,80,46,.24),0 0 0 4px rgba(193,80,46,.08)}
+
 /* ---- small screens: same card, tighter margins ---- */
 @media (max-width:640px){
   .gl{padding:14px}
@@ -1958,6 +1995,9 @@ body[data-theme="nocturne"] .gl-card{border-radius:6px}
 @media (prefers-reduced-motion: reduce){
   .gl-orb{animation:none}
   .gl-flip{transition:none}
+  .gl-go.lit::after{display:none}
+  .gl-go.dodging{transition:none}
+  .gl-leash{display:none!important}
   .gl-card::before{display:none}
   .gl-go .sp i{animation:none;border-top-color:rgba(20,17,16,.22);border-inline-end-color:#141110}
   .gl-go.done .tk path,.gl-hi .big path,.gl-flip.back .gl-hi .big path{stroke-dashoffset:0!important;animation:none!important}
@@ -2607,6 +2647,151 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
     <button class="ai-fab" id="aiFab" type="button"><span class="sp">✦</span>StudyDesk AI</button>
   </div>
 </div>
+<script id="studyWorkspace">
+/* StudyDesk's local workspace is always writable, including while offline.
+   Only the five explicitly named stores get a cloud representation. */
+(function(){
+  var SD = window.SD = window.SD || {};
+  var cloud = {
+    tasks:'studydesk.tasks.v1', schedule:'studydesk.schedule.v1',
+    curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1'
+  };
+  var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
+    'studydesk.ai.v1','studydesk.ai.cache.v1']);
+  var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
+  var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
+  function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
+  function get(k){ return localStorage.getItem(k); }
+  function put(k,v){ localStorage.setItem(k,v); }
+  function disk(id){ return parse(get(prefix+id), {}); }
+  function save(id, rows){ put(prefix+id, JSON.stringify(rows)); }
+  function jsonObj(x){ return !!x && typeof x==='object' && !Array.isArray(x); }
+  function valid(key, raw){
+    if(typeof raw!=='string') return false;
+    var x = parse(raw, null);
+    if(key===cloud.tasks || key===cloud.schedule) return Array.isArray(x);
+    if(key===cloud.curriculum) return jsonObj(x) && Array.isArray(x.subjects);
+    if(key===cloud.catalogue) return jsonObj(x) && typeof x.grade==='string' && ['1','2'].includes(x.term);
+    if(key===cloud.prefs) return jsonObj(x) && ['ar','en'].includes(x.lang) &&
+      ['dark','light','nocturne','paper','signal'].includes(x.theme) && Number.isInteger(x.fs) && x.fs>=0 && x.fs<=4;
+    return local.includes(key) && x!==null;
+  }
+  function newer(a,b){
+    if(!a) return false;
+    if(!b) return true;
+    return a.updatedAt>b.updatedAt || (a.updatedAt===b.updatedAt && a.writer>b.writer);
+  }
+  function snapshot(id, rows, suffix){
+    var key=prefix+id+suffix;
+    if(get(key)!==null || !Object.keys(rows).length) return;
+    var data={}; Object.keys(rows).forEach(function(k){ if(local.includes(k) && rows[k]) data[k]=parse(rows[k].raw,null); });
+    put(key,JSON.stringify({app:'StudyDesk',version:2,savedAt:new Date().toISOString(),data:data}));
+  }
+  function guestRecords(){
+    var stamps=parse(get(guestClock), {}), data={};
+    local.forEach(function(k){
+      var raw=get(k);
+      if(valid(k,raw)){
+        var stamp=stamps[k];
+        data[k]={raw:raw,updatedAt:stamp?stamp.updatedAt:0,writer:stamp?stamp.writer:'legacy'};
+      }
+    });
+    return data;
+  }
+  var api = SD.studyStore = {
+    raw:function(k){
+      if(!local.includes(k)) return null;
+      if(!active) return get(k);
+      var v=disk(active)[k]; return v ? v.raw : null;
+    },
+    write:function(k,raw){
+      if(!local.includes(k)) return;
+      if(api.raw(k)===raw) return;
+      var rows=active?disk(active):parse(get(guestClock), {});
+      var prev=rows[k];
+      var stamp={updatedAt:Math.max(Date.now(), (prev && prev.updatedAt || 0)+1),writer:writer};
+      if(active){ rows[k]=Object.assign({raw:raw},stamp); save(active,rows); }
+      else {
+        put(k,raw);
+        if(Object.values(cloud).includes(k)){ rows[k]=stamp; put(guestClock,JSON.stringify(rows)); }
+      }
+      if(api.changed && active && Object.values(cloud).includes(k)) api.changed();
+    },
+    activate:function(id,migrate){
+      if(id && migrate){
+        var guest=guestRecords(), rows=disk(id), replaced=false;
+        Object.keys(guest).forEach(function(k){
+          if(newer(guest[k],rows[k])){ if(rows[k]) replaced=true; }
+        });
+        if(replaced) snapshot(id,rows,':before-sync');
+        if(Object.keys(guest).length){
+          snapshot(id,guest,':imported-guest');
+          Object.keys(guest).forEach(function(k){ if(newer(guest[k],rows[k])) rows[k]=guest[k]; });
+          save(id,rows);
+          // Move once, after the private local account copy and backup are durable.
+          Object.keys(guest).forEach(function(k){ if(get(k)===guest[k].raw) localStorage.removeItem(k); });
+          localStorage.removeItem(guestClock);
+        }
+      }
+      if(active!==id){ active=id; seq++; }
+    },
+    generation:function(){ return seq; },
+    cloud:function(id){
+      var rows=disk(id), stores={};
+      Object.keys(cloud).forEach(function(k){ var r=rows[cloud[k]]; if(r && valid(cloud[k],r.raw)) stores[k]=r; });
+      return stores;
+    },
+    decode:function(data){
+      if(data==null) return {};
+      if(data.version!==1 || !jsonObj(data.stores)) throw Error('sync/schema');
+      var stores={};
+      Object.keys(data.stores).forEach(function(k){
+        var r=data.stores[k];
+        if(!Object.prototype.hasOwnProperty.call(cloud,k) || !jsonObj(r) ||
+           !Number.isSafeInteger(r.updatedAt) || r.updatedAt<0 || r.updatedAt>=9999999999999 ||
+           typeof r.writer!=='string' || !r.writer || r.writer.length>80 || !valid(cloud[k],r.raw)) throw Error('sync/schema');
+        stores[k]={raw:r.raw,updatedAt:r.updatedAt,writer:r.writer};
+      });
+      return stores;
+    },
+    accept:function(id,remote){
+      var rows=disk(id), swaps=[], overwritten=false;
+      Object.keys(remote).forEach(function(k){
+        var key=cloud[k], old=rows[key], incoming=remote[k];
+        if(newer(incoming,old)){
+          if(old && old.raw!==incoming.raw) overwritten=true;
+          swaps.push([key,incoming]);
+        }
+      });
+      if(!swaps.length) return false;
+      if(overwritten) snapshot(id,rows,':before-sync');
+      var changed=swaps.some(function(p){ return !rows[p[0]] || rows[p[0]].raw!==p[1].raw; });
+      swaps.forEach(function(p){ rows[p[0]]=p[1]; });
+      save(id,rows);
+      return changed;
+    },
+    newer:newer,
+    data:function(){
+      var out={}; local.forEach(function(k){ var raw=api.raw(k); if(raw!=null) out[k]=parse(raw,null); }); return out;
+    },
+    hasSnapshot:function(){ return active && (get(prefix+active+':before-sync') || get(prefix+active+':imported-guest')); },
+    downloadSnapshot:function(){
+      var raw=api.hasSnapshot(); if(!raw) return;
+      var href=URL.createObjectURL(new Blob([raw],{type:'application/json'})), a=document.createElement('a');
+      a.href=href;a.download='studydesk-before-sync.json';document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(href);a.remove();},1000);
+    },
+    isKey:function(k){ return local.includes(k); }
+  };
+  window.addEventListener('storage',function(e){
+    if((active && e.key===prefix+active) || (!active && local.includes(e.key))){
+      if(SD.refreshWorkspace) SD.refreshWorkspace();
+      if(active && api.changed) api.changed();
+    }
+  });
+})();
+</script>
+
 <script>
 /* No timetable ships with this page. Import a CSV and it stays in this browser only. */
 function initApp(){
@@ -2664,7 +2849,8 @@ function initApp(){
 
   function loadTasks(){
     try {
-      var raw = window.localStorage.getItem(TSTORE);
+      tasks = [];
+      var raw = window.SD.studyStore.raw(TSTORE);
       if(!raw) return;
       var arr = JSON.parse(raw);
       if(Object.prototype.toString.call(arr) === '[object Array]'){
@@ -2674,7 +2860,7 @@ function initApp(){
   }
 
   function saveTasks(){
-    try { window.localStorage.setItem(TSTORE, JSON.stringify(tasks)); }
+    try { window.SD.studyStore.write(TSTORE, JSON.stringify(tasks)); }
     catch(e){ toast('This browser blocked local storage, so tasks last only until you close the page.'); }
   }
 
@@ -2911,7 +3097,8 @@ function initApp(){
 
   function loadStore(){
     try {
-      var raw = window.localStorage.getItem(STORE);
+      lessons = [];
+      var raw = window.SD.studyStore.raw(STORE);
       if(raw){
         var arr = JSON.parse(raw);
         if(Object.prototype.toString.call(arr) === '[object Array]'){
@@ -2923,7 +3110,7 @@ function initApp(){
   }
 
   function saveStore(){
-    try { window.localStorage.setItem(STORE, JSON.stringify(lessons)); }
+    try { window.SD.studyStore.write(STORE, JSON.stringify(lessons)); }
     catch(e){ toast('This browser blocked local storage, so the import lasts only until you close the page.'); }
   }
 
@@ -3558,7 +3745,8 @@ function initApp(){
 
   function loadChat(){
     try {
-      var raw = window.localStorage.getItem(AI_STORE);
+      chat = [];
+      var raw = window.SD.studyStore.raw(AI_STORE);
       if(!raw) return;
       var arr = JSON.parse(raw);
       if(Object.prototype.toString.call(arr) === '[object Array]'){
@@ -3570,7 +3758,7 @@ function initApp(){
   }
 
   function saveChat(){
-    try { window.localStorage.setItem(AI_STORE, JSON.stringify(chat.slice(-40))); }
+    try { window.SD.studyStore.write(AI_STORE, JSON.stringify(chat.slice(-40))); }
     catch(e){ /* nothing to do: the conversation just will not survive a reload */ }
   }
 
@@ -3625,13 +3813,16 @@ function initApp(){
   }
 
   function chatBridge(){
+    var scope=window.SD.studyStore.generation();
+    var live=function(){return scope===window.SD.studyStore.generation();};
     return {
       chat: chat,
-      save: saveChat,
-      bubble: bubble,
-      paint: paintChat,
+      live: live,
+      save: function(){if(live()) saveChat();},
+      bubble: function(){if(live()) return bubble.apply(null,arguments);},
+      paint: function(){if(live()) paintChat();},
       busy: function(){ return chatBusy; },
-      setBusy: function(v){ chatBusy = !!v; },
+      setBusy: function(v){ if(live()) chatBusy = !!v; },
       ctx: chatContext,
       api: AI_API,
       $: $
@@ -3728,6 +3919,16 @@ function initApp(){
     lessons: function(){ return lessons; },
     tasks: function(){ return tasks; },
     chatContext: chatContext,
+    reloadWorkspace: function(changedAccount){
+      if(changedAccount){
+        var stop=document.querySelector('#chatLog .stop'); if(stop) stop.click();
+        if($('chatInput')) $('chatInput').value='';
+        chatBusy=false; if($('chatSend')) $('chatSend').disabled=false;
+        loadChat(); paintChat();
+      }
+      loadTasks(); loadStore(); fillSubjects(); renderTasks(); renderCalendar();
+      renderToday(); renderCurriculum(); renderFocusNext();
+    },
     addLessons: function(rows){
       var added = 0;
       (rows || []).forEach(function(r){
@@ -3864,7 +4065,7 @@ initApp();
   function schedule(){ if(timer) return; timer = setTimeout(function(){ timer = null; pass(); }, 120); }
 
   SD.lang = function(){ return LANG; };
-  SD.setLang = function(l, quiet){
+  SD.setLang = function(l, quiet, fromStorage){
     LANG = (l === 'ar') ? 'ar' : 'en';
     var h = document.documentElement;
     h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
@@ -3872,7 +4073,7 @@ initApp();
     var b = document.getElementById('langBtn');
     if(b) b.textContent = LANG === 'ar' ? 'EN' : 'العربية';
     var p = SD.prefs ? SD.prefs.get() : null;
-    if(p){ p.lang = LANG; SD.prefs.set(p); }
+    if(p && !fromStorage){ p.lang = LANG; SD.prefs.set(p); }
     pass();
     if(SD.onLangChange) SD.onLangChange();
     if(!quiet && SD.toast) SD.toast(LANG === 'ar' ? 'اللغة اتغيرت للعربي' : 'Language switched to English');
@@ -3970,7 +4171,7 @@ initApp();
     'No lessons were recognised automatically. The text of the PDF is in the box below so you can fix the rows.':'مقدرتش أقرأ الحصص لوحدي. نص الـPDF في الصندوق تحت عشان تصلّح السطور.',
     'This PDF could not be opened. Try a CSV file instead.':'الـPDF ده مقدرش يفتح. جرّب ملف CSV بدل منه.',
     'The PDF reader could not load. Check your connection, or import a CSV file instead.':'قارئ الـPDF مفتحش. اتأكد من النت، أو استورد CSV بدل منه.',
-    'Backup and restore':'نسخة احتياطية واسترجاع','Download everything you have in this browser as one file, or load a backup back in. Nothing leaves your device unless you share the file.':'نزّل كل اللي عندك في المتصفح في ملف واحد، أو رجّع نسخة قديمة. مفيش حاجة بتخرج من جهازك إلا لو انت شاركت الملف.',
+    'Backup and restore':'نسخة احتياطية واسترجاع','Download this workspace to a file, or restore an earlier backup. Restoring while signed in syncs the restored study stores.':'نزّل نسخة من مساحة مذاكرتك أو استرجع نسخة قديمة. لو مسجّل دخول، البيانات المسترجعة هتتزامن.',
     'Download backup':'نزّل النسخة','Restore from a backup':'رجّع من نسخة','Backup downloaded':'النسخة اتنزلت','Backup restored. Reloading…':'النسخة رجعت. بيعيد التحميل…',
     'That file is not a StudyDesk backup.':'الملف ده مش نسخة StudyDesk.','Files stay on your device.':'الملفات بتفضل على جهازك.','Light theme':'ثيم فاتح','Dark theme':'ثيم غامق',
     'Thinking':'بفكر','Stop':'وقف','almost there':'قربت أخلص','Answered in {s}s':'ردّ في {s} ثانية','Stopped. Ask again whenever you like.':'وقفت. اسأل تاني وقت ما تحب.',
@@ -4107,11 +4308,11 @@ initApp();
     t._tm = setTimeout(function(){ t.classList.remove('show'); }, 4200);
   };
   SD.read = function(key, fallback){
-    try { var raw = localStorage.getItem(key); if(!raw) return fallback; var v = JSON.parse(raw); return v === null ? fallback : v; }
+    try { var raw = SD.studyStore.raw(key); if(!raw) return fallback; var v = JSON.parse(raw); return v === null ? fallback : v; }
     catch(e){ return fallback; }
   };
   SD.write = function(key, value){
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    try { SD.studyStore.write(key, JSON.stringify(value)); return true; }
     catch(e){ SD.toast(SD.lang && SD.lang() === 'ar' ? 'التخزين في المتصفح اتملى أو متقفل.' : 'This browser blocked local storage.'); return false; }
   };
   SD.T = function(en){ return (SD.lang && SD.lang() === 'ar') ? SD.tr(en) : en; };
@@ -4143,6 +4344,13 @@ initApp();
   }
   SD.applyPrefs = applyPrefs;
   SD.themeName = themeName;
+  SD.refreshWorkspace = function(changedAccount){
+    SD.bridge.reloadWorkspace(changedAccount);
+    prefs = SD.read(PKEY, null) || {lang:SD.lang(),theme:'dark',fs:2};
+    applyPrefs();
+    SD.setLang(prefs.lang,true,true);
+    document.dispatchEvent(new Event('studydesk-workspace'));
+  };
 
   function themeMenu(){
     var m = SD.$('themeMenu');
@@ -4224,14 +4432,7 @@ initApp();
   };
 
   /* ---- backup ---- */
-  function allData(){
-    var out = {};
-    for(var i = 0; i < localStorage.length; i++){
-      var k = localStorage.key(i);
-      if(k && k.indexOf('studydesk.') === 0){ try { out[k] = JSON.parse(localStorage.getItem(k)); } catch(e){ out[k] = localStorage.getItem(k); } }
-    }
-    return out;
-  }
+  function allData(){ return SD.studyStore.data(); }
   SD.openBackup = function(){
     var ov = SD.$('sdBackup');
     if(ov){ ov.hidden = false; return; }
@@ -4241,7 +4442,7 @@ initApp();
     var head = SD.el('div', 'modal-head');
     var hw = SD.el('div');
     hw.appendChild(SD.el('h2', '', SD.T('Backup and restore')));
-    hw.appendChild(SD.el('p', '', SD.T('Download everything you have in this browser as one file, or load a backup back in. Nothing leaves your device unless you share the file.')));
+    hw.appendChild(SD.el('p', '', SD.T('Download this workspace to a file, or restore an earlier backup. Restoring while signed in syncs the restored study stores.')));
     head.appendChild(hw);
     var x = SD.el('button', 'x', '✕'); x.type = 'button';
     x.addEventListener('click', function(){ ov.hidden = true; });
@@ -4268,6 +4469,7 @@ initApp();
     up.addEventListener('click', function(){ file.click(); });
     file.addEventListener('change', function(){
       var f = file.files && file.files[0];
+      var scope=SD.studyStore.generation();
       if(!f) return;
       var fr = new FileReader();
       fr.onload = function(){
@@ -4275,14 +4477,15 @@ initApp();
         try { obj = JSON.parse(String(fr.result || '')); } catch(e){ SD.toast(SD.T('That file is not a StudyDesk backup.'), 'err'); return; }
         if(!obj || !obj.data){ SD.toast(SD.T('That file is not a StudyDesk backup.'), 'err'); return; }
         var apply = function(){
-          Object.keys(obj.data).forEach(function(k){ if(k.indexOf('studydesk.') === 0) SD.write(k, obj.data[k]); });
+          if(scope!==SD.studyStore.generation()) return;
+          Object.keys(obj.data).forEach(function(k){ if(SD.studyStore.isKey(k)) SD.write(k, obj.data[k]); });
           SD.toast(SD.T('Backup restored. Reloading…'), 'ok');
           setTimeout(function(){ location.reload(); }, 900);
         };
         if(SD.dialog){
           SD.dialog({
             title: SD.T('Restore this backup?'),
-            message: SD.T('Everything saved in this browser is replaced by the backup. This cannot be undone.'),
+            message: SD.T('Stores in this backup will replace those in this workspace. Signed-in changes will sync to your other devices.'),
             confirm: SD.T('Restore'),
             cancel: SD.T('Cancel'),
             icon: '↥'
@@ -5021,8 +5224,8 @@ initApp();
   }
   function loadState(){
     var s = SD.read(KEY, null);
-    if(s && s.grade) state.grade = s.grade;
-    if(s && (s.term === '1' || s.term === '2')) state.term = s.term;
+    state.grade = s && s.grade ? s.grade : 'sec1';
+    state.term = s && s.term === '2' ? '2' : '1';
   }
   function saveState(){ SD.write(KEY, { grade: state.grade, term: state.term }); }
   function gradeById(id){
@@ -5928,7 +6131,7 @@ initApp();
       inflight = null;
       if(holder.parentNode) holder.parentNode.removeChild(holder);
       b.setBusy(false);
-      if(btn) btn.disabled = false;
+      if(btn && (!b.live || b.live())) btn.disabled = false;
     }
 
     function done(answer, sources, ms){
@@ -5940,7 +6143,7 @@ initApp();
         var meta = SD.el('span', 'msg-meta', SD.T('Answered in {s}s').replace('{s}', (ms / 1000).toFixed(1)));
         node.appendChild(meta);
       }
-      if(ms) cacheSet(key, { reply: answer, sources: sources || [] });
+      if(ms && (!b.live || b.live())) cacheSet(key, { reply: answer, sources: sources || [] });
     }
 
     if(cached){
@@ -6915,7 +7118,7 @@ initApp();
     'Delete':'امسح',
     'Cancel':'إلغاء',
     'Restore this backup?':'ترجّع النسخة دي؟',
-    'Everything saved in this browser is replaced by the backup. This cannot be undone.':'كل اللي محفوظ في المتصفح هيتستبدل بالنسخة دي. مش هينفع ترجع.',
+    'Stores in this backup will replace those in this workspace. Signed-in changes will sync to your other devices.':'البيانات اللي في النسخة دي هتستبدل اللي عندك في مساحة مذاكرتك. لو مسجّل دخول، التغييرات هتظهر على أجهزتك التانية.',
     'Restore':'رجّع',
     'Close dialog':'اقفل',
     'Search':'بحث',
@@ -9091,405 +9294,355 @@ initApp();
 })();
 
 </script>
+<style>
+.gl-auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:13px 0 2px}
+.gl-auth-links button,.gl-lang{color:var(--gold-bright);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:12px;min-height:30px}
+.gl-lang{position:absolute;inset-inline-end:48px;top:12px}
+.gl-google{display:flex;justify-content:center;align-items:center;gap:9px;border-color:var(--gold-dim);color:var(--text)}
+.gl-google svg{width:18px;height:18px;flex:none}
+.gl [hidden]{display:none!important}
+.gl button:disabled{opacity:.52;cursor:not-allowed}
+.gl-message[data-ok="true"]{color:var(--text)}
+.gl-auth-card{margin:auto 0}
+.gl-title:focus{outline:none}
+.gl-note{color:var(--muted)}
+#sdSettings [hidden]{display:none!important}
+#glMail[dir=ltr]{text-align:start}
+[dir=rtl] #glMail[dir=ltr]{text-align:right}
+#sdSettings .set-account:not(button) .set-label{cursor:default}
+</style>
 <script id="loginGlassJs">
-/* ================================================================
-   Glassy sign-in - the third reel
-   A local profile, nothing else: no server, no account check, no
-   request. The password is never stored and never sent anywhere.
-   ================================================================ */
 (function(){
-  var SD = window.SD || (window.SD = {});
-  var PK = 'studydesk.profile.v1';
-  var SK = 'studydesk.login.seen.v1';
+  var SD=window.SD, SK='studydesk.login.seen.v1', view='signin', busy=false, ui={}, wasUser=false, focusBefore, inertNodes=[];
+  var $=function(id){return document.getElementById(id);};
+  var L=function(en,ar){return SD.lang()==='ar'?ar:en;};
+  var auth=function(){return SD.auth;};
+  var user=function(){return auth()?auth().user():null;};
+  var icons='<svg viewBox="0 0 24 24" class="on" aria-hidden="true"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg><svg viewBox="0 0 24 24" class="off" aria-hidden="true"><path d="m3.4 3.4 17.2 17.2M10.2 6.2a10 10 0 0 1 11.6 5.8 14 14 0 0 1-3.7 4.2M6.6 8.1A17.4 17.4 0 0 0 2.2 12s3.6 6.4 9.8 6.4a10 10 0 0 0 3.2-.5"/></svg>';
+  var googleIcon='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.8 6-14.8Z"/><path fill="#34a853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#fbbc05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2l6.8-5.2Z"/><path fill="#ea4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.9-5.9A19.5 19.5 0 0 0 24 4 20 20 0 0 0 5.8 14.9l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>';
+  function message(text,ok){ui.msg.hidden=!text;ui.msg.textContent=text||'';ui.msg.dataset.ok=!!ok;}
+  function mark(){['mail','pass'].forEach(function(k){ui[k].parentElement.classList.toggle('on',!!ui[k].value);});syncGo();}
 
-  function isAr(){ try { return (SD.lang && SD.lang()) === 'ar'; } catch(e){ return false; } }
-  function L(en, ar){ return isAr() ? ar : en; }
-  function read(k, d){
-    try { var v = SD.read ? SD.read(k, d) : d; return (v === null || v === undefined) ? d : v; }
-    catch(e){ return d; }
+  /* ================================================================
+     The button you have to earn.
+     Empty form: it bolts from the pointer and stays tied to its spot by a
+     stretchy line, then settles back. One field filled: it only shuffles.
+     Both fields valid: it snaps home and lights up, and the press that
+     follows runs the same submit, spinner and greeting it always ran.
+     Pointer only. Keyboard, touch and reduced motion always submit.
+     ================================================================ */
+  var go={hx:0,hy:0,dx:0,dy:0,hw:0,hh:0,live:false,raf:0,rest:0,wait:0},leash=null,nudge=false;
+  var calmMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null,lastPointer='';
+  function calm(){return !!(calmMQ && calmMQ.matches);}
+  /* A finger cannot chase a button, so only a mouse or a pen may be dodged.
+     The event's own pointerType is the reliable test: media queries report
+     "pointer: none" in some environments that still have a real mouse. */
+  function isFine(e){return !e || !e.pointerType || e.pointerType==='mouse' || e.pointerType==='pen';}
+  function typed(){var n=0;if(ui.mail.value.trim())n++;if(view!=='reset'&&ui.pass.value)n++;return n;}
+  function earned(){
+    var mail=ui.mail.value.trim();
+    if(!mail || ui.mail.validity.typeMismatch) return false;
+    if(view==='reset') return true;
+    return view==='signup' ? ui.pass.value.length>=6 : !!ui.pass.value;
   }
-  function write(k, v){
-    try { if(SD.write) return SD.write(k, v); window.localStorage.setItem(k, JSON.stringify(v)); return true; }
-    catch(e){ return false; }
+  function goState(){return earned()?'ready':(typed()===1?'half':'away');}
+  function rest(){
+    if(!ui.go) return;
+    var r=ui.go.getBoundingClientRect();
+    go.hx=r.left+r.width/2;go.hy=r.top+r.height/2;go.hw=r.width;go.hh=r.height;
   }
-  function reduce(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-  function toast(m){ try { if(SD.toast) SD.toast(m, 'ok'); } catch(e){} }
-  function $(id){ return document.getElementById(id); }
-
-  var el = {}, built = false, open = false, closing = false, timers = [];
-
-  /* the top-bar avatar's label, so the i18n pass and this script agree */
-  try {
-    if(SD.i18n && SD.i18n.dict){ SD.i18n.dict['Profile'] = 'الحساب'; }
-  } catch(e){}
-
-  var ICON_EYE =
-    '<svg viewBox="0 0 24 24" class="on" aria-hidden="true"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>' +
-    '<svg viewBox="0 0 24 24" class="off" aria-hidden="true"><path d="M3.4 3.4 20.6 20.6"/><path d="M10.2 6.2A9.9 9.9 0 0 1 12 6c6.2 0 9.8 6 9.8 6a17 17 0 0 1-3.1 3.7"/><path d="M6.6 8.1A17.4 17.4 0 0 0 2.2 12S5.8 18 12 18a9.7 9.7 0 0 0 3.2-.5"/></svg>';
-  var ICON_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 12.9 9.3 17.5 19.4 6.8"/></svg>';
-
-  var TPL =
-  '<div class="gl" id="glOverlay" hidden data-own="1" role="dialog" aria-modal="true" aria-labelledby="glTitle">' +
-    '<span class="gl-orb a" aria-hidden="true"></span>' +
-    '<span class="gl-orb b" aria-hidden="true"></span>' +
-    '<div class="gl-in">' +
-      '<div class="gl-flip" id="glFlip">' +
-        '<div class="gl-face gl-front">' +
-          '<div class="gl-card" id="glFront">' +
-            '<button class="gl-x" id="glX" type="button"><span aria-hidden="true">&#10005;</span><span class="sr" id="glXLbl"></span></button>' +
-            '<div class="gl-brand"><span class="gl-mark">&#10022;</span><span class="gl-bw"><b>StudyDesk</b><i id="glTag"></i></span></div>' +
-            '<h2 class="gl-title" id="glTitle"></h2>' +
-            '<p class="gl-sub" id="glSub"></p>' +
-            '<form id="glForm" novalidate autocomplete="off">' +
-              '<div class="gl-f" id="glNameF"><input id="glName" type="text" autocomplete="off" spellcheck="false"><label id="glNameL" for="glName"></label></div>' +
-              '<div class="gl-f" id="glMailF"><input id="glMail" type="email" autocomplete="off" spellcheck="false"><label id="glMailL" for="glMail"></label></div>' +
-              '<div class="gl-f has-eye" id="glPassF"><input id="glPass" type="password" autocomplete="new-password"><label id="glPassL" for="glPass"></label>' +
-                '<button class="gl-eye" id="glEye" type="button" aria-pressed="false">' + ICON_EYE + '<span class="sr" id="glEyeLbl"></span></button></div>' +
-              '<div class="gl-strength" id="glStr"><span class="tr"><i class="fi" id="glFi"></i></span><span class="lb" id="glLb"></span></div>' +
-              '<p class="gl-err" id="glErr" role="alert" hidden></p>' +
-              '<button class="gl-go" id="glGo" type="submit"><span class="lbl" id="glGoLbl"></span>' +
-                '<span class="sp" aria-hidden="true"><i></i></span><span class="tk" aria-hidden="true">' + ICON_TICK + '</span></button>' +
-            '</form>' +
-            '<button class="gl-guest" id="glGuest" type="button"></button>' +
-            '<p class="gl-note" id="glNote"></p>' +
-          '</div>' +
-        '</div>' +
-        '<div class="gl-face gl-back">' +
-          '<div class="gl-card gl-hi" id="glBack">' +
-            '<div class="big" aria-hidden="true">' + ICON_TICK + '</div>' +
-            '<h2 id="glHi"></h2>' +
-            '<p id="glHiSub"></p>' +
-            '<button class="gl-enter" id="glEnter" type="button"><span id="glEnterLbl"></span></button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>' +
-  '</div>';
-
-  /* ---------- build ---------- */
-  function build(){
-    if(built) return true;
-    var host = document.createElement('div');
-    host.id = 'sdLoginHost';
-    host.innerHTML = TPL;
-    document.body.appendChild(host);
-    var keys = ['flip','front','back','x','xl','tag','title','sub','form','nameF','mailF','passF',
-                'name','mail','pass','nameL','mailL','passL','eye','eyeLbl','str','fi','lb','err',
-                'go','goLbl','guest','note','hi','hiSub','enter','enterLbl'];
-    el.overlay = $('glOverlay');
-    if(!el.overlay) return false;
-    for(var i = 0; i < keys.length; i++){
-      var k = keys[i];
-      el[k] = $('gl' + k.charAt(0).toUpperCase() + k.slice(1));
+  function hideLeash(){if(leash) leash.classList.remove('on');}
+  function leashNode(){
+    if(leash && leash.isConnected) return leash;
+    leash=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    leash.setAttribute('class','gl-leash');leash.setAttribute('aria-hidden','true');leash.setAttribute('focusable','false');
+    leash.innerHTML='<rect class="gl-leash-slot" rx="27" ry="27"></rect><circle class="gl-leash-ring" r="7"></circle><path class="gl-leash-line"></path><circle class="gl-leash-dot" r="3"></circle>';
+    document.body.appendChild(leash);
+    return leash;
+  }
+  function paintLeash(){
+    if(!go.live || !ui.go) return hideLeash();
+    var r=ui.go.getBoundingClientRect();
+    var cx=r.left+r.width/2, cy=r.top+r.height/2;
+    var dx=cx-go.hx, dy=cy-go.hy, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<1.5) return hideLeash();
+    var l=leashNode();
+    var ex=Math.min(Math.max(go.hx,r.left+1),r.right-1), ey=Math.min(Math.max(go.hy,r.top+1),r.bottom-1);
+    var nx=-dy/d, ny=dx/d, bow=Math.min(d*.34,22);
+    l.querySelector('.gl-leash-line').setAttribute('d','M'+go.hx.toFixed(1)+' '+go.hy.toFixed(1)+'Q'+(go.hx+dx/2+nx*bow).toFixed(1)+' '+(go.hy+dy/2+ny*bow).toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1));
+    var dot=l.querySelector('.gl-leash-dot');dot.setAttribute('cx',go.hx.toFixed(1));dot.setAttribute('cy',go.hy.toFixed(1));
+    var ring=l.querySelector('.gl-leash-ring');ring.setAttribute('cx',go.hx.toFixed(1));ring.setAttribute('cy',go.hy.toFixed(1));
+    var slot=l.querySelector('.gl-leash-slot');
+    if(slot){
+      slot.setAttribute('x',(go.hx-go.hw/2).toFixed(1));slot.setAttribute('y',(go.hy-go.hh/2).toFixed(1));
+      slot.setAttribute('width',go.hw.toFixed(1));slot.setAttribute('height',go.hh.toFixed(1));
     }
-    el.xl = el.xl || $('glXLbl');
-    if(!el.form || !el.go || !el.xl || !el.eyeLbl) return false;
-    built = true;
-    paint();
-    wire();
-    return true;
+    l.classList.add('on');
   }
-
-  /* ---------- text (both languages, repainted on a language switch) ---------- */
+  function follow(){
+    if(go.raf) return;
+    var step=function(){go.raf=0;paintLeash();if(go.live) go.raf=requestAnimationFrame(step);};
+    go.raf=requestAnimationFrame(step);
+  }
+  function settle(){
+    clearTimeout(go.wait);clearTimeout(go.rest);
+    if(go.raf){cancelAnimationFrame(go.raf);go.raf=0;}
+    if(!go.live && !go.dx && !go.dy){hideLeash();if(ui.go) ui.go.classList.remove('dodging');return;}
+    go.dx=0;go.dy=0;go.live=true;
+    if(ui.go) ui.go.style.transform='';
+    follow();
+    go.rest=setTimeout(function(){
+      go.live=false;
+      if(go.raf){cancelAnimationFrame(go.raf);go.raf=0;}
+      hideLeash();
+      if(ui.go){ui.go.classList.remove('dodging');rest();}
+    },640);
+  }
+  function apply(tx,ty){
+    if(!ui.go) return;
+    if(!go.live) rest();
+    go.dx=tx;go.dy=ty;go.live=true;
+    if(!ui.go.classList.contains('dodging')){ui.go.classList.add('dodging');void ui.go.offsetWidth;}
+    ui.go.style.transform='translate3d('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px,0) rotate('+(tx/34+ty/30).toFixed(2)+'deg)';
+    follow();
+  }
+  function bolt(px,py,reach){
+    if(!ui.go || !ui.overlay || ui.overlay.hidden || busy || ui.go.disabled) return;
+    if(!go.live) rest();
+    var hx=go.hx, hy=go.hy, top=hy-go.hh/2;
+    // It leaves upwards, over the form it belongs to: down is the Google
+    // button, and a button hiding another button reads as a mistake.
+    var lean=(px<hx?1:-1)*Math.min(14,reach*.3);
+    var rise=reach;
+    // and it lifts far enough to leave the pointer behind, not under it
+    if(reach>30 && py<top && Math.abs(px-hx)<96) rise=Math.max(reach,(top-py)+go.hh+10);
+    if(ui.form){
+      var room=top-(ui.form.getBoundingClientRect().top+6);
+      if(room>reach*.6) rise=Math.min(rise,room);
+      if(reach<=30) rise=Math.min(rise,reach);
+    }
+    apply(lean,-rise);
+  }
+  function syncGo(){
+    if(!ui.go) return;
+    var ok=earned();
+    ui.go.classList.toggle('lit',ok);
+    if(ok){settle();if(nudge){nudge=false;if(ui.msg && !ui.msg.hidden) message();}}
+  }
+  function nearGo(px,py,slack){
+    if(!ui.go) return false;
+    var r=ui.go.getBoundingClientRect();
+    return px>r.left-slack && px<r.right+slack && py>r.top-slack && py<r.bottom+slack;
+  }
+  function onGoMove(e){
+    if(!ui.go || !ui.overlay || ui.overlay.hidden || busy || ui.go.disabled) return;
+    if(!isFine(e) || calm()) return;
+    if(e.pointerType) lastPointer=e.pointerType;
+    var st=goState();
+    if(st==='ready'){settle();return;}
+    if(!nearGo(e.clientX,e.clientY,go.live?76:14)){settle();return;}
+    bolt(e.clientX,e.clientY,st==='half'?13:58);
+    clearTimeout(go.wait);
+    go.wait=setTimeout(settle,1100);
+  }
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function greetName(){
+    var u=user()||{}, n=(u.name||'').trim();
+    if(!n && u.email) n=String(u.email).split('@')[0];
+    return (n.split(/\s+/)[0]||'');
+  }
+  function resetGo(){
+    if(!ui.go) return;
+    ui.go.classList.remove('busy','done');
+    ui.go.removeAttribute('aria-busy');
+    if(ui.flip) ui.flip.classList.remove('back');
+    if(ui.front){ui.front.inert=false;ui.front.removeAttribute('aria-hidden');}
+  }
+  /* The spinner the press folds into, the tick it turns into, then the flip
+     and the greeting. Each state lands instantly when motion is reduced. */
+  async function celebrate(){
+    if(!ui.go) return;
+    ui.go.classList.remove('busy');ui.go.classList.add('done');
+    ui.go.setAttribute('aria-busy','false');
+    await wait(calm()?180:750);
+    if(!ui.flip || ui.overlay.hidden) return;
+    var nm=greetName();
+    if(ui.hiTitle){
+      ui.hiTitle.textContent='';
+      ui.hiTitle.appendChild(document.createTextNode(L('Welcome, ','أهلاً، ')));
+      var b=document.createElement('span');b.className='nm';b.textContent=nm||L('friend','يا صاحبي');
+      ui.hiTitle.appendChild(b);
+    }
+    if(ui.hiSub) ui.hiSub.textContent=L('Your desk is synced on this device. Opening it now.','مكتبك اتزامن على الجهاز ده. بنفتحه دلوقتي.');
+    if(ui.enter) ui.enter.textContent=L('Open my desk','افتح المكتب');
+    ui.flip.classList.add('back');
+    if(ui.front){ui.front.inert=true;ui.front.setAttribute('aria-hidden','true');}
+    if(ui.enter){try{ui.enter.focus({preventScroll:true});}catch(e){}}
+    await wait(calm()?320:1500);
+  }
+  function onGoClick(e){
+    if(!ui.go || busy) return;
+    if(!e.detail) return;
+    if(calm()) return;
+    if(lastPointer && lastPointer!=='mouse' && lastPointer!=='pen') return;
+    if(e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    if(goState()!=='away') return;
+    e.preventDefault();e.stopPropagation();
+    bolt(e.clientX||go.hx,e.clientY||go.hy,58);
+    nudge=true;
+    message(L('Not yet. Fill the form and it stays put.','لسه. كمّل البيانات والزرار هيثبت مكانه.'));
+  }
   function paint(){
-    if(!built) return;
-    el.tag.textContent = L('Your study workspace', 'مساحة مذاكرة');
-    el.title.textContent = L('Sign in', 'تسجيل الدخول');
-    el.sub.textContent = L('Pick up where you left off. This profile stays in this browser.', 'كمّل من حيث ما وقفت. الحساب ده محفوظ في المتصفح ده بس.');
-    el.nameL.textContent = L('Name', 'الاسم');
-    el.mailL.textContent = L('Email', 'الإيميل');
-    el.passL.textContent = L('Password', 'كلمة السر');
-    el.goLbl.textContent = L('Sign in', 'دخول');
-    el.guest.textContent = L('Continue without an account', 'متابعة بدون حساب');
-    el.note.textContent = L('No server, no account check. The password is never saved and never sent.', 'مفيش سيرفر ومفيش تحقق من حساب. كلمة السر مش بتتخزن ومش بتتبعت.');
-    el.xl.textContent = L('Close', 'إغلاق');
-    el.eyeLbl.textContent = el.eye.getAttribute('aria-pressed') === 'true' ? L('Hide password', 'إخفاء كلمة السر') : L('Show password', 'إظهار كلمة السر');
-    el.hiSub.textContent = L('Your desk is ready.', 'مكتبك جاهز.');
-    el.enterLbl.textContent = L('Save and open settings', 'حفظ وفتح الإعدادات');
-    mark(el.nameF); mark(el.mailF); mark(el.passF);
-    paintStrength();
-    paintGreeting();
-    paintAvatar();
-    size();
+    var p=user(), phase=auth()?auth().ready():'loading';
+    var one=$('profileBtn'); if(one){one.textContent=p?Array.from(p.name||p.email||'✦')[0].toUpperCase():'✦';one.title=L('Settings','الإعدادات');one.setAttribute('aria-label',one.title);}
+    if(!ui.overlay) return;
+    var reset=view==='reset', signup=view==='signup';
+    ui.title.textContent=reset?L('Reset password','استرجع كلمة السر'):signup?L('Create an account','اعمل حساب') : L('Sign in','تسجيل الدخول');
+    ui.sub.textContent=reset?L('Enter your account email and we’ll send a reset link.','اكتب إيميل حسابك عشان نبعت لك رابط تغيير كلمة السر.') : L('Open your desk on any device and pick up where you left off.','افتح مكتبك من أي جهاز وكمّل مذاكرتك من مكان ما وقفت.');
+    ui.tag.textContent=L('Your study workspace','مساحة مذاكرتك');
+    ui.mailL.textContent=L('Email','الإيميل');ui.passL.textContent=L('Password','كلمة السر');
+    ui.pass.autocomplete=signup?'new-password':'current-password';
+    ui.pass.parentElement.hidden=reset;
+    ui.eye.setAttribute('aria-label',ui.pass.type==='password'?L('Show password','أظهر كلمة السر'):L('Hide password','اخفي كلمة السر'));
+    ui.goLbl.textContent=busy?L('Working…','ثانية…'):reset?L('Send reset link','ابعت رابط الاسترجاع'):signup?L('Create account','إنشاء الحساب'):L('Sign in','دخول');
+    ui.googleLabel.textContent=L('Continue with Google','كمّل بجوجل');ui.google.hidden=reset;
+    ui.switch.textContent=(signup||reset)?L('Back to sign in','ارجع لتسجيل الدخول'):L('Create an account','اعمل حساب جديد');
+    ui.reset.textContent=L('Forgot password?','نسيت كلمة السر؟');ui.reset.hidden=reset||signup;
+    ui.guest.textContent=L('Continue without an account','كمّل من غير حساب');
+    ui.note.textContent=phase==='ready'?(reset?'':L('Signing in moves this device’s guest workspace into your account. Tasks, timetable, curriculum and settings sync.','لما تدخل، بيانات الضيف على الجهاز ده هتتنقل لحسابك. المهام والجدول والمنهج والإعدادات هتتزامن.')):
+      phase==='loading'?L('Connecting. You can still continue as a guest.','جاري الاتصال. تقدر تكمّل كضيف عادي.'):
+      phase==='unconfigured'?L('Online accounts aren’t set up yet. You can still study as a guest.','الحسابات أونلاين لسه مش جاهزة. تقدر تذاكر كضيف عادي.'):
+      L('Couldn’t connect to sign in. Refresh when you’re online, or continue as a guest.','معرفناش نتصل عشان تسجّل الدخول. اعمل تحديث لما النت يرجع، أو كمّل كضيف.');
+    ui.note.hidden=!ui.note.textContent;
+    ui.x.setAttribute('aria-label',L('Close','إغلاق'));ui.lang.textContent=L('العربية','English');
+    [ui.go,ui.google].forEach(function(b){b.disabled=busy||phase!=='ready';});
+    [ui.switch,ui.reset,ui.guest,ui.x,ui.lang].forEach(function(b){b.disabled=busy;});
+    ui.overlay.setAttribute('aria-busy',String(busy));
+    mark();
   }
-
-  function paintAvatar(){
-    var b = $('profileBtn');
-    if(!b) return;
-    var p = read(PK, null);
-    var n = (p && p.name) ? String(p.name).trim() : '';
-    b.textContent = n ? n.charAt(0).toUpperCase() : '\u2726';
-    b.setAttribute('aria-label', 'Profile');
-    b.setAttribute('title', 'Profile');
-  }
-
-  function paintGreeting(){
-    if(!built) return;
-    var n = (el.name.value || '').trim() || ((read(PK, null) || {}).name || '');
-    el.hi.textContent = '';
-    el.hi.appendChild(document.createTextNode(L('Welcome, ', 'أهلاً يا ')));
-    var sp = document.createElement('span');
-    sp.className = 'nm';
-    sp.textContent = n || L('friend', 'صاحبي');
-    el.hi.appendChild(sp);
-  }
-
-  /* ---------- password strength ---------- */
-  function score(pw){
-    if(!pw) return 0;
-    var s = 0;
-    if(pw.length >= 6) s++;
-    if(pw.length >= 10) s++;
-    if(/[A-Za-z]/.test(pw) && /[^A-Za-z]/.test(pw)) s++;
-    if(/[A-Z]/.test(pw) && /[a-z]/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
-    return Math.min(4, Math.max(1, s));
-  }
-
-  function paintStrength(){
-    if(!built) return;
-    var pw = el.pass.value || '';
-    var s = score(pw);
-    el.str.className = 'gl-strength' + (pw ? ' on s' + s : '');
-    el.fi.style.width = (pw ? (s * 25) : 0) + '%';
-    el.lb.textContent = !pw ? '' :
-      (s === 1 ? L('Weak', 'ضعيفة') : s === 2 ? L('Medium', 'متوسطة') : s === 3 ? L('Good', 'حلوة') : L('Strong', 'قوية'));
-  }
-
-  function mark(f){
-    if(!f) return;
-    var i = f.querySelector('input');
-    f.classList.toggle('on', !!(i && i.value));
-  }
-
-  /* ---------- card height (the two faces have to share one box) ---------- */
-  function size(){
-    if(!built || el.overlay.hidden) return;
-    el.flip.style.height = 'auto';
-    var f = el.front ? el.front.offsetHeight : 0;
-    var b = el.back ? el.back.offsetHeight : 0;
-    var h = Math.max(f, b);
-    el.flip.style.height = h ? h + 'px' : '';
-  }
-
-  /* ---------- open / close ---------- */
-  function clearTimers(){
-    for(var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
-    timers = [];
-  }
-  function after(ms, fn){ timers.push(setTimeout(fn, ms)); }
-
-  function clearErr(){
-    if(!built) return;
-    el.err.hidden = true;
-    el.err.textContent = '';
-    el.nameF.classList.remove('bad');
-    el.mailF.classList.remove('bad');
-    el.passF.classList.remove('bad');
-  }
-
-  function fail(key, msg){
-    clearErr();
-    el.err.textContent = msg;
-    el.err.hidden = false;
-    var f = el[key];
-    f.classList.add('bad', 'shake');
-    after(440, function(){ f.classList.remove('shake'); });
-    var i = f.querySelector('input');
-    if(i) try { i.focus(); } catch(e){}
-  }
-
-  function resetFaces(){
-    clearTimers();
-    el.flip.classList.remove('back');
-    el.go.classList.remove('busy', 'done');
-    el.go.removeAttribute('aria-busy');
-    clearErr();
-    el.eye.setAttribute('aria-pressed', 'false');
-    el.eyeLbl.textContent = L('Show password', 'إظهار كلمة السر');
-    el.pass.type = 'password';
-  }
-
+  function mode(next){view=next;message();ui.pass.value='';ui.pass.type='password';ui.eye.setAttribute('aria-pressed','false');settle();paint();}
   function openLogin(){
-    if(!build() || open || closing) return;
-    var p = read(PK, null) || {};
-    el.name.value = p.name || '';
-    el.mail.value = p.email || '';
-    el.pass.value = '';
-    resetFaces();
-    write(SK, 1);
-    open = true;
-    el.overlay.hidden = false;
-    el.overlay.classList.remove('gl-out');
-    document.body.setAttribute('data-gl-lock', document.body.style.overflow || '');
-    document.body.style.overflow = 'hidden';
-    after(30, function(){
-      size();
-      mark(el.nameF); mark(el.mailF); mark(el.passF);
-      paintStrength(); paintGreeting();
-      if(!el.name.value){ try { el.name.focus({ preventScroll: true }); } catch(e){ el.name.focus(); } }
+    if(!ui.overlay || !ui.overlay.hidden) return;
+    resetGo();
+    focusBefore=document.activeElement; mode('signin'); ui.mail.value=''; mark();
+    ui.overlay.hidden=false;
+    inertNodes=Array.from(document.body.children).filter(function(n){return n!==ui.overlay && !n.inert && !['SCRIPT','STYLE'].includes(n.tagName);});
+    inertNodes.forEach(function(n){n.inert=true;});
+    ui.prevOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
+    ui.title.focus({preventScroll:true});
+  }
+  function closeLogin(toSettings){
+    if(!ui.overlay || ui.overlay.hidden) return;
+    settle();
+    ui.pass.value='';ui.mail.value='';message();
+    ui.overlay.hidden=true;document.body.style.overflow=ui.prevOverflow||'';
+    inertNodes.forEach(function(n){n.inert=false;});inertNodes=[];
+    if(!toSettings && focusBefore && focusBefore.isConnected && focusBefore!==document.body) focusBefore.focus({preventScroll:true});
+    if(toSettings && SD.openStudySettings) SD.openStudySettings();
+  }
+  function guest(){if(busy) return;try{localStorage.setItem(SK,'1');}catch(e){}closeLogin(false);}
+  function errorText(e){
+    switch(e&&e.code){
+      case 'auth/invalid-email':return L('Enter a valid email.','اكتب إيميل صحيح.');
+      case 'auth/email-already-in-use':return L('This email already has an account. Try signing in or resetting your password.','الإيميل ده عليه حساب. جرّب تدخل أو تغيّر كلمة السر.');
+      case 'auth/weak-password':case 'auth/password-does-not-meet-requirements':return L('Choose a stronger password.','اختار كلمة سر أقوى.');
+      case 'auth/popup-blocked':return L('Allow popups for StudyDesk and try again.','اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.');
+      case 'auth/popup-closed-by-user':return L('The Google window closed before sign-in finished.','نافذة جوجل اتقفلت قبل ما الدخول يخلص.');
+      case 'auth/operation-not-allowed':case 'auth/unauthorized-domain':return L('This sign-in method isn’t set up yet.','طريقة الدخول دي لسه مش متفعّلة.');
+      case 'auth/account-exists-with-different-credential':return L('Use the sign-in method you used to create this account.','ادخل بنفس الطريقة اللي عملت بيها الحساب.');
+      case 'auth/network-request-failed':return L('Check your connection and try again.','اتأكد إن النت شغال وجرّب تاني.');
+      case 'auth/too-many-requests':return L('Too many tries. Wait a bit and try again.','محاولات كتير. استنى شوية وجرّب تاني.');
+      case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':return L('The email or password is incorrect.','الإيميل أو كلمة السر مش صح.');
+      default:return L('Couldn’t finish. Try again in a moment.','محصلش الدخول. جرّب كمان شوية.');
+    }
+  }
+  async function use(method){
+    if(busy || !auth() || auth().ready()!=='ready') return;
+    var email=ui.mail.value.trim(), pw=ui.pass.value;
+    if(method!=='google'){
+      if(!email || ui.mail.validity.typeMismatch){message(L('Enter a valid email.','اكتب إيميل صحيح.'));ui.mail.focus();return;}
+      if(view!=='reset' && !pw){message(L('Enter your password.','اكتب كلمة السر.'));ui.pass.focus();return;}
+      if(view==='signup' && pw.length<6){message(L('Use at least six characters.','خلي كلمة السر ٦ حروف أو أرقام على الأقل.'));ui.pass.focus();return;}
+    }
+    busy=true;message();
+    if(ui.go){ui.go.classList.remove('done');ui.go.classList.add('busy');ui.go.setAttribute('aria-busy','true');}
+    paint();
+    try{
+      if(method==='google') await auth().google();
+      else if(view==='reset'){
+        try{await auth().reset(email);}catch(e){if(e.code!=='auth/user-not-found') throw e;}
+        message(L('If an account exists, check your inbox for the reset link.','لو الإيميل عليه حساب، هتلاقي رابط تغيير كلمة السر في بريدك.'),true);return;
+      } else await auth().account(view,email,pw);
+      try{localStorage.setItem(SK,'1');}catch(e){}
+      await celebrate();
+      closeLogin(true);
+    }catch(e){message(errorText(e));}
+    finally{pw='';ui.pass.value='';busy=false;resetGo();paint();}
+  }
+  function build(){
+    var n=document.createElement('div');n.className='gl';n.id='glOverlay';n.hidden=true;n.setAttribute('data-own','1');
+    n.setAttribute('role','dialog');n.setAttribute('aria-modal','true');n.setAttribute('aria-labelledby','glTitle');
+    n.innerHTML='<span class="gl-orb a" aria-hidden="true"></span><span class="gl-orb b" aria-hidden="true"></span><div class="gl-in gl-auth-card"><div class="gl-flip" id="glFlip">'+
+      '<div class="gl-face gl-front" id="glFront"><div class="gl-card">'+
+      '<button type="button" class="gl-x" id="glX">✕</button><button type="button" class="gl-lang" id="glLang"></button>'+
+      '<div class="gl-brand"><span class="gl-mark" aria-hidden="true">✦</span><span class="gl-bw"><b>StudyDesk</b><i id="glTag"></i></span></div>'+
+      '<h2 class="gl-title" id="glTitle" tabindex="-1"></h2><p class="gl-sub" id="glSub"></p>'+
+      '<form id="glForm" novalidate><div class="gl-f"><input id="glMail" type="email" autocomplete="username" dir="ltr" required><label for="glMail" id="glMailL"></label></div>'+
+      '<div class="gl-f has-eye"><input id="glPass" type="password" autocomplete="current-password" required><label for="glPass" id="glPassL"></label><button id="glEye" class="gl-eye" aria-pressed="false" type="button">'+icons+'</button></div>'+
+      '<p class="gl-err gl-message" id="glMsg" role="status" aria-live="polite" hidden></p>'+
+      '<button type="submit" id="glGo" class="gl-go"><span class="lbl" id="glGoLbl"></span><span class="sp" aria-hidden="true"><i></i></span><span class="tk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></button></form>'+
+      '<button type="button" id="glGoogle" class="gl-guest gl-google">'+googleIcon+'<span id="glGoogleLabel"></span></button>'+
+      '<div class="gl-auth-links"><button type="button" id="glSwitch"></button><button type="button" id="glReset"></button></div>'+
+      '<button type="button" class="gl-guest" id="glGuest"></button><p class="gl-note" id="glNote"></p></div></div>'+
+      '<div class="gl-face gl-back"><div class="gl-card gl-hi">'+
+      '<div class="big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>'+
+      '<h2 id="glHiTitle"></h2><p id="glHiSub"></p><button type="button" class="gl-enter" id="glEnter"></button></div></div>'+
+      '</div></div>';
+    document.body.appendChild(n);ui.overlay=n;
+    ['x','lang','tag','title','sub','form','mail','mailL','pass','passL','eye','msg','go','goLbl','google','googleLabel','switch','reset','guest','note','flip','front','hiTitle','hiSub','enter'].forEach(function(k){ui[k]=$('gl'+k[0].toUpperCase()+k.slice(1));});
+    ui.form.addEventListener('submit',function(e){e.preventDefault();use('email');});
+    ui.google.addEventListener('click',function(){use('google');});
+    ui.switch.addEventListener('click',function(){mode(view==='signin'?'signup':'signin');ui.title.focus();});
+    ui.reset.addEventListener('click',function(){mode('reset');ui.mail.focus();});
+    ui.guest.addEventListener('click',guest);ui.x.addEventListener('click',guest);
+    if(ui.enter) ui.enter.addEventListener('click',function(){closeLogin(true);});
+    ui.lang.addEventListener('click',function(){SD.setLang(SD.lang()==='ar'?'en':'ar');});
+    ui.mail.addEventListener('input',mark);ui.pass.addEventListener('input',mark);
+    ui.go.addEventListener('click',onGoClick);
+    ui.go.addEventListener('focus',function(){if(goState()==='ready') settle();});
+    n.addEventListener('pointermove',onGoMove,{passive:true});
+    n.addEventListener('pointerdown',function(e){if(e.pointerType) lastPointer=e.pointerType;},{passive:true});
+    n.addEventListener('scroll',function(){if(!go.live) rest();},true);
+    window.addEventListener('resize',function(){if(!ui.overlay.hidden){settle();rest();}});
+    ui.form.addEventListener('submit',function(){settle();});
+    ui.eye.addEventListener('click',function(){ui.pass.type=ui.pass.type==='password'?'text':'password';ui.eye.setAttribute('aria-pressed',ui.pass.type==='text');paint();ui.pass.focus();});
+    n.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){e.preventDefault();guest();}
+      if(e.key!=='Tab') return;
+      var items=Array.from(n.querySelectorAll('button,input')).filter(function(x){return !x.disabled && x.getClientRects().length && !x.closest('[inert]');});
+      if(!items.length){e.preventDefault();return;}
+      var i=items.indexOf(document.activeElement);
+      if((e.shiftKey && i<=0)||(!e.shiftKey && (i<0||i===items.length-1))){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
     });
-  }
-
-  function closeLogin(msg, onClose){
-    if(!built || !open) return;
-    open = false;
-    closing = true;
-    clearTimers();
-    el.overlay.classList.add('gl-out');
-    setTimeout(function(){
-      el.overlay.hidden = true;
-      el.overlay.classList.remove('gl-out');
-      resetFaces();
-      el.pass.value = '';
-      el.pass.type = 'password';
-      document.body.style.overflow = document.body.getAttribute('data-gl-lock') || '';
-      document.body.removeAttribute('data-gl-lock');
-      closing = false;
-      if(msg) toast(msg);
-      if(onClose) onClose();
-      else if($('profileBtn')) $('profileBtn').focus({ preventScroll: true });
-    }, reduce() ? 0 : 380);
-  }
-
-  function skip(){
-    if(!open) return;
-    closeLogin('');
-  }
-
-  /* ---------- the four moves ---------- */
-  function toggleEye(){
-    var shown = el.pass.type === 'password';
-    el.pass.type = shown ? 'text' : 'password';
-    el.eye.setAttribute('aria-pressed', shown ? 'true' : 'false');
-    el.eyeLbl.textContent = shown ? L('Hide password', 'إخفاء كلمة السر') : L('Show password', 'إظهار كلمة السر');
-    try {
-      el.pass.focus({ preventScroll: true });
-      var v = el.pass.value;
-      el.pass.setSelectionRange(v.length, v.length);
-    } catch(e){}
-  }
-
-  function flip(){
-    paintGreeting();
-    size();
-    el.flip.classList.add('back');
-    after(reduce() ? 60 : 420, function(){ try { el.enter.focus({ preventScroll: true }); } catch(e){} });
-  }
-
-  function submit(e){
-    if(e && e.preventDefault) e.preventDefault();
-    if(!open) return;
-    if(el.go.classList.contains('busy') || el.go.classList.contains('done')) return;
-    var name = (el.name.value || '').trim();
-    if(!name){ fail('nameF', L('Type your name first.', 'اكتب اسمك الأول.')); return; }
-    if(el.mail.validity.typeMismatch){ fail('mailF', L('Type a valid email address.', 'اكتب إيميل صحيح.')); return; }
-    if(!el.pass.value){ fail('passF', L('Type a password.', 'اكتب كلمة سر.')); return; }
-    clearErr();
-    var fast = reduce();
-    el.go.classList.add('busy');
-    el.go.setAttribute('aria-busy', 'true');
-    after(fast ? 200 : 950, function(){
-      el.go.classList.remove('busy');
-      el.go.classList.add('done');
-      el.go.removeAttribute('aria-busy');
-    });
-    after(fast ? 520 : 1640, flip);
-  }
-
-  function enter(guest){
-    var name = (el.name.value || '').trim();
-    if(!guest){
-      if(!name){ fail('nameF', L('Type your name first.', 'اكتب اسمك الأول.')); return; }
-      if(!el.pass.value){ fail('passF', L('Type a password.', 'اكتب كلمة سر.')); return; }
-      if(!SD.profileUI.save(name, (el.mail.value || '').trim())){
-        resetFaces();
-        fail('nameF', L('Could not save the profile in this browser.', 'مقدرناش نحفظ الحساب في المتصفح ده.'));
-        return;
+    $('profileBtn').addEventListener('click',function(){if(SD.openStudySettings) SD.openStudySettings();else openLogin();});
+    var previous=SD.onLangChange;SD.onLangChange=function(){if(previous) previous();paint();};
+    var first=true;
+    function authChanged(){
+      var p=!!user(), waiting=auth()&&auth().ready()==='loading';
+      paint();
+      if(p && !busy && !ui.overlay.hidden) closeLogin(false);
+      if(wasUser && !p){if(SD.closeStudySettings) SD.closeStudySettings();openLogin();}
+      if(first && !waiting){
+        first=false; var seen=false;try{seen=!!localStorage.getItem(SK);}catch(e){}
+        if(!p && !seen && ui.overlay.hidden) openLogin();
       }
-      closeLogin('', SD.openStudySettings);
-    } else {
-      closeLogin(L('Continuing without an account', 'كمّلت بدون حساب'));
+      wasUser=p;
     }
+    document.addEventListener('studydesk-auth',authChanged);
+    authChanged();
   }
-
-  /* ---------- wiring ---------- */
-  function wire(){
-    el.name.addEventListener('input', function(){ mark(el.nameF); el.nameF.classList.remove('bad'); paintGreeting(); });
-    el.mail.addEventListener('input', function(){ mark(el.mailF); el.mailF.classList.remove('bad'); });
-    el.pass.addEventListener('input', function(){ mark(el.passF); el.passF.classList.remove('bad'); paintStrength(); });
-    el.eye.addEventListener('click', toggleEye);
-    el.form.addEventListener('submit', submit);
-    el.guest.addEventListener('click', function(){ enter(true); });
-    el.x.addEventListener('click', skip);
-    el.enter.addEventListener('click', function(){ enter(false); });
-    el.overlay.addEventListener('click', function(e){
-      if(!open) return;
-      if(e.target && e.target.closest && e.target.closest('.gl-card')) return;
-      skip();
-    });
-    document.addEventListener('keydown', function(e){
-      if(!open) return;
-      if(e.key === 'Escape' || e.key === 'Esc'){ e.preventDefault(); skip(); }
-    });
-    window.addEventListener('resize', size);
-    if(document.fonts && document.fonts.ready && document.fonts.ready.then){
-      document.fonts.ready.then(function(){ size(); }).catch(function(){});
-    }
-    /* the avatar in the top bar is the way back in */
-    document.addEventListener('click', function(e){
-      var t = e.target;
-      while(t && t !== document.body){
-        if(t.id === 'profileBtn'){
-          e.preventDefault();
-          if(open || closing) return;
-          if(read(PK, null) && SD.openStudySettings) SD.openStudySettings();
-          else openLogin();
-          return;
-        }
-        t = t.parentNode;
-      }
-    }, true);
-  }
-
-  SD.profileUI = {
-    read: function(){ return read(PK, null); },
-    openLogin: openLogin,
-    save: function(name, email){
-      if(!write(PK, { name: name, email: email, at: new Date().toISOString() })) return false;
-      paintAvatar();
-      return true;
-    },
-    clear: function(){
-      try { localStorage.removeItem(PK); } catch(e){ return false; }
-      if(built){
-        el.name.value = el.mail.value = el.pass.value = '';
-        resetFaces();
-        paint();
-      }
-      return true;
-    }
-  };
-
-  /* ---------- start ---------- */
-  function boot(){
-    if(!build()) return;
-    paintAvatar();
-    var prevLang = SD.onLangChange;
-    SD.onLangChange = function(){ try { if(prevLang) prevLang(); } catch(e){} if(built) paint(); };
-    if(!read(PK, null) && !read(SK, 0)){
-      after(700, openLogin);
-    }
-  }
-
-  function start(){
-    setTimeout(boot, 40);
-    setTimeout(function(){ if(built) paint(); }, 500);
-  }
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', start);
-  } else {
-    start();
-  }
+  SD.profileUI={read:user,openLogin:openLogin};
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
 
@@ -9594,7 +9747,7 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     add(b,[lead,mk('span','set-label',label),detail && mk('span','set-detail',detail),trail]);stack.appendChild(b);return b;
   }
   function focus(n){if(n)try{n.focus({preventScroll:true});}catch(e){n.focus();}}
-  var titles={home:['Settings','الإعدادات'],edit:['Edit profile','تعديل الحساب'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Reset profile','إعادة ضبط الحساب'],about:['About StudyDesk','عن StudyDesk']};
+  var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],about:['About StudyDesk','عن StudyDesk']};
   var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
   var sizes=['90%','95%','100%','108%','116%'];
   function prefs(){return SD.prefs.get();}
@@ -9624,24 +9777,30 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
   function home(){
     var p=SD.profileUI.read();
     var account=group(L('Account','الحساب'));
-    var initial=p&&p.name ? Array.from(String(p.name))[0].toUpperCase() : '✦';
-    var label=mk('b','',p&&p.name ? p.name : L('Guest','ضيف'));label.dir='auto';
-    var email=mk('small','',p&&p.email ? p.email : p ? L('No email saved','مفيش إيميل محفوظ') : L('No local profile saved','مفيش حساب محفوظ على المتصفح'));email.dir='auto';
-    var accountRow=btn('set-row set-account',p?go('edit'):function(){close();SD.profileUI.openLogin();});
-    accountRow.setAttribute('aria-label',p?L('Edit profile','تعديل الاسم والإيميل'):L('Set up a local profile','اعمل حساب على المتصفح'));
-    add(account,[add(accountRow,[mk('span','set-avatar',initial),add(mk('div','set-identity set-label'),[label,email]),add(mk('span','set-right'),[icon('next')])])]);
+    var initial=p ? Array.from(p.name||p.email||'✦')[0].toUpperCase() : '✦';
+    var label=mk('b','',p?(p.name||L('Signed in','مسجّل الدخول')):L('Guest','ضيف'));label.dir='auto';
+    var email=mk('small','',p?p.email:L('Sign in to sync your study data','سجّل دخول عشان تزامن مذاكرتك'));email.dir='auto';
+    var accountRow=p?mk('div','set-row set-account'):btn('set-row set-account',function(){close();SD.profileUI.openLogin();});
+    accountRow.id='sdSettingsAccount';
+    add(account,[add(accountRow,[mk('span','set-avatar',initial),add(mk('div','set-identity set-label'),[label,email]),!p&&add(mk('span','set-right'),[icon('next')])])]);
+    if(p){
+      var sync=row(account,'data',L('Device sync','المزامنة بين الأجهزة'),'',function(){SD.auth.retrySync();},false);
+      var syncLabel=mk('span','set-detail');syncLabel.id='sdSyncStatus';syncLabel.setAttribute('role','status');sync.appendChild(syncLabel);paintSync();
+      var backup=row(account,'data',L('Download data before sync','نزّل نسخة قبل المزامنة'),null,function(){SD.studyStore.downloadSnapshot();},false);
+      backup.id='sdBeforeSync';backup.hidden=!SD.studyStore.hasSnapshot();
+    }
     var appearance=group(L('Appearance','المظهر'));
-    row(appearance,'theme',L('Theme','الثيم'),themeNow(),go('theme'));
-    row(appearance,'lang',L('Language','اللغة'),L('English','العربية'),go('lang'));
-    row(appearance,'text',L('Text size','حجم الخط'),sizes[fsNow()],go('size'));
+    row(appearance,'theme',L('Theme','الثيم'),themeNow(),go('theme')).id='sdPrefTheme';
+    row(appearance,'lang',L('Language','اللغة'),L('English','العربية'),go('lang')).id='sdPrefLang';
+    row(appearance,'text',L('Text size','حجم الخط'),sizes[fsNow()],go('size')).id='sdPrefSize';
     var study=group(L('Study preferences','تفضيلات المذاكرة'));
-    if(SD.$('catGrade')&&SD.$('catGrade').options.length)row(study,'study',L('School grade','الصف الدراسي'),gradeNow(),go('grade'));
-    if(terms().length)row(study,'cal',L('School term','الترم'),termNow(),go('term'));
+    if(SD.$('catGrade')&&SD.$('catGrade').options.length)row(study,'study',L('School grade','الصف الدراسي'),gradeNow(),go('grade')).id='sdPrefGrade';
+    if(terms().length)row(study,'cal',L('School term','الترم'),termNow(),go('term')).id='sdPrefTerm';
     var focusLink=document.querySelector('#nav a[href="#focus"]');
     var goal=SD.$('goalTarget');
     if(focusLink&&goal)row(study,'goal',L('Daily focus goal','هدف التركيز اليومي'),goal.textContent+' '+L('min','دقيقة'),function(){close();focusLink.click();focus(document.querySelector('#startBtn'));});
     if(SD.openBackup)row(group(L('Data','البيانات')),'data',L('Backup and restore','النسخ الاحتياطي والاسترجاع'),null,function(){close();SD.openBackup();var modal=SD.$('sdBackup');if(modal)focus(modal.querySelector('button'));});
-    if(p)row(group(L('Security and sign-in','الدخول والأمان')),'reset',L('Reset profile and sign out','إعادة ضبط الحساب وتسجيل الخروج'),null,go('reset'),'next','set-danger');
+    if(p)row(group(L('Security and sign-in','الدخول والأمان')),'reset',L('Sign out','تسجيل الخروج'),null,go('reset'),'next','set-danger');
     row(group(L('About','عن التطبيق')),'info',L('About StudyDesk','عن StudyDesk'),null,go('about'));
   }
   function option(stack, glyph, label, selected, apply){
@@ -9649,27 +9808,26 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     b.setAttribute('aria-pressed',selected?'true':'false');
   }
   function actions(a,b){return add(mk('div','set-actions'),[a,b]);}
-  function edit(){
-    var p=SD.profileUI.read();if(!p){render('home',true);return;}
-    var form=mk('form','set-form');
-    var name=mk('input','set-input');name.required=true;name.type='text';name.autocomplete='name';name.dir='auto';name.value=p.name||'';
-    var mail=mk('input','set-input');mail.type='email';mail.autocomplete='email';mail.dir='auto';mail.value=p.email||'';
-    var err=mk('p','set-error');err.setAttribute('role','alert');err.hidden=true;
-    var save=mk('button','btn solid',L('Save changes','حفظ التعديلات'));save.type='submit';
-    var cancel=btn('btn quiet',go('home'));cancel.textContent=L('Cancel','إلغاء');
-    add(form,[add(mk('label','',L('Name','الاسم')),[name]),add(mk('label','',L('Email','الإيميل')),[mail]),err,actions(save,cancel)]);
-    form.addEventListener('submit',function(e){
-      e.preventDefault();
-      var value=name.value.trim();
-      if(!value){err.textContent=L('Type your name first.','اكتب اسمك الأول.');err.hidden=false;focus(name);return;}
-      if(SD.profileUI.save(value,mail.value.trim()))render('home',true);
-      else{err.textContent=L('Could not save the profile in this browser.','مقدرناش نحفظ الحساب في المتصفح ده.');err.hidden=false;}
-    });box.appendChild(form);
+  function paintSync(){
+    var text=SD.$('sdSyncStatus'), b=SD.$('sdBeforeSync');
+    if(text && SD.auth){
+      var values={synced:['Up to date','تمت المزامنة'],pending:['Syncing…','جاري المزامنة…'],offline:['Saved on this device','محفوظ على الجهاز'],error:['Couldn’t sync. Tap to retry.','المزامنة وقفت. دوس وحاول تاني.'],'too-large':['Too large to sync. Saved here.','البيانات كبيرة. محفوظة هنا.']};
+      text.textContent=L.apply(null,values[SD.auth.status()]||values.pending);
+    }
+    if(b) b.hidden=!SD.studyStore.hasSnapshot();
   }
+  document.addEventListener('studydesk-sync', paintSync);
+  document.addEventListener('studydesk-workspace',function(){
+    if(!dlg||!dlg.open) return;
+    if(dlg.dataset.lang!==SD.lang()) {render('home',true);return;}
+    var values={Theme:themeNow(),Lang:L('English','العربية'),Size:sizes[fsNow()],Grade:gradeNow(),Term:termNow()};
+    Object.keys(values).forEach(function(k){var e=dlg.querySelector('#sdPref'+k+' .set-detail');if(e)e.textContent=values[k];});
+    paintSync();
+  });
+  document.addEventListener('studydesk-auth',function(){if(dlg&&dlg.open) render('home');});
   function render(page, move){
-    dlg.replaceChildren();box=mk('div','set-shell');dlg.appendChild(box);var h=header(page);
+    dlg.dataset.lang=SD.lang();dlg.replaceChildren();box=mk('div','set-shell');dlg.appendChild(box);var h=header(page);
     if(page==='home')home();
-    else if(page==='edit')edit();
     else if(page==='theme'){
       var t=group('');themes.forEach(function(x){option(t,'theme',L(x[1],x[2]),prefs().theme===x[0],function(){
         var existing=document.querySelector('#themeMenu [data-theme-key="'+x[0]+'"]');
@@ -9685,18 +9843,196 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     }else if(page==='term'){
       var tr=group('');terms().forEach(function(x){option(tr,'cal',x.textContent.trim(),x.getAttribute('aria-pressed')==='true',function(){x.click();});});
     }else if(page==='reset'){
-      var msg=mk('p','set-note',L('This removes the name and email saved in this browser. Your tasks, timetable, lessons, and other study data will stay as they are.','ده هيمسح الاسم والإيميل المحفوظين في المتصفح ده بس. التاسكس والجدول والدروس وباقي بيانات المذاكرة هتفضل زي ما هي.'));
+      var msg=mk('p','set-note',L('Your account data stays saved. Its workspace is hidden until you sign back in. If this device is offline, unsynced changes wait here for your next sign-in.','بيانات حسابك هتفضل محفوظة، ومش هتظهر لحد ما تدخل تاني. لو مفيش نت، أي تغييرات لسه ماتوصلتش هتستنى على الجهاز ده لحد ما تدخل تاني.'));
       var err=mk('p','set-error');err.hidden=true;err.setAttribute('role','alert');
-      var reset=btn('btn solid',function(){
-        if(SD.profileUI.clear()){close();SD.profileUI.openLogin();}
-        else{err.textContent=L('Could not reset the profile in this browser.','مقدرناش نمسح الحساب من المتصفح ده.');err.hidden=false;}
-      });reset.textContent=L('Reset profile','إعادة ضبط الحساب');
       var cancel=btn('btn quiet',go('home'));cancel.textContent=L('Cancel','إلغاء');
-      add(box,[msg,err,actions(reset,cancel)]);
-    }else if(page==='about')box.appendChild(mk('p','set-note',L('StudyDesk is your space to plan, focus, and track what you finish. The StudyDesk profile stays in this browser and is separate from your study data.','StudyDesk مكان ترتّب فيه مذاكرتك وتركّز وتتابع اللي خلّصته. حساب StudyDesk محفوظ في المتصفح ده ومنفصل عن بيانات مذاكرتك.')));
+      var sign=btn('btn solid',async function(){
+        sign.disabled=true;cancel.disabled=true;err.hidden=true;
+        try { await SD.auth.signOut(); }
+        catch(e){err.textContent=L('Couldn’t sign out. Try again.','معرفناش نسجّل خروج. جرّب تاني.');err.hidden=false;sign.disabled=false;cancel.disabled=false;}
+      });sign.textContent=L('Sign out','تسجيل الخروج');
+      add(box,[msg,err,actions(sign,cancel)]);
+    }else if(page==='about')box.appendChild(mk('p','set-note',L('StudyDesk helps you plan, focus, and track what you finish. Sign in to sync tasks, timetable, curriculum and settings across devices.','StudyDesk مكان ترتّب فيه مذاكرتك وتركّز وتتابع اللي خلّصته. سجّل دخول عشان تزامن المهام والجدول والمنهج والإعدادات بين أجهزتك.')));
     dlg.scrollTop=0;if(move)focus(h);
   }
   SD.openStudySettings=show;
+  SD.closeStudySettings=close;
+})();
+</script>
+
+<script type="module" id="studyFirebase">
+/* STUDYDESK FIREBASE WEB APP CONFIG: replace this object with the Web app's
+   firebaseConfig. This is public client config, never a service-account key. */
+const firebaseConfig = {
+  apiKey: 'AIzaSyDwgFd9q0Z0JN_ZgD2Bs1j18X3_I1pK6hI',
+  authDomain: 'studydesk-f1462.firebaseapp.com',
+  projectId: 'studydesk-f1462',
+  storageBucket: 'studydesk-f1462.firebasestorage.app',
+  messagingSenderId: '595077101013',
+  appId: '1:595077101013:web:01b67df38cea8fa740395c',
+  measurementId: 'G-LGXS4KWX0D'
+};
+const SDK = '12.7.0';
+const SD = window.SD, store = SD.studyStore;
+const configured = ['apiKey','authDomain','projectId','appId'].every(k => !!firebaseConfig[k]);
+const dispatch = type => document.dispatchEvent(new Event(type));
+const numberOfBytes = str => new TextEncoder().encode(str).length;
+let fb, auth, db, publicUser = null, session = null, interactive = false, phase = configured ? 'loading' : 'unconfigured';
+let syncStatus = 'pending';
+function status(next){ if(syncStatus !== next){ syncStatus=next; dispatch('studydesk-sync'); } }
+function current(s){ return session===s && auth.currentUser && auth.currentUser.uid===s.uid; }
+function stop(){
+  if(!session) return;
+  clearTimeout(session.timer);
+  if(session.unsubscribe) session.unsubscribe();
+  session=null;
+}
+function later(ms=650){
+  const s=session;
+  if(!s) return;
+  clearTimeout(s.timer);
+  if(!navigator.onLine){ status('offline'); return; }
+  if(s.busy){ s.again=true; return; }
+  s.timer=setTimeout(()=>flush(s),ms);
+}
+function hasLocalWinner(s, remote){
+  const data=store.cloud(s.uid);
+  return Object.keys(data).some(k=>store.newer(data[k],remote[k]));
+}
+function applyRemote(s, data){
+  if(!current(s)) return;
+  if(store.accept(s.uid, data)) SD.refreshWorkspace();
+}
+function failure(s, err){
+  if(!current(s)) return;
+  const code=err && (err.code || err.message);
+  if(['permission-denied','unauthenticated','sync/schema','sync/too-large'].includes(code)){
+    status(code==='sync/too-large'?'too-large':'error');
+    return;
+  }
+  status(navigator.onLine?'error':'offline');
+  const delay=s.delay;
+  s.delay=Math.min(s.delay*2,60000);
+  later(delay);
+}
+async function flush(s){
+  if(!current(s) || s.busy || !navigator.onLine) return;
+  s.busy=true; s.again=false; status('pending');
+  try {
+    // Transactions compare against freshly read server state, never re-send a
+    // stale queued document. The per-UID local workspace is our durable outbox.
+    const merged=await fb.runTransaction(db, async tx=>{
+      const snap=await tx.get(s.ref);
+      if(!current(s)) throw Error('sync/account-changed');
+      const remote=store.decode(snap.exists()?snap.data():null);
+      const local=store.cloud(s.uid);
+      let dirty=false;
+      for(const k of Object.keys(local)) if(store.newer(local[k],remote[k])){
+        remote[k]=local[k]; dirty=true;
+      }
+      if(dirty){
+        const doc={version:1,stores:remote};
+        if(numberOfBytes(JSON.stringify(doc))>850000) throw Error('sync/too-large');
+        tx.set(s.ref,doc);
+      }
+      return remote;
+    });
+    if(!current(s)) return;
+    s.delay=1800; applyRemote(s,merged);
+    if(hasLocalWinner(s,merged)) s.again=true;
+    else status(navigator.onLine?'synced':'offline');
+  } catch(err){
+    // Clear busy before scheduling backoff. A newer local edit can retry sooner.
+    s.busy=false; failure(s,err);
+  } finally {
+    s.busy=false;
+    if(s.again && current(s)) later();
+  }
+}
+function startSync(uid){
+  const s=session={uid,ref:fb.doc(db,'studydeskUsers',uid),timer:null,unsubscribe:null,busy:false,again:false,delay:1800};
+  status(navigator.onLine?'pending':'offline');
+  s.unsubscribe=fb.onSnapshot(s.ref,{includeMetadataChanges:true},snap=>{
+    if(!current(s) || snap.metadata.hasPendingWrites) return;
+    try {
+      const remote=store.decode(snap.exists()?snap.data():null);
+      applyRemote(s,remote);
+      if(!snap.metadata.fromCache){
+        if(hasLocalWinner(s,remote)) { if(!s.busy) later(); }
+        else status(navigator.onLine?'synced':'offline');
+      } else if(!navigator.onLine) status('offline');
+    } catch(err){ failure(s,err); }
+  },err=>failure(s,err));
+  if(Object.keys(store.cloud(uid)).length) later();
+}
+function applyUser(user){
+  const old=publicUser && publicUser.uid;
+  const uid=user ? user.uid : null;
+  const onboarding=interactive;
+  if(uid!==old){
+    stop();
+    try { store.activate(uid,onboarding); }
+    catch(err){
+      // Never fall back to the previous account if the browser is out of space.
+      store.activate(uid,false);
+      if(onboarding) SD.toast(SD.lang()==='ar'?'ملفات الضيف لسه على الجهاز. افتح مساحة في المتصفح عشان تنقلها.':'Guest data is still on this device. Free browser space before importing it.','err');
+    }
+    publicUser=user ? {uid,name:user.displayName||'',email:user.email||''} : null;
+    SD.refreshWorkspace(true);
+    if(uid) startSync(uid);
+  }
+  phase='ready';
+  dispatch('studydesk-auth');
+}
+function ensureReady(){ if(phase!=='ready') throw Error('study/auth-unavailable'); }
+SD.auth = {
+  ready:()=>phase,
+  user:()=>publicUser,
+  status:()=>syncStatus,
+  async account(mode,email,password){
+    ensureReady();
+    interactive=true;
+    try {
+      const result=await (mode==='signup'?fb.createUserWithEmailAndPassword(auth,email,password):fb.signInWithEmailAndPassword(auth,email,password));
+      if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
+    } finally { interactive=false; }
+  },
+  async google(){
+    ensureReady();
+    interactive=true;
+    try {
+      const result=await fb.signInWithPopup(auth,new fb.GoogleAuthProvider());
+      if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
+    } finally { interactive=false; }
+  },
+  async reset(email){ ensureReady(); return fb.sendPasswordResetEmail(auth,email); },
+  async signOut(){ ensureReady(); await fb.signOut(auth); if(publicUser) applyUser(null); },
+  retrySync(){ later(0); }
+};
+store.changed=()=>{
+  status(navigator.onLine?'pending':'offline');
+  later();
+};
+window.addEventListener('online',()=>later(0));
+window.addEventListener('offline',()=>{ if(session) status('offline'); });
+window.addEventListener('focus',()=>{ if(session && syncStatus!=='synced') later(100); });
+
+if(!configured){ dispatch('studydesk-auth'); }
+else (async()=>{
+  try {
+    const [appApi,authApi,dbApi]=await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore.js`)
+    ]);
+    fb={...authApi,...dbApi};
+    const app=appApi.initializeApp(firebaseConfig);
+    auth=fb.getAuth(app);
+    try {
+      db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})});
+    } catch(e){ db=fb.getFirestore(app); } // The durable app outbox still works if SDK persistence is blocked.
+    fb.onAuthStateChanged(auth,applyUser,()=>{ phase='failed'; dispatch('studydesk-auth'); });
+  } catch(e){ phase='failed'; dispatch('studydesk-auth'); }
 })();
 </script>
 
