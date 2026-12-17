@@ -33,6 +33,7 @@ const STARTS_PER_IP = 12;          // start calls per IP per hour
 const COMPLETES_PER_HOUR = 10;     // complete calls per address per hour
 const MIN_START_MS = 700;          // floor on start latency, so timing cannot tell
 const HOUR = 60 * 60 * 1000;
+const BUILD = 'reset-2';          // stamped on GET so a deploy can be confirmed live
 
 const COL_CODES = 'sdResetCodes';
 const COL_TOKENS = 'sdResetTokens';
@@ -470,7 +471,8 @@ module.exports = async function handler(req, res) {
       brevo: !!process.env.BREVO_API_KEY,
       secret: !!secret(),
       firebase: !!serviceAccount(),
-      store
+      store,
+      build: BUILD
     });
   }
   if (req.method !== 'POST') return send(res, 405, { code: 'METHOD' });
