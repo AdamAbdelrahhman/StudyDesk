@@ -1483,6 +1483,208 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
 
 </style>
 </head>
+<style id="transitions2Css">
+/* ================================================================
+   StudyDesk transition layer II - the second reel
+   Ten more high-craft transitions, each wired to a real place.
+   Everything degrades to an instant change under reduced motion.
+   ================================================================ */
+
+/* ---- 1. dark-mode wipe ---- */
+.tw-wipe{
+  position:fixed;inset:-2px;z-index:9998;pointer-events:none;will-change:transform;
+  transform:translate3d(0,0,0);
+  transition:transform .66s cubic-bezier(.72,0,.16,1);
+}
+.tw-wipe::after{
+  content:"";position:absolute;top:0;bottom:0;width:150px;
+  background:linear-gradient(90deg,transparent,rgba(201,169,106,.42),transparent);
+  opacity:.85;
+}
+html[dir="ltr"] .tw-wipe::after{right:-76px}
+html[dir="rtl"] .tw-wipe::after{left:-76px}
+
+/* ---- 2. number odometer ---- */
+.odo{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums}
+.odo .d{
+  display:inline-block;position:relative;width:1ch;height:1em;overflow:hidden;
+  vertical-align:baseline;text-align:center;
+}
+.odo .d i{display:block;position:absolute;inset-inline-start:0;inset-inline-end:0;top:0;will-change:transform}
+.odo .d b{display:block;height:1em;line-height:1em;overflow:hidden;font-weight:inherit;font-style:inherit}
+.odo .sep{display:inline-block}
+
+.sr{
+  position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ---- 3. text decode ---- */
+.page-head h1.is-decoding,.panel-head h2.is-decoding{color:var(--gold-bright)}
+
+/* ---- 4 + 9. drag lift, and depth on the card stack ---- */
+.deck{
+  position:relative;isolation:isolate;
+  transition:transform .26s var(--ease-out,cubic-bezier(.22,.9,.24,1));
+}
+.deck.lifted{transform:translateY(-5px) scale(1.016)}
+.deck .ghost{
+  position:absolute;inset:0;z-index:-1;pointer-events:none;
+  border:1px solid var(--line-soft);border-radius:13px;background:var(--panel-2);
+  transform:translate3d(0,10px,0) scale(.965);
+  transition:transform .42s var(--ease-out,cubic-bezier(.22,.9,.24,1)),opacity .42s ease;
+}
+.deck .ghost.g2{transform:translate3d(0,19px,0) scale(.93);opacity:.6}
+.deck .ghost.g1{opacity:.85}
+.deck.advance .ghost.g1{transform:translate3d(0,2px,0) scale(.99)}
+.deck.advance .ghost.g2{transform:translate3d(0,9px,0) scale(.962)}
+.deck.lifted .txt{
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px var(--gold-dim);
+}
+.deck .txt{
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:13px;
+  padding:16px 18px;box-shadow:0 12px 28px -16px rgba(0,0,0,.65);
+}
+body[data-theme="paper"] .deck .txt{background:#FFFCF4}
+body[data-theme="signal"] .deck .txt{background:#FFF;border-color:#0B0B0B;border-width:2px}
+
+/* ---- 5. source fan-out (AI tutor citations) ---- */
+.srcfan{white-space:normal;cursor:pointer;outline:none}
+.srcfan:focus-visible{box-shadow:0 0 0 2px var(--gold-dim);border-radius:8px}
+.srcfan .fanhead{display:flex;align-items:center;gap:10px}
+.srcfan .fan{position:relative;height:28px;flex:0 0 auto}
+.srcfan .av{
+  position:absolute;top:0;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:10.5px;font-family:var(--sans);
+  color:var(--gold-bright);background:var(--panel-2);border:1px solid var(--line);
+  box-shadow:0 3px 10px rgba(0,0,0,.45);
+  inset-inline-start:calc(var(--i) * 13px);
+  transition:inset-inline-start .44s var(--ease-pop,cubic-bezier(.2,1.25,.36,1)),
+             transform .44s var(--ease-pop,cubic-bezier(.2,1.25,.36,1)),
+             box-shadow .3s ease,border-color .3s ease;
+}
+.srcfan.on .av{
+  inset-inline-start:calc(var(--i) * 34px);
+  transform:translate3d(0,var(--y,0px),0);
+  box-shadow:0 6px 16px rgba(0,0,0,.5);
+  border-color:var(--gold-dim);
+}
+.srcfan .cnt{
+  font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);
+  display:inline-flex;align-items:center;gap:6px;
+}
+.srcfan .cnt::after{content:"›";font-size:13px;line-height:1;transition:transform .3s ease}
+.srcfan.on .cnt::after{transform:rotate(90deg)}
+.srcfan .list{
+  display:flex;flex-wrap:wrap;gap:6px;max-height:0;opacity:0;overflow:hidden;margin-top:0;
+  transition:max-height .44s var(--ease-out,cubic-bezier(.22,.9,.24,1)),opacity .3s ease,margin-top .3s ease;
+}
+.srcfan.on .list{max-height:220px;opacity:1;margin-top:10px}
+.srcfan .chip{
+  font-size:10.5px;color:var(--muted);line-height:1.5;
+  border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;
+  background:rgba(201,169,106,.06);
+}
+.srcfan.on .chip{animation:fanChip .4s var(--ease-out,cubic-bezier(.22,.9,.24,1)) backwards}
+.srcfan.on .chip:nth-child(2){animation-delay:.05s}
+.srcfan.on .chip:nth-child(3){animation-delay:.1s}
+.srcfan.on .chip:nth-child(4){animation-delay:.15s}
+@keyframes fanChip{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---- 6. toast stack ---- */
+#toast{
+  position:fixed;inset-inline:0;bottom:22px;left:0;right:0;z-index:96;
+  display:flex;flex-direction:column-reverse;align-items:center;gap:8px;
+  padding:0 16px;opacity:1!important;transform:none!important;pointer-events:none;
+  background:none;border:0;box-shadow:none;max-width:none;
+}
+#toast .toast-item{
+  display:inline-flex;align-items:center;gap:9px;max-width:min(520px,100%);
+  background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+  padding:10px 16px;font-size:12px;color:var(--text);text-align:start;
+  box-shadow:0 18px 44px rgba(0,0,0,.55);
+  opacity:0;transform:translateY(14px) scale(.96);
+  transition:opacity .3s ease,transform .38s var(--ease-pop,cubic-bezier(.2,1.25,.36,1));
+}
+#toast .toast-item.in{opacity:1;transform:none}
+#toast .toast-item.out{opacity:0;transform:translateY(-6px) scale(.98);transition-duration:.22s}
+#toast .toast-item .ti{font-size:11px;color:var(--gold);flex:0 0 auto}
+#toast .toast-item.err{border-color:rgba(196,121,107,.55)}
+#toast .toast-item.err .ti{color:var(--red)}
+#toast .toast-item.ok{border-color:rgba(143,176,138,.5)}
+#toast .toast-item.ok .ti{color:var(--green)}
+body[data-theme="paper"] #toast .toast-item{background:#FFFCF4}
+body[data-theme="signal"] #toast .toast-item{background:#FFF;border-color:#0B0B0B;border-width:2px}
+
+/* ---- 7. swipe actions on lesson rows ---- */
+.swrow{position:relative;overflow:hidden;border-radius:8px;padding:0!important}
+.swrow .swpane>.iconbtn.danger{transition:opacity .2s ease}
+.swrow.dragging .swpane>.iconbtn.danger,.swrow.open .swpane>.iconbtn.danger{opacity:0;pointer-events:none}
+.swrow .swpane{
+  position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;
+  padding:5px 0;
+  background:var(--bg-2);touch-action:pan-y;
+  transition:transform .32s var(--ease-out,cubic-bezier(.22,.9,.24,1));
+}
+.swrow.dragging .swpane{transition:none}
+.swrow .swacts{
+  position:absolute;inset-block:0;inset-inline-end:0;z-index:0;display:flex;align-items:stretch;
+}
+.swrow .swact{
+  width:48px;display:grid;place-items:center;font-size:14px;border:0;border-radius:0;
+  background:rgba(201,169,106,.10);color:var(--gold-bright);cursor:pointer;
+}
+.swrow .swact.del{background:rgba(196,121,107,.14);color:var(--red)}
+.swrow .swact:hover{filter:brightness(1.18)}
+.swrow .swact:focus-visible{outline:2px solid var(--gold-dim);outline-offset:-2px}
+.swrow.open{border-radius:8px}
+
+/* ---- 8. checkmark draw ---- */
+.task .box,.unit li button.iconbtn{position:relative;overflow:hidden}
+.drawing{color:transparent!important;text-shadow:none!important}
+.drawmark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.drawmark svg{width:72%;height:72%;overflow:visible;display:block}
+.drawmark path{
+  fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:26;stroke-dashoffset:26;
+  animation:drawMark .42s cubic-bezier(.5,0,.3,1) forwards;
+}
+.task .box .drawmark path{stroke:#141110}
+body[data-theme="paper"] .task .box .drawmark path{stroke:#FFF9F0}
+body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
+@keyframes drawMark{to{stroke-dashoffset:0}}
+
+/* ---- 10. flip digits on the focus clock ---- */
+#clock.fc-clock{display:inline-flex;align-items:baseline;justify-content:center}
+#clock .fc{position:relative;display:inline-block;width:1ch;height:1em;line-height:1em;text-align:center;perspective:340px}
+#clock .fcs{display:inline-block;line-height:1em}
+#clock .fcc{
+  position:absolute;inset:0;display:block;transform-origin:50% 50%;
+  backface-visibility:hidden;
+  transition:transform .3s cubic-bezier(.5,0,.3,1),opacity .3s ease;
+}
+#clock .fcc.n{transform:rotateX(90deg);opacity:0}
+#clock .fc.flip .fcc.c{transform:rotateX(-90deg);opacity:0}
+#clock .fc.flip .fcc.n{transform:rotateX(0);opacity:1}
+
+/* ---- small screens ---- */
+@media (max-width:640px){
+  .srcfan .fan{height:26px}
+  .srcfan .av{width:24px;height:24px;font-size:10px}
+  .swrow .swact{width:44px}
+}
+
+/* ---- reduced motion: every effect is an instant change ---- */
+@media (prefers-reduced-motion: reduce){
+  .tw-wipe{display:none!important}
+  .odo .d i{transition:none!important}
+  .deck,.deck .ghost,#toast .toast-item,.swrow .swpane,.srcfan .av,.srcfan .list,#clock .fcc{transition:none!important}
+  .deck.lifted{transform:none}
+  .srcfan.on .chip{animation:none}
+  .drawmark path{animation-duration:.01s}
+}
+</style>
+
 <body>
 <div class="app">
 
@@ -7862,6 +8064,581 @@ initApp();
     'The tutor plans around your real lessons, exams and free time. It shows you what will be sent first.': 'المساعد بيخطط على دروسك وامتحاناتك ووقتك الفاضي الحقيقي. وبيوريك اللي هيتبعت الأول.'
   };
   Object.keys(ar).forEach(function(k){ if(!SD.i18n.dict[k]) SD.i18n.dict[k] = ar[k]; });
+})();
+
+</script>
+
+<script>
+/* StudyDesk transition layer II.
+   Ten high-craft transitions from the second reel, each wired to a place the
+   app already has. Every one falls back to an instant change under reduced motion. */
+(function(){
+  var SD = window.SD || {};
+  var doc = document;
+  var MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var FINE = window.matchMedia ? window.matchMedia('(hover:hover) and (pointer:fine)') : null;
+  function reduce(){ return !!(MQ && MQ.matches); }
+  function fine(){ return !!(FINE && FINE.matches); }
+  function $(id){ return doc.getElementById(id); }
+  function T(s){ return SD.T ? SD.T(s) : s; }
+  function rtl(){ return doc.documentElement.getAttribute('dir') === 'rtl'; }
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+  function el(tag, cls, text){
+    var n = doc.createElement(tag);
+    if(cls) n.className = cls;
+    if(text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function closest(node, sel){
+    if(!node) return null;
+    if(node.closest) return node.closest(sel);
+    return null;
+  }
+
+  /* ---------- 1. dark-mode wipe: the old surface slides off, a gold edge leads ---------- */
+  function themeWipe(){
+    var layer = null, prevTheme = null, guard = 0;
+    function cover(){
+      if(reduce() || layer) return;
+      var cs = window.getComputedStyle(doc.body);
+      var oldBg = (cs.getPropertyValue('--bg') || '').trim() || cs.backgroundColor;
+      prevTheme = doc.body.getAttribute('data-theme');
+      layer = el('div', 'tw-wipe');
+      layer.style.background = oldBg;
+      doc.body.appendChild(layer);
+      clearTimeout(guard);
+      guard = setTimeout(drop, 1400);
+    }
+    function drop(){
+      clearTimeout(guard);
+      if(layer && layer.parentNode) layer.parentNode.removeChild(layer);
+      layer = null;
+    }
+    function reveal(){
+      if(!layer) return;
+      clearTimeout(guard);
+      var now = doc.body.getAttribute('data-theme');
+      if(now === prevTheme){ drop(); return; }
+      var l = layer;
+      layer = null;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          l.style.transform = 'translate3d(' + (rtl() ? 104 : -104) + '%,0,0)';
+        });
+      });
+      setTimeout(function(){ if(l.parentNode) l.parentNode.removeChild(l); }, 780);
+    }
+    function onItem(e){
+      return closest(e.target, '#themeMenu [data-theme-key]');
+    }
+    doc.addEventListener('pointerdown', function(e){ if(onItem(e)) cover(); }, true);
+    doc.addEventListener('keydown', function(e){
+      if((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && onItem(e)) cover();
+    }, true);
+    doc.addEventListener('click', function(e){ if(onItem(e)) reveal(); }, false);
+  }
+
+  /* ---------- 2. number odometer: every stat digit rolls to its new value ---------- */
+  var ODO_IDS = ['statTasks', 'statDone', 'statFocus', 'progDone', 'goalNow', 'goalRingNow', 'goalPct', 'cardDue'];
+  function odoParts(txt){
+    var m = /^(\s*)(\d[\d.,]*)([\s\S]*)$/.exec(txt || '');
+    return m ? { pre: m[1], num: m[2], post: m[3] } : null;
+  }
+  function odoRender(node){
+    if(node.__odoRendered && node.__odoRendered.parentNode === node) return;
+    var raw = node.textContent || '';
+    var p = odoParts(raw);
+    if(!p) return;
+    var prev = node.__odoD || null;
+    var wrap = el('span', 'odo');
+    wrap.setAttribute('aria-hidden', 'true');
+    var digits = [];
+    for(var i = 0; i < p.num.length; i++){
+      var ch = p.num.charAt(i);
+      if(ch >= '0' && ch <= '9'){
+        var cell = el('span', 'd');
+        var col = el('i');
+        for(var d = 0; d < 10; d++) col.appendChild(el('b', '', String(d)));
+        cell.appendChild(col);
+        wrap.appendChild(cell);
+        digits.push({ col: col, d: +ch });
+      } else {
+        wrap.appendChild(el('span', 'sep', ch));
+      }
+    }
+    var frag = doc.createDocumentFragment();
+    if(p.pre) frag.appendChild(doc.createTextNode(p.pre));
+    frag.appendChild(wrap);
+    if(p.post) frag.appendChild(doc.createTextNode(p.post));
+    frag.appendChild(el('span', 'sr', p.num));
+    node.textContent = '';
+    node.appendChild(frag);
+    node.__odoRendered = wrap;
+    var from = (prev && prev.length === digits.length) ? prev : digits.map(function(x){ return x.d; });
+    node.__odoD = digits.map(function(x){ return x.d; });
+    digits.forEach(function(x, i){
+      x.col.style.transition = 'none';
+      x.col.style.transform = 'translateY(' + (-from[i]) + 'em)';
+      if(from[i] !== x.d && !reduce()){
+        var to = x.d, delay = i * 45;
+        requestAnimationFrame(function(){
+          x.col.style.transition = 'transform .52s cubic-bezier(.22,1,.36,1)';
+          x.col.style.transitionDelay = delay + 'ms';
+          x.col.style.transform = 'translateY(' + (-to) + 'em)';
+        });
+      }
+    });
+  }
+  function odometer(){
+    var obs = new MutationObserver(function(list){
+      list.forEach(function(m){
+        var n = m.target;
+        if(n.nodeType === 3) n = n.parentNode;
+        if(!n || !n.__odoObs) return;
+        if(n.__odoRendered && n.__odoRendered.parentNode === n) return;
+        odoRender(n);
+      });
+    });
+    ODO_IDS.forEach(function(id){
+      var n = $(id);
+      if(!n) return;
+      n.__odoObs = 1;
+      obs.observe(n, { childList: true, characterData: true, subtree: true });
+      odoRender(n);
+    });
+  }
+
+  /* ---------- 3. text decode: headings resolve out of noise, left to right ---------- */
+  var GLYPH_EN = '#$%&*+=/<>?░▒▓ΔΣΞΨΩ¤§';
+  var GLYPH_AR = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+  function decodeHeading(h){
+    if(!h || reduce() || h.__dec) return;
+    if(h.children && h.children.length) return;
+    var text = h.textContent || '';
+    if(!text || text.length > 72) return;
+    var chars = text.split('');
+    var glyphs = /[\u0600-\u06ff]/.test(text) ? GLYPH_AR : GLYPH_EN;
+    var n = chars.length;
+    var dur = clamp(240 + n * 14, 320, 760);
+    var t0 = performance.now();
+    var last = text;
+    h.__dec = 1;
+    h.classList.add('is-decoding');
+    function frame(now){
+      if(!h.isConnected){ h.__dec = 0; return; }
+      if(h.textContent !== last){ h.__dec = 0; h.classList.remove('is-decoding'); return; }
+      var k = clamp((now - t0) / dur, 0, 1);
+      var out = '';
+      for(var i = 0; i < n; i++){
+        var c = chars[i];
+        if(c === ' ' || c === '\n' || c === '\u00a0'){ out += c; continue; }
+        var at = i / Math.max(1, n - 1);
+        out += (k >= at * 0.82 + 0.18) ? c : glyphs[(i * 7 + Math.floor(now / 55)) % glyphs.length];
+      }
+      last = out;
+      h.textContent = out;
+      if(k < 1){ requestAnimationFrame(frame); }
+      else { h.textContent = text; h.__dec = 0; h.classList.remove('is-decoding'); }
+    }
+    requestAnimationFrame(frame);
+  }
+  function decodeVisible(){
+    if(reduce()) return;
+    Array.prototype.forEach.call(doc.querySelectorAll('.page.on .page-head h1, .page.on .panel-head h2'), decodeHeading);
+  }
+
+  /* ---------- 5. source fan-out: the tutor's citations spread out of a stack ---------- */
+  function sourceFan(){
+    var log = $('chatLog');
+    if(!log) return;
+    function build(src){
+      if(!src || src.__fan) return;
+      var raw = src.textContent || '';
+      var body = raw.replace(/^\s*Sources?\s*:\s*/i, '');
+      var parts = body.split(/\s+·\s+/).filter(function(x){ return x.trim(); });
+      if(!parts.length) return;
+      src.__fan = 1;
+      var items = parts.map(function(p, i){
+        var m = /^\s*(\d+)\s*[.)]\s*([\s\S]*)$/.exec(p);
+        return { n: m ? m[1] : String(i + 1), label: (m ? m[2] : p).trim() };
+      });
+      src.textContent = '';
+      src.classList.add('srcfan');
+      var n = items.length;
+      var head = el('div', 'fanhead');
+      var fan = el('div', 'fan');
+      fan.style.width = (26 + (n - 1) * 34 + 6) + 'px';
+      items.forEach(function(it, i){
+        var av = el('span', 'av', it.n);
+        av.style.setProperty('--i', String(i));
+        var y = n > 1 ? -Math.round(Math.sin(Math.PI * (i / (n - 1))) * 5) : 0;
+        av.style.setProperty('--y', y + 'px');
+        av.title = it.label;
+        fan.appendChild(av);
+      });
+      head.appendChild(fan);
+      head.appendChild(el('span', 'cnt', n + ' ' + T(n === 1 ? 'source' : 'sources')));
+      var list = el('div', 'list');
+      items.forEach(function(it){
+        list.appendChild(el('span', 'chip', it.n + ' · ' + it.label));
+      });
+      src.appendChild(head);
+      src.appendChild(list);
+      src.setAttribute('role', 'button');
+      src.setAttribute('tabindex', '0');
+      src.setAttribute('aria-expanded', 'false');
+      function toggle(on){
+        src.classList.toggle('on', on);
+        src.setAttribute('aria-expanded', on ? 'true' : 'false');
+      }
+      src.addEventListener('click', function(){ toggle(!src.classList.contains('on')); });
+      src.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+          e.preventDefault();
+          toggle(!src.classList.contains('on'));
+        }
+      });
+      if(fine()){
+        src.addEventListener('pointerenter', function(){ toggle(true); });
+        src.addEventListener('pointerleave', function(){ toggle(false); });
+      }
+    }
+    function scan(){
+      Array.prototype.forEach.call(log.querySelectorAll('.msg.bot .src'), build);
+    }
+    new MutationObserver(scan).observe(log, { childList: true, subtree: true });
+    scan();
+  }
+
+  /* ---------- 6. toast stack: confirmations pile up instead of overwriting ---------- */
+  function toastStack(){
+    var box = $('toast');
+    if(!box) return;
+    var items = [];
+    function live(){ return items.filter(function(x){ return !x.dead; }); }
+    function kill(rec){
+      if(!rec || rec.dead) return;
+      rec.dead = 1;
+      clearTimeout(rec.tm);
+      rec.node.classList.remove('in');
+      rec.node.classList.add('out');
+      setTimeout(function(){ if(rec.node.parentNode) rec.node.parentNode.removeChild(rec.node); }, 340);
+      items = items.filter(function(x){ return x !== rec; });
+    }
+    function push(msg, kind){
+      if(msg === undefined || msg === null || msg === '') return;
+      var text = String(msg);
+      var k = (kind === 'err' || kind === 'ok') ? kind : '';
+      var up = live();
+      for(var i = 0; i < up.length; i++){ if(up[i].text === text) return; }
+      var n = el('div', 'toast-item' + (k ? ' ' + k : ''));
+      var mark = el('span', 'ti', k === 'err' ? '!' : (k === 'ok' ? '✓' : '✦'));
+      mark.setAttribute('aria-hidden', 'true');
+      n.appendChild(mark);
+      n.appendChild(el('span', 'tm', text));
+      box.appendChild(n);
+      var rec = { node: n, text: text, dead: 0 };
+      items.push(rec);
+      requestAnimationFrame(function(){ n.classList.add('in'); });
+      rec.tm = setTimeout(function(){ kill(rec); }, 4200);
+      while(live().length > 3) kill(live()[0]);
+    }
+    function install(){
+      SD.toast = function(msg, kind){ push(msg, kind); };
+      SD.toast.__stack = 1;
+      if(window.SD) window.SD.toast = SD.toast;
+    }
+    install();
+    setTimeout(install, 90);
+    setTimeout(install, 450);
+    try {
+      Object.defineProperty(box, 'textContent', {
+        configurable: true,
+        get: function(){ return ''; },
+        set: function(v){ push(v); }
+      });
+    } catch(e){}
+  }
+
+  /* ---------- 7. swipe actions: a lesson row slides aside to show its actions ---------- */
+  function swipeRows(){
+    var tree = $('currTree');
+    if(!tree) return;
+    var W = 96, openRow = null;
+    function closeRow(li){
+      if(!li) return;
+      li.classList.remove('open');
+      var pane = li.querySelector('.swpane');
+      if(pane){
+        pane.style.transition = '';
+        pane.style.transform = 'translate3d(0,0,0)';
+      }
+      if(openRow === li) openRow = null;
+    }
+    function mount(li){
+      if(!li || li.__sw) return;
+      var btns = li.querySelectorAll('button');
+      if(btns.length < 2) return;
+      var check = btns[0], del = btns[btns.length - 1];
+      li.__sw = 1;
+      var pane = el('div', 'swpane');
+      while(li.firstChild) pane.appendChild(li.firstChild);
+      var acts = el('div', 'swacts');
+      var a1 = el('button', 'swact ok', '✓');
+      a1.type = 'button';
+      a1.title = T('Mark as done');
+      a1.setAttribute('aria-label', T('Mark as done'));
+      var a2 = el('button', 'swact del', '✕');
+      a2.type = 'button';
+      a2.title = T('Delete');
+      a2.setAttribute('aria-label', T('Delete lesson'));
+      acts.appendChild(a1);
+      acts.appendChild(a2);
+      li.appendChild(acts);
+      li.appendChild(pane);
+      li.classList.add('swrow');
+
+      var sx = 0, sy = 0, tx = 0, active = false, dragging = false, axis = false, swallow = 0;
+      function setTx(v, animate){
+        pane.style.transition = animate ? '' : 'none';
+        pane.style.transform = 'translate3d(' + v + 'px,0,0)';
+      }
+      pane.addEventListener('pointerdown', function(e){
+        if(e.pointerType === 'mouse' && e.button !== 0) return;
+        active = true; dragging = false; axis = false;
+        sx = e.clientX; sy = e.clientY; tx = 0;
+      });
+      pane.addEventListener('pointermove', function(e){
+        if(!active) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        if(!axis){
+          if(Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if(Math.abs(dy) > Math.abs(dx)){ active = false; return; }
+          axis = true; dragging = true;
+          if(openRow && openRow !== li) closeRow(openRow);
+          li.classList.add('dragging');
+          try { pane.setPointerCapture(e.pointerId); } catch(err){}
+        }
+        tx = rtl() ? clamp(dx, 0, W) : clamp(dx, -W, 0);
+        setTx(tx, false);
+      });
+      function end(){
+        if(!active && !dragging) return;
+        active = false;
+        li.classList.remove('dragging');
+        if(!dragging) return;
+        dragging = false;
+        swallow = Date.now() + 420;
+        var open = Math.abs(tx) > W * 0.42;
+        setTx(open ? (rtl() ? W : -W) : 0, true);
+        li.classList.toggle('open', open);
+        openRow = open ? li : null;
+      }
+      pane.addEventListener('pointerup', end);
+      pane.addEventListener('pointercancel', end);
+      pane.addEventListener('pointerleave', function(){ if(dragging) end(); });
+      pane.addEventListener('click', function(e){
+        if(Date.now() < swallow){ e.stopPropagation(); e.preventDefault(); return; }
+        if(li.classList.contains('open')){ closeRow(li); e.stopPropagation(); }
+      }, true);
+      a1.addEventListener('click', function(){ closeRow(li); if(check) check.click(); });
+      a2.addEventListener('click', function(){ closeRow(li); if(del) del.click(); });
+    }
+    function scan(){
+      Array.prototype.forEach.call(tree.querySelectorAll('.unit li'), mount);
+    }
+    new MutationObserver(scan).observe(tree, { childList: true, subtree: true });
+    scan();
+    doc.addEventListener('pointerdown', function(e){
+      if(!openRow) return;
+      if(openRow.contains(e.target)) return;
+      closeRow(openRow);
+    }, true);
+  }
+
+  /* ---------- 8. checkmark draw: the tick draws itself when a lesson is marked done ---------- */
+  function checkDraw(){
+    var SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6 10 17.4 19.4 6.6"/></svg>';
+    function play(btn, done){
+      if(btn.__drawing) return false;
+      btn.__drawing = 1;
+      btn.classList.add('drawing');
+      var m = el('span', 'drawmark');
+      m.innerHTML = SVG;
+      btn.appendChild(m);
+      setTimeout(function(){
+        btn.classList.remove('drawing');
+        if(m.parentNode) m.parentNode.removeChild(m);
+        btn.__drawing = 0;
+        done();
+      }, 430);
+      return true;
+    }
+    function intercept(host, pick){
+      if(!host) return;
+      host.addEventListener('click', function(e){
+        var btn = pick(e.target);
+        if(!btn || btn.__pass || btn.__drawing) return;
+        if(reduce()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        play(btn, function(){
+          btn.__pass = 1;
+          try { btn.click(); } finally { btn.__pass = 0; }
+        });
+      }, true);
+    }
+    intercept($('tasks'), function(t){
+      var box = closest(t, '.box');
+      if(!box) return null;
+      var row = closest(box, '.task');
+      if(row && row.classList.contains('done')) return null;
+      return box;
+    });
+    intercept($('currTree'), function(t){
+      var btn = closest(t, '.unit li button');
+      if(!btn) return null;
+      var first = btn.parentNode ? btn.parentNode.querySelector('button') : null;
+      if(first !== btn) return null;
+      return (btn.textContent || '').trim() === '○' ? btn : null;
+    });
+  }
+
+  /* ---------- 9. carousel depth: the deck behind the card has real depth ---------- */
+  function deckDepth(){
+    var face = $('cardFace');
+    if(!face || face.__deck) return;
+    var review = closest(face, '.review');
+    if(!review) return;
+    face.__deck = 1;
+    var deck = el('div', 'deck');
+    review.insertBefore(deck, face);
+    var g2 = el('span', 'ghost g2');
+    var g1 = el('span', 'ghost g1');
+    g2.setAttribute('aria-hidden', 'true');
+    g1.setAttribute('aria-hidden', 'true');
+    deck.appendChild(g1);
+    deck.appendChild(g2);
+    deck.appendChild(face);
+    var last = face.textContent || '';
+    new MutationObserver(function(){
+      var now = face.textContent || '';
+      if(now === last) return;
+      last = now;
+      if(reduce()) return;
+      deck.classList.add('advance');
+      setTimeout(function(){ deck.classList.remove('advance'); }, 470);
+    }).observe(face, { childList: true, characterData: true, subtree: true });
+    if(fine()){
+      review.addEventListener('pointermove', function(e){
+        if(reduce()) return;
+        var r = deck.getBoundingClientRect();
+        if(!r.width) return;
+        var px = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5);
+        var py = clamp((e.clientY - r.top) / Math.max(1, r.height) - 0.5, -0.5, 0.5);
+        deck.style.setProperty('--dx', (px * 12).toFixed(1) + 'px');
+        deck.style.setProperty('--dy', (py * 7).toFixed(1) + 'px');
+      });
+      review.addEventListener('pointerleave', function(){
+        deck.style.setProperty('--dx', '0px');
+        deck.style.setProperty('--dy', '0px');
+      });
+    }
+  }
+
+  /* ---------- 4. drag lift: the card comes off the surface while you hold it ---------- */
+  function dragLift(){
+    var face = $('cardFace');
+    if(!face) return;
+    var deck = closest(face, '.deck');
+    if(!deck) return;
+    function up(){ deck.classList.remove('lifted'); }
+    face.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      deck.classList.add('lifted');
+    });
+    face.addEventListener('pointerup', up);
+    face.addEventListener('pointercancel', up);
+    face.addEventListener('pointerleave', up);
+    window.addEventListener('blur', up);
+  }
+
+  /* ---------- 10. flip digits: the focus clock turns each digit over ---------- */
+  function flipClock(){
+    var clock = $('clock');
+    if(!clock || clock.__flip) return;
+    clock.__flip = 1;
+    clock.classList.add('fc-clock');
+    var cells = [];
+    var text = clock.textContent || '25:00';
+
+    function build(txt, prev){
+      clock.textContent = '';
+      cells = [];
+      var same = !!(prev && prev.length === txt.length);
+      for(var i = 0; i < txt.length; i++){
+        var ch = txt.charAt(i);
+        if(ch >= '0' && ch <= '9'){
+          var c = el('span', 'fc');
+          var oldCh = same ? prev.charAt(i) : ch;
+          var cur = el('span', 'fcc c', oldCh);
+          var nxt = el('span', 'fcc n', ch);
+          nxt.setAttribute('aria-hidden', 'true');
+          c.appendChild(cur);
+          c.appendChild(nxt);
+          clock.appendChild(c);
+          cells.push(c);
+          if(same && oldCh !== ch && !reduce()){
+            (function(c, cur, ch){
+              requestAnimationFrame(function(){ c.classList.add('flip'); });
+              setTimeout(function(){ c.classList.remove('flip'); cur.textContent = ch; }, 320);
+            })(c, cur, ch);
+          }
+        } else {
+          clock.appendChild(el('span', 'fcs', ch));
+          cells.push(null);
+        }
+      }
+    }
+
+    build(text, null);
+    new MutationObserver(function(){
+      if(clock.querySelector('.fc')) return;
+      var t = clock.textContent || '';
+      if(t === text) return;
+      var prev = text;
+      text = t;
+      build(t, prev);
+    }).observe(clock, { childList: true, characterData: true, subtree: true });
+  }
+
+  function init(){
+    function safe(fn){
+      try { fn(); } catch(err){ if(window.console && console.warn) console.warn('tr2', err); }
+    }
+    safe(themeWipe);
+    safe(odometer);
+    safe(sourceFan);
+    safe(toastStack);
+    safe(swipeRows);
+    safe(checkDraw);
+    safe(deckDepth);
+    safe(dragLift);
+    safe(flipClock);
+    safe(decodeVisible);
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){
+      if(prevShow) prevShow(id);
+      setTimeout(decodeVisible, 70);
+    };
+    setTimeout(decodeVisible, 600);
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  } else {
+    setTimeout(init, 0);
+  }
 })();
 
 </script>
