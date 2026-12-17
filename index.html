@@ -5763,8 +5763,10 @@ initApp();
   }
 
   SD.parseLines = function(lines, opts){ return parseRows(lines, opts || {}); };
+  SD.loadPdfJs = loadPdfJs;
 
   SD.pdfImport = function(file){
+    pdfFile = file;
     var ta = document.getElementById('impText');
     if(!ta) return;
     SD.pdfReport = null;
@@ -5802,6 +5804,7 @@ initApp();
     });
   };
 
+  var pdfFile = null;
   function finish(lines){
     var durEl = document.getElementById('impDur');
     var res = parseRows(lines, { mins: (durEl && +durEl.value) || 40 });
@@ -5824,7 +5827,7 @@ initApp();
     /* nothing recognised: let the import chain try harder before giving up */
     var nameEl = document.getElementById('impFileName');
     if(SD.lastResort){
-      SD.lastResort({ name: (nameEl && nameEl.textContent) || 'PDF', lines: lines });
+      SD.lastResort({ name: (nameEl && nameEl.textContent) || 'PDF', lines: lines, file: pdfFile });
       return;
     }
     ta.value = '';
@@ -10066,6 +10069,7 @@ else (async()=>{
       'Reading your photo':'بقرأ الصورة','Preparing the photo':'بجهّز الصورة','Loading the reader':'بحمّل قارئ الصور',
       'Reading the text in the photo':'بقرأ النص اللي في الصورة',
       'Found {n} lessons in the photo. Check every row, especially the times, then import.':'لقيت {n} حصة في الصورة. راجع كل سطر، وخصوصًا المواعيد، وبعدين استورد.',
+      'Found {n} lessons in the photo. Check every row before importing.':'لقيت {n} حصة في الصورة. راجع كل سطر قبل ما تستورد.',
       'The photo reader could not load. Check your connection and try again, or pick a PDF.':'قارئ الصور مفتحش. اتأكد من النت وجرب تاني، أو اختار PDF.',
       'That photo could not be opened. Try another one.':'الصورة دي مفتحش. جرّب صورة تانية.',
       'The photo was too hard to read. Check the rows below and fix them, or paste the rows instead.':'الصورة كانت صعبة في القراءة. راجع السطور اللي تحت وصلّحها، أو الصق السطور بنفسك.',
@@ -10198,7 +10202,11 @@ else (async()=>{
     if(!ta || !rows.length) return;
     ta.value = 'date,start,end,subject,lesson,weight\n' + toCSV(rows);
     ta.dispatchEvent(new Event('input', { bubbles: true }));
-    if(note) setTimeout(function(){ status(note); }, 320);
+    if(note){
+      status(note);
+      setTimeout(function(){ status(note); }, 260);
+      setTimeout(function(){ status(note); }, 700);
+    }
   }
 
   /* the app calls this at the end of its own preview render */
@@ -10247,18 +10255,28 @@ else (async()=>{
     return loading;
   }
 
+  function withTimeout(promise, ms, tag){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var t = setTimeout(function(){ if(!done){ done = true; reject(new Error(tag)); } }, ms);
+      promise.then(function(v){ if(!done){ done = true; clearTimeout(t); resolve(v); } },
+                   function(e){ if(!done){ done = true; clearTimeout(t); reject(e); } });
+    });
+  }
+
   function getWorker(){
     if(workerP) return workerP;
-    workerP = loadTesseract().then(function(TT){
+    workerP = withTimeout(loadTesseract(), 25000, 'tesseract-load').then(function(TT){
       prog(T('Loading the reader'), 4);
-      return TT.createWorker('ara+fas+eng', 1, {
+      return withTimeout(TT.createWorker('ara+fas+eng', 1, {
         logger: function(m){
           if(!m || !m.status) return;
           if(/loading|initializ|download/i.test(m.status)){
             prog(T('Loading the reader'), 4 + Math.round((m.progress || 0) * 20));
+            status(T('Loading the reader'));
           }
         }
-      });
+      }), 60000, 'tesseract-worker');
     });
     workerP.catch(function(){ workerP = null; });
     return workerP;
@@ -10274,7 +10292,8 @@ else (async()=>{
           var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
           if(!w || !h) throw new Error('image');
           var longest = Math.max(w, h);
-          var scale = longest < 1400 ? 2 : (longest > 2400 ? 2400 / longest : 1);
+          var cap = 2200;
+          var scale = longest < 1200 ? 2 : (longest > cap ? cap / longest : 1);
           var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
           var c = document.createElement('canvas');
           c.width = cw; c.height = ch;
@@ -10304,12 +10323,64 @@ else (async()=>{
   }
 
   function ocrText(canvas){
+    status(T('Reading the text in the photo'));
     return getWorker().then(function(w){
       prog(T('Reading the text in the photo'), 26);
       return w.recognize(canvas).then(function(res){
         var data = (res && res.data) ? res.data : { text: '' };
         prog(T('Reading the lessons'), 82);
         return data;
+      });
+    });
+  }
+
+  function arabicScore(text){
+    var m = String(text || '').match(/[\u0621-\u064a]/g);
+    return m ? m.length : 0;
+  }
+  /* a page photographed sideways reads as Latin noise: try the quarter turn too */
+  function rotateCanvas(canvas){
+    var c = document.createElement('canvas');
+    c.width = canvas.height; c.height = canvas.width;
+    var g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate(Math.PI / 2);
+    g.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+    return c;
+  }
+  function scoreOf(data, text){
+    var words = String(text || '').split(/\s+/).filter(function(w){ return w.length > 2; }).length;
+    var conf = (data && typeof data.confidence === 'number') ? data.confidence : 0;
+    return arabicScore(text) * 2 + words + conf;
+  }
+  /* a page can be photographed at any quarter turn: read the best of them */
+  function readPage(canvas){
+    var turns = [0, 1];
+    var results = [];
+    function attempt(turn){
+      var c = canvas;
+      for(var k = 0; k < turn; k++) c = rotateCanvas(c);
+      prog(T('Reading the text in the photo'), 30 + turn * 8);
+      return ocrText(c).then(function(d){
+        var t = String((d && d.text) || '');
+        results.push({ data: d, text: t, turn: turn, score: scoreOf(d, t) });
+      }).catch(function(){});
+    }
+    return attempt(0).then(function(){
+      var first = results[0];
+      if(first && arabicScore(first.text) >= 12) return 'done';
+      return attempt(1);
+    }).then(function(skip){
+      if(skip === 'done'){
+        return { data: results[0].data, text: results[0].text, turn: 0 };
+      }
+      results.sort(function(a, b){ return b.score - a.score; });
+      var best = results[0] || { data: { text: '' }, text: '', turn: 0, score: 0 };
+      if(best.score >= 90) return { data: best.data, text: best.text, turn: best.turn };
+      return attempt(2).then(function(){ return attempt(3); }).then(function(){
+        results.sort(function(a, b){ return b.score - a.score; });
+        var b2 = results[0] || best;
+        return { data: b2.data, text: b2.text, turn: b2.turn };
       });
     });
   }
@@ -10328,7 +10399,9 @@ else (async()=>{
       if(!text) return reject(new Error('empty'));
       text = text.slice(0, 7000);
       var prompt = [
-        'You convert a school timetable into clean rows. The text below was read from a file or a photo, so it may contain reading mistakes.',
+        'This is a data extraction task, not a request to change anything in any app.',
+        'You are given text that was read from a timetable. Copy the lessons you can see in it into JSON. Do not advise, do not refuse, do not ask questions, output the JSON object only.',
+        'The text below was read from a file or a photo, so it may contain reading mistakes.',
         'Return JSON only, no prose, in this exact shape:',
         '{"lessons":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","subject":"...","lesson":"...","weight":"heavy|medium|light"}]}',
         'Rules:',
@@ -10493,11 +10566,55 @@ else (async()=>{
   }
 
   /* ---------- the photo path ---------- */
+  function apiBase(){
+    var a = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
+    return String(a).replace(/\/chat\/?$/, '');
+  }
+  /* the original photo, resized for upload, colours kept */
+  function uploadImage(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if(!w || !h) throw new Error('image');
+          var longest = Math.max(w, h), cap = 2000;
+          var sc = longest > cap ? cap / longest : 1;
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.86));
+        }catch(e){ URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  /* the vision endpoint reads the page properly; browser OCR is only the offline fallback */
+  function visionRows(file){
+    status(T('Reading your photo'));
+    prog(T('Reading your photo'), 18);
+    return uploadImage(file).then(function(dataUrl){
+      var mime = (/^data:([^;]+);/.exec(dataUrl) || [])[1] || 'image/jpeg';
+      var b64 = String(dataUrl).split(',')[1] || '';
+      if(!b64) throw new Error('image');
+      var month = new Date().toISOString().slice(0, 7);
+      return fetch(apiBase() + '/photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: b64, mimeType: mime, month: month })
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !Array.isArray(j.lessons) || !j.lessons.length) throw new Error('no-vision');
+        return j.lessons;
+      });
+    });
+  }
+
   var lastText = '';
-  SD.photoImport = function(file){
-    if(!BUILD_PHOTO) return Promise.reject(new Error('no-photo'));
+  function browserPhoto(file, name){
     lastText = '';
-    var name = (file && file.name) || T('Photo');
     clearUncertain();
     var fix = $('impFix'); if(fix){ fix.hidden = true; fix.innerHTML = ''; }
     var nameEl = $('impFileName'); if(nameEl) nameEl.textContent = name;
@@ -10512,8 +10629,9 @@ else (async()=>{
     status(T('Preparing the photo'));
     prog(T('Preparing the photo'), 8);
     return prepare(file).then(function(canvas){
-      return ocrText(canvas).then(function(data){
-        var text = String((data && data.text) || '');
+      return readPage(canvas).then(function(page){
+        var data = page.data;
+        var text = page.text;
         lastText = text;
         var lines = linesFromText(text);
         var rows = [];
@@ -10527,6 +10645,9 @@ else (async()=>{
           return { rows: rows.length, via: 'ocr' };
         }
         if(!text.trim()) throw new Error('unreadable');
+        /* if the page did not come back as real words, do not invent a timetable from noise */
+        var words = text.split(/\s+/).filter(function(w){ return w.length > 2; }).length;
+        if(arabicScore(text) < 12 && words < 25) throw new Error('unreadable');
         return aiRows(text, 'This text was read by OCR from a photo of a school timetable.').then(function(arr){
           var got = fromAI(arr);
           var all = sortRows(dedupeRows(got.rows.concat(got.noTime)));
@@ -10558,6 +10679,147 @@ else (async()=>{
     });
   };
 
+  SD.photoImport = function(file){
+    if(!BUILD_PHOTO) return Promise.reject(new Error('no-photo'));
+    var name = (file && file.name) || T('Photo');
+    clearUncertain();
+    var fix = $('impFix'); if(fix){ fix.hidden = true; fix.innerHTML = ''; }
+    var nameEl = $('impFileName'); if(nameEl) nameEl.textContent = name;
+    var shot = $('impShot');
+    if(shot && window.URL && URL.createObjectURL){
+      try{
+        shot.classList.remove('on');
+        shot.onload = function(){ shot.classList.add('on'); };
+        shot.src = URL.createObjectURL(file);
+      }catch(e){}
+    }
+    return visionRows(file).then(function(lessons){
+      var got = fromAI(lessons);
+      var all = sortRows(dedupeRows(got.rows.concat(got.noTime)));
+      progDone();
+      if(!all.length) throw new Error('no-vision');
+      if(got.noTime.length) markUncertain(all, 'time');
+      if(got.rows.length){
+        fillRows(got.rows, T('Found {n} lessons in the photo. Check every row before importing.').replace('{n}', all.length));
+      } else {
+        status(T('The times in the photo could not be read. {n} lessons were read without a time.').replace('{n}', got.noTime.length));
+      }
+      offerTimes(got.rows, got.noTime);
+      return { rows: all.length, via: 'vision' };
+    }).catch(function(){
+      return browserPhoto(file, name);
+    });
+  };
+
+  /* ---------- image-only PDFs: render each page and read it like a photo ---------- */
+  function renderPages(file, onPage){
+    return new Promise(function(resolve, reject){
+      if(!SD.loadPdfJs) return reject(new Error('pdfjs'));
+      SD.loadPdfJs().then(function(pdfjs){
+        var fr = new FileReader();
+        fr.onload = function(){
+          pdfjs.getDocument({ data: new Uint8Array(fr.result) }).promise.then(function(pdf){
+            var out = [], i = 1;
+            function next(){
+              if(i > pdf.numPages){ resolve(out); return; }
+              pdf.getPage(i).then(function(page){
+                var base = page.getViewport({ scale: 1 });
+                var scale = Math.min(2.8, Math.max(1.6, 1900 / (base.width || 600)));
+                var vp = page.getViewport({ scale: scale });
+                var c = document.createElement('canvas');
+                c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+                var g = c.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+                page.render({ canvasContext: g, viewport: vp }).promise.then(function(){
+                  out.push({ page: i, canvas: c });
+                  if(onPage) onPage(i, pdf.numPages);
+                  i++; next();
+                }).catch(function(){ i++; next(); });
+              }).catch(function(){ i++; next(); });
+            }
+            next();
+          }).catch(reject);
+        };
+        fr.onerror = function(){ reject(new Error('read')); };
+        fr.readAsArrayBuffer(file);
+      }).catch(reject);
+    });
+  }
+
+  /* a scanned or picture-only PDF: OCR every page, then the same rows and preview */
+  function pdfPhotoImport(file, name){
+    clearUncertain();
+    status(T('Reading your photo'));
+    prog(T('Reading your photo'), 6);
+    return renderPages(file, function(i, total){
+      prog(T('Reading page {n} of {t}').replace('{n}', i).replace('{t}', total), 10 + Math.round(60 * i / Math.max(1, total)));
+    }).then(function(pages){
+      if(!pages.length) throw new Error('empty-pdf');
+      var rows = [], texts = [], chain = Promise.resolve();
+      pages.forEach(function(p){
+        chain = chain.then(function(){
+          prog(T('Reading page {n} of {t}').replace('{n}', p.page).replace('{t}', pages.length), 12 + Math.round(50 * p.page / pages.length));
+          return ocrText(p.canvas).then(function(data){
+            var text = String((data && data.text) || '');
+            lastText = lastText ? (lastText + '\n' + text) : text;
+            texts.push({ page: p.page, text: text });
+            if(SD.parseLines){
+              try{
+                var got = SD.parseLines(linesFromText(text), { mins: defaultMins() }).rows || [];
+                got.forEach(function(r){ r.page = p.page; rows.push(r); });
+              }catch(e){}
+            }
+          }).catch(function(){ texts.push({ page: p.page, text: '' }); });
+        });
+      });
+      return chain.then(function(){ return { rows: rows, texts: texts }; });
+    }).then(function(got){
+      if(got.rows.length){
+        progDone();
+        var all = sortRows(dedupeRows(got.rows));
+        var pagesUsed = {};
+        got.rows.forEach(function(r){ pagesUsed[r.page] = 1; });
+        var note = T('Found {n} lessons in the photo. Check every row, especially the times, then import.').replace('{n}', all.length);
+        fillRows(all, note);
+        return { rows: all.length, via: 'ocr-pdf' };
+      }
+      var joined = got.texts.map(function(t){ return '--- page ' + t.page + ' ---\n' + t.text; }).join('\n');
+      lastText = joined;
+      if(!joined.replace(/--- page \d+ ---/g, '').trim()) throw new Error('empty-pdf');
+      return aiRows(joined, 'This text was read by OCR from a PDF whose pages are pictures, so it may be messy. Keep the page numbers in mind: lesson order follows the pages.').then(function(arr){
+        var res = fromAI(arr);
+        /* if the pages held no readable times, any time the AI offered is a guess: ask instead */
+        if(!/\d{1,2}\s*[:.]\s*\d{2}/.test(joined)){
+          res.noTime = res.rows.concat(res.noTime).map(function(r){ r.start = ''; return r; });
+          res.rows = [];
+        }
+        var all = sortRows(dedupeRows(res.rows.concat(res.noTime)));
+        progDone();
+        if(!all.length) throw new Error('empty');
+        markUncertain(all, 'time');
+        if(res.rows.length){
+          fillRows(res.rows, T('The AI laid out {n} lessons from this file. Check every row before importing.').replace('{n}', all.length));
+        } else {
+          status(T('The times in the photo could not be read. {n} lessons were read without a time.').replace('{n}', res.noTime.length));
+        }
+        offerTimes(res.rows, res.noTime);
+        return { rows: all.length, via: 'ai-pdf' };
+      });
+    }).catch(function(err){
+      progDone();
+      var msg = String(err && err.message || '');
+      if(msg === 'tesseract-load' || msg === 'tesseract-worker'){
+        status(T('The photo reader could not load. Check your connection and try again, or pick a PDF.'));
+      } else {
+        var head = T('I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:').replace('{name}', name || 'PDF');
+        sampleBox(head, lastText);
+        status(head);
+      }
+      return { rows: 0, error: msg };
+    });
+  }
+  SD.pdfPhotoImport = pdfPhotoImport;
+
   /* ---------- one honest end: say what was tried and what was seen ---------- */
   function readText(file){
     return new Promise(function(resolve, reject){
@@ -10576,14 +10838,33 @@ else (async()=>{
   function lastResort(info){
     var text = info.text || (info.lines || []).map(function(l){ return l.text; }).join('\n');
     var name = info.name || T('that file');
-    if(!String(text).trim()){
+    function giveUp(){
       progDone();
-      sampleBox(T('Nothing came out of {name}. Paste the rows below and the calendar fills from them.').replace('{name}', name), '');
-      status(T('Nothing came out of {name}. Paste the rows below and the calendar fills from them.').replace('{name}', name));
-      return Promise.resolve(false);
+      var head = String(text).trim()
+        ? T('I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:').replace('{name}', name)
+        : T('Nothing came out of {name}. Paste the rows below and the calendar fills from them.').replace('{name}', name);
+      sampleBox(head, text);
+      status(head);
+      return false;
     }
+    /* a PDF whose pages are pictures has no text to structure: read the pages */
+    function tryPages(){
+      if(!info.file || !SD.pdfPhotoImport) return Promise.resolve(false);
+      prog(T('Reading your photo'), 6);
+      return SD.pdfPhotoImport(info.file, name).then(function(res){
+        return !!(res && res.rows > 0);
+      }).catch(function(){ return false; });
+    }
+    /* only ask the AI to structure text that actually looks like a timetable */
+    var looksLikeTimetable = /\d{1,2}\s*[:.]\s*\d{2}/.test(text) ||
+      /(الأحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت|sunday|monday|tuesday|wednesday|thursday|saturday|ديسمبر|december|january|يناير)/i.test(text);
+    if(!String(text).trim() || !looksLikeTimetable) return tryPages().then(function(ok){ return ok ? true : giveUp(); });
     return aiRows(text, info.hint || '').then(function(arr){
       var got = fromAI(arr);
+      if(!/\d{1,2}\s*[:.]\s*\d{2}/.test(text)){
+        got.noTime = got.rows.concat(got.noTime).map(function(r){ r.start = ''; return r; });
+        got.rows = [];
+      }
       var all = sortRows(dedupeRows(got.rows.concat(got.noTime)));
       progDone();
       if(!all.length) throw new Error('empty');
@@ -10597,11 +10878,7 @@ else (async()=>{
       clearErrors();
       return true;
     }).catch(function(){
-      progDone();
-      var head = T('I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:').replace('{name}', name);
-      sampleBox(head, text);
-      status(head);
-      return false;
+      return tryPages().then(function(ok){ return ok ? true : giveUp(); });
     });
   }
   SD.lastResort = lastResort;
@@ -10749,6 +11026,25 @@ else (async()=>{
     var lab = document.querySelector('#impOverlay label[for="impFile"]');
     label(lab, 'Choose file');
   }
+
+  /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
+  var BUILD_ID = '20261217-2155';
+  (function checkBuild(){
+    try{
+      window.SD_BUILD = BUILD_ID;
+      if(!window.fetch || !window.sessionStorage) return;
+      if(sessionStorage.getItem('sd.build.reload') === '1') return;
+      fetch('build.json?ts=' + Date.now(), { cache: 'no-store' }).then(function(r){
+        return r.ok ? r.json() : null;
+      }).then(function(j){
+        if(!j || !j.build || j.build === BUILD_ID) return;
+        sessionStorage.setItem('sd.build.reload', '1');
+        var u = new URL(location.href);
+        u.searchParams.set('v', String(j.build));
+        location.replace(u.toString());
+      }).catch(function(){});
+    }catch(e){}
+  })();
 
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', function(){ setTimeout(patchDialog, 0); });
