@@ -31,9 +31,11 @@ function retrieveCurriculum(query, context, limit = 6) {
  const termText = context && typeof context.term === 'string' ? context.term : '';
  const termMatch = termText.match(/(?:term|semester)?\s*([12])\b/i);
  const term = termMatch ? termMatch[1] : '';
+ const schoolYear = context && typeof context.schoolYear === 'string' ? normalizeTerm(context.schoolYear) : '';
  const subject = context && typeof context.subject === 'string' ? normalizeTerm(context.subject) : '';
  if (grade) docs = docs.filter(doc => normalizeTerm(doc.chunk.grade) === grade);
  if (term) docs = docs.filter(doc => String(doc.chunk.term) === term);
+ if (schoolYear) docs = docs.filter(doc => normalizeTerm(doc.chunk.schoolYear || '') === schoolYear);
  if (subject) docs = docs.filter(doc => normalizeTerm(doc.chunk.subject) === subject || normalizeTerm(doc.chunk.subjectId || '') === subject);
  if (!docs.length) return [];
  const avgLength = docs.reduce((sum, doc) => sum + doc.length, 0) / Math.max(1, docs.length);
