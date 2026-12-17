@@ -5,10 +5,15 @@ on:
   push:
     paths:
       - 'scripts/build-local-rag.js'
+      - 'rag-books.json'
       - '.github/workflows/build-local-rag.yml'
 
 permissions:
   contents: write
+
+concurrency:
+  group: study-desk-curriculum-rag
+  cancel-in-progress: true
 
 jobs:
   build-index:
