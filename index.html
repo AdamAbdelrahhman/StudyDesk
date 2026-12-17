@@ -491,7 +491,7 @@ textarea.field{width:100%;min-height:92px;resize:vertical;font-family:ui-monospa
 .imp-list .sess{padding:9px 0;gap:10px}
 .imp-list .sess .t{flex:0 0 74px;font-size:13px}
 .imp-list .more-row{padding:9px 0;font-size:11px;color:var(--muted-2);border-top:1px solid var(--line-soft)}
-.modal-foot{display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.modal-foot{display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);flex-wrap:wrap;position:sticky;bottom:-20px;z-index:3;background:var(--panel);padding-bottom:20px;margin-bottom:-20px}
 .modal-foot .left{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted-2);line-height:1.4}
 .modal-foot .right{display:flex;gap:9px;margin-left:auto}
 input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cursor:pointer}
@@ -523,6 +523,7 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
   .sess .dur{font-size:10px}
   .cal .d i{font-size:8.5px;line-height:1.3;margin-top:4px}
   .cal .d i.les{letter-spacing:.12em;font-size:11px;color:var(--gold)}
+  .modal-foot{bottom:-18px;padding-bottom:18px;margin-bottom:-18px}
   .modal-foot .right{margin-left:0;width:100%}
   .modal-foot .right .btn{flex:1 1 auto;justify-content:center}
   .toast{left:16px;right:16px;bottom:16px;transform:translateY(10px);max-width:none}
@@ -640,6 +641,45 @@ label.lbl{display:block;font-size:9px;letter-spacing:.18em;text-transform:upperc
 .imp-prog .bar2{flex:1 1 auto;height:3px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
 .imp-prog .bar2 i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
 .imp-prog[hidden]{display:none}
+.drop{cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+.drop:hover{border-color:rgba(201,169,106,.45)}
+.drop.drag{border-color:var(--gold);background:rgba(201,169,106,.12);box-shadow:inset 0 0 0 1px rgba(201,169,106,.4)}
+.drop:focus-visible{outline:2px solid var(--gold-dim);outline-offset:2px}
+.drop .drop-hint{display:block;margin-top:6px;font-size:11px;color:var(--gold-dim)}
+.imp-sample{font-size:11px;color:var(--muted-2);opacity:.85;word-break:break-word}
+
+/* ---------- the printable timetable ---------- */
+#sdPrint{display:none}
+@media print{
+  html,body{background:#fff !important;color:#1c1a17 !important}
+  body::before{display:none !important}
+  .app,.toast,.ai-fab,.overlay{display:none !important}
+  #sdPrint{
+    display:block !important;background:#fff;color:#1c1a17;
+    font-family:'Cairo','Segoe UI',sans-serif;font-size:10.5pt;line-height:1.5;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  @page{size:A4;margin:13mm 11mm}
+  #sdPrint .pt-head{border-bottom:2px solid #c9a96a;padding-bottom:3mm;margin-bottom:5mm}
+  #sdPrint .pt-head h1{font-family:'Cairo',sans-serif;font-weight:900;font-size:21pt;margin:0 0 1.5mm;color:#1c1a17;letter-spacing:0}
+  #sdPrint .pt-sub{margin:0;color:#6b6357;font-size:10pt}
+  #sdPrint .pt-legend{margin:2mm 0 0;color:#6b6357;font-size:8.5pt}
+  #sdPrint .pt-legend i{display:inline-block;width:3mm;height:3mm;border-radius:1mm;margin:0 1mm -0.4mm 0}
+  #sdPrint .pt-day{break-inside:avoid;page-break-inside:avoid;margin:0 0 3.6mm}
+  #sdPrint .pt-day h2{font-family:'Cairo',sans-serif;font-size:12.5pt;font-weight:700;margin:0 0 1.5mm;padding-bottom:1.2mm;border-bottom:1px solid #e2d9c6;display:flex;justify-content:space-between;align-items:baseline;color:#1c1a17}
+  #sdPrint .pt-day h2 span{font-size:8.5pt;font-weight:400;color:#6b6357}
+  #sdPrint .pt-row{display:flex;align-items:baseline;gap:3mm;padding:0.85mm 0;border-bottom:1px dotted #e7dfd0}
+  #sdPrint .pt-t{flex:0 0 20mm;font-size:10pt;font-weight:700;color:#8a6d2f}
+  #sdPrint .pt-b{flex:1 1 auto;min-width:0}
+  #sdPrint .pt-b strong{display:block;font-size:10.5pt;font-weight:700;color:#1c1a17}
+  #sdPrint .pt-b em{display:block;font-style:normal;font-size:9pt;color:#5a5347}
+  #sdPrint .pt-w{flex:0 0 2mm;height:2mm;border-radius:1mm;background:#cbbfa6}
+  #sdPrint .pt-w.heavy{background:#b4553f}
+  #sdPrint .pt-w.medium{background:#b08a2e}
+  #sdPrint .pt-w.light{background:#6e8f6a}
+  #sdPrint .pt-d{flex:0 0 14mm;text-align:end;font-size:8.5pt;color:#6b6357}
+  #sdPrint .pt-foot{margin-top:4mm;padding-top:2mm;border-top:1px solid #e2d9c6;color:#8c8577;font-size:8pt}
+}
 .dur-row{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:11.5px;color:var(--muted-2);flex-wrap:wrap}
 .dur-row .field{flex:0 0 92px;padding:6px 10px}
 
@@ -1628,6 +1668,7 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
         </div>
         <div class="top-actions">
           <button class="btn solid" id="importBtn">＋ Import schedule</button>
+          <button class="btn quiet" id="exportBtn" title="Export the timetable as a PDF">Export PDF</button>
           <button class="ghost icon" id="prevMonth" title="Previous month">←</button>
           <span class="pill" id="monthLabel">December 2026</span>
           <button class="ghost icon" id="nextMonth" title="Next month">→</button>
@@ -1998,8 +2039,7 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
           <button class="x" id="impClose" title="Close">✕</button>
         </div>
 
-        <p class="hint">One lesson per row: <code>date, start, end, subject, lesson, weight</code><br>
-          Date <code>2026-12-14</code> · start <code>15:30</code> · end <code>16:10</code> · weight <code>heavy</code>, <code>medium</code> or <code>light</code>. A header row is optional, and a duration in minutes works instead of an end time.</p>
+        <p class="hint" data-i18n="One lesson per row: date, start, end, subject, lesson, weight. A date like 2026-12-14, a start time like 15:30, an end time like 16:10 and a weight of heavy, medium or light. A header row is optional, and a duration in minutes works instead of an end time.">One lesson per row: date, start, end, subject, lesson, weight. A date like 2026-12-14, a start time like 15:30, an end time like 16:10 and a weight of heavy, medium or light. A header row is optional, and a duration in minutes works instead of an end time.</p>
 
         <div class="imp-file">
           <label class="btn quiet sm" for="impFile">Choose file</label>
@@ -2736,29 +2776,31 @@ function initApp(){
     });
   })();
 
+  /* one path for a picked file and a dropped file */
+  function handleImportFile(f){
+    if(!f) return;
+    fileName = f.name || '';
+    if($('impFileName')) $('impFileName').textContent = fileName;
+    if(/\.pdf$/i.test(fileName) || f.type === 'application/pdf'){
+      if(window.SD && SD.pdfImport){ SD.pdfImport(f); }
+      else if($('impStatus')) $('impStatus').textContent = 'PDF import is not available.';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      if($('impText')) $('impText').value = String(reader.result || '');
+      updatePreview();
+    };
+    reader.onerror = function(){
+      if($('impStatus')) $('impStatus').textContent = 'That file could not be read. Paste its rows instead.';
+    };
+    reader.readAsText(f);
+  }
+
   (function(){
     var file = $('impFile');
     if(!file) return;
-    file.addEventListener('change', function(){
-      var f = file.files && file.files[0];
-      if(!f) return;
-      fileName = f.name || '';
-      if($('impFileName')) $('impFileName').textContent = fileName;
-      if(/\.pdf$/i.test(fileName) || f.type === 'application/pdf'){
-        if(window.SD && SD.pdfImport){ SD.pdfImport(f); }
-        else if($('impStatus')) $('impStatus').textContent = 'PDF import is not available.';
-        return;
-      }
-      var reader = new FileReader();
-      reader.onload = function(){
-        if($('impText')) $('impText').value = String(reader.result || '');
-        updatePreview();
-      };
-      reader.onerror = function(){
-        if($('impStatus')) $('impStatus').textContent = 'That file could not be read. Paste its rows instead.';
-      };
-      reader.readAsText(f);
-    });
+    file.addEventListener('change', function(){ handleImportFile(file.files && file.files[0]); });
   })();
 
   (function(){
@@ -3050,7 +3092,8 @@ function initApp(){
       return added;
     },
     show: show,
-    openImport: openImport
+    openImport: openImport,
+    importFile: handleImportFile
   };
 
   /* ================= start ================= */
@@ -3353,6 +3396,40 @@ initApp();
   add(/^(\d+) subjects? \u00b7 (\d+) lessons?$/, '$1 \u0645\u0627\u062f\u0629 \u00b7 $2 \u062d\u0635\u0629');
   add(/^\uff0b\s*(.+)$/, '\uff0b $1');
   add(/^\u2726\s*(.+)$/, '\u2726 $1');
+})();
+
+/* ---- i18n-timetable.js ---- */
+(function(){
+  var D = window.SD.i18n.dict;
+  var R = window.SD.i18n.rules;
+  var add = {
+    'Export PDF':'تصدير PDF',
+    'One lesson per row: date, start, end, subject, lesson, weight. A date like 2026-12-14, a start time like 15:30, an end time like 16:10 and a weight of heavy, medium or light. A header row is optional, and a duration in minutes works instead of an end time.':'حصة في كل سطر: التاريخ، البداية، النهاية، المادة، الدرس، الأهمية. التاريخ زي 2026-12-14، والبداية زي 15:30، والنهاية زي 16:10، والأهمية تقيل أو متوسط أو خفيف. سطر العناوين اختياري، والمدة بالدقايق تنفع بدل وقت النهاية.',
+    'Export the timetable as a PDF':'صدّر الجدول كـ PDF',
+    'There is no timetable to export yet. Import one first.':'مفيش جدول تصدّره لسه. استورد جدولك الأول.',
+    'Drop a file here, or tap to choose one':'ارمي الملف هنا، أو دوس تختار ملف',
+    'Found {n} lessons in the PDF. Check the preview, then import.':'لقيت {n} حصة في الـPDF. راجع المعاينة وبعدين استورد.',
+    '{n} other lines were not lessons and were left out.':'و{n} سطر تاني مكانوش حصص واتخطّوا.',
+    'No lessons were found in this PDF':'مفيش حصص في الـPDF ده',
+    'StudyDesk could not find day headings or lesson times in it. If the timetable is a scan or a photo, paste the rows below instead.':'StudyDesk مش لاقي فيه عناوين أيام ولا أوقات حصص. لو الجدول صورة أو سكانر، الصق السطور تحت بدل كده.',
+    'No lessons were recognised automatically.':'مفيش حصص اتقريت لوحدها.',
+    'Study timetable':'جدول المذاكرة',
+    'From {a} to {b}':'من {a} لـ {b}',
+    '{n} lessons':'{n} حصة',
+    '{d} days':'{d} يوم',
+    '{m} min':'{m} دقيقة',
+    'Heavy':'تقيل',
+    'Medium':'متوسط',
+    'Light':'خفيف',
+    'Made with StudyDesk':'اتعمل بـ StudyDesk'
+  };
+  for(var k in add){ if(Object.prototype.hasOwnProperty.call(add, k)) D[k] = add[k]; }
+  R.push([/^(\d+) min$/, '$1 دقيقة']);
+  R.push([/^(\d+) days$/, '$1 يوم']);
+  R.push([/^(\d+) lessons? across (\d+) days? · (\d+) min in total · replaces the (\d+) already in the calendar$/,
+    '$1 حصة على $2 يوم · $3 دقيقة إجمالي · هيستبدل $4 حصة موجودة في الكالندر']);
+  R.push([/^(\d+) lessons? across (\d+) days? · (\d+) min in total · adds to the (\d+) already in the calendar$/,
+    '$1 حصة على $2 يوم · $3 دقيقة إجمالي · هتضاف على $4 حصة موجودة في الكالندر']);
 })();
 
 /* ---- features-core.js ---- */
@@ -4457,41 +4534,102 @@ initApp();
 /* ================= PDF timetable import ================= */
 (function(){
   var SD = window.SD;
-  var CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  var CDNS = [
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',
+    'https://unpkg.com/pdfjs-dist@3.11.174/build/'
+  ];
   var loading = null;
 
   function loadPdfJs(){
     if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
     if(loading) return loading;
     loading = new Promise(function(resolve, reject){
-      var s = document.createElement('script');
-      s.src = CDN + 'pdf.min.js';
-      s.onload = function(){
-        try {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
-          resolve(window.pdfjsLib);
-        } catch(e){ reject(e); }
-      };
-      s.onerror = function(){ reject(new Error('pdfjs-load')); };
-      document.head.appendChild(s);
+      var i = 0;
+      function next(){
+        if(i >= CDNS.length){ reject(new Error('pdfjs-load')); return; }
+        var base = CDNS[i++];
+        var s = document.createElement('script');
+        s.src = base + 'pdf.min.js';
+        s.onload = function(){
+          try {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          } catch(e){ next(); }
+        };
+        s.onerror = function(){ next(); };
+        document.head.appendChild(s);
+      }
+      next();
     });
     return loading;
   }
 
-  var AR_DIGITS = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+  /* ---------- text clean-up ---------- */
+  var DIGITS = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+
   function norm(s){
     return String(s || '')
-      .replace(/[٠-٩۰-۹]/g, function(c){ return AR_DIGITS[c] || c; })
+      .replace(/[٠-٩۰-۹]/g, function(c){ return DIGITS[c] || c; })
       .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
       .replace(/\u00a0/g, ' ')
-      .normalize('NFKC')
+      .normalize('NFKC')          /* Arabic presentation forms back to letters */
       .replace(/\u0640/g, '')
+      .replace(/[\u064b-\u0652\u0670]/g, '')   /* harakat */
       .replace(/\s+/g, ' ')
       .trim();
   }
 
   function hasArabic(s){ return /[\u0600-\u06ff]/.test(s); }
 
+  /* a stable key for a word: its letters, sorted, so a swapped pair still matches */
+  function letterKey(s){
+    return String(s).toLowerCase().replace(/[^\u0621-\u064a\u0660-\u0669a-z]/g, '').split('').sort().join('');
+  }
+  function lev(a, b){
+    a = String(a); b = String(b);
+    if(a === b) return 0;
+    var m = a.length, n = b.length, prev = [], cur, i, j;
+    for(j = 0; j <= n; j++) prev[j] = j;
+    for(i = 1; i <= m; i++){
+      cur = [i];
+      for(j = 1; j <= n; j++){
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  /* tolerate the letter-swaps a PDF text layer makes (ديسمرب for ديسمبر) */
+  function fuzzyIndex(word, list){
+    var w = String(word || '').toLowerCase().replace(/[^\u0621-\u064aa-z]/g, '');
+    if(!w) return -1;
+    var i, k = letterKey(w);
+    for(i = 0; i < list.length; i++){ if(list[i] === w) return i; }
+    for(i = 0; i < list.length; i++){ if(letterKey(list[i]) === k) return i; }
+    for(i = 0; i < list.length; i++){
+      var d = lev(w, list[i]);
+      if(d <= (list[i].length >= 6 ? 2 : 1)) return i;
+    }
+    return -1;
+  }
+
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var MONTHS_EN = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  var WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var WEEKDAYS_EN = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  var WEEKDAYS_SHORT = ['sun','mon','tue','tues','wed','thu','thur','thurs','fri','sat'];
+
+  function isWeekdayToken(tok){
+    var t = String(tok || '').toLowerCase().replace(/[^\u0621-\u064aa-z]/g, '');
+    if(!t) return false;
+    if(fuzzyIndex(t, WEEKDAYS_EN) >= 0) return true;
+    if(WEEKDAYS_SHORT.indexOf(t) >= 0) return true;
+    var bare = t.replace(/^ال/, '');
+    if(fuzzyIndex(bare, WEEKDAYS.map(function(w){ return w.replace(/^ال/, ''); })) >= 0) return true;
+    return false;
+  }
+
+  /* ---------- page text → lines ---------- */
   function pageLines(items){
     var rows = [];
     items.forEach(function(it){
@@ -4516,6 +4654,7 @@ initApp();
         parts.push(i.s);
         prevEnd = i.x + (i.w || 0);
       });
+      /* a PDF writes an Arabic line left to right, so the pieces come back reversed */
       if(parts.length > 1 && hasArabic(parts.join(''))){ parts.reverse(); seps.reverse(); }
       var out = parts[0] || '';
       for(var k = 0; k < seps.length; k++){ out += (seps[k] || '') + (parts[k + 1] || ''); }
@@ -4523,35 +4662,68 @@ initApp();
     }).filter(function(l){ return l.text; });
   }
 
-  var MON = { 'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,'أغسطس':8,'اغسطس':8,'سبتمبر':9,'أكتوبر':10,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12,
-    jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12 };
-
+  /* ---------- pieces of a timetable ---------- */
   function pad(n){ return (n < 10 ? '0' : '') + n; }
 
+  /* "8 ديسمبر", "8 December", "08/12/2026", "2026-12-08" */
   function findDate(text, yearHint){
-    var m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
-    if(m) return { y: +m[1], m: +m[2], d: +m[3], raw: m[0] };
-    m = /(\d{1,2})\s*[\/\-]\s*(\d{1,2})\s*[\/\-]\s*(\d{4})/.exec(text);
-    if(m) return { y: +m[3], m: +m[2], d: +m[1], raw: m[0] };
-    var mm = /(\d{1,2})\s*(?:من\s*)?([\u0600-\u06ffA-Za-z]+)/.exec(text);
-    if(mm){
-      var mon = MON[String(mm[2]).toLowerCase()];
-      if(mon) return { y: yearHint, m: mon, d: +mm[1], raw: mm[0] };
+    var m = /(\d{4})\s*-\s*(\d{1,2})\s*-\s*(\d{1,2})/.exec(text);
+    if(m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) return { y: +m[1], m: +m[2], d: +m[3], raw: m[0] };
+    m = /(\d{1,2})\s*[\/.]\s*(\d{1,2})\s*[\/.]\s*(\d{2,4})/.exec(text);
+    if(m){
+      var y = +m[3]; if(y < 100) y += 2000;
+      if(+m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) return { y: y, m: +m[2], d: +m[1], raw: m[0] };
+    }
+    /* a day number next to a month name, in either language */
+    var re = /(\d{1,2})\s*(?:من\s*)?([\u0600-\u06ff]{3,}|[A-Za-z]{3,})/g, mm;
+    while((mm = re.exec(text))){
+      var mi = fuzzyIndex(mm[2], MONTHS);
+      if(mi < 0) mi = fuzzyIndex(mm[2], MONTHS_EN);
+      if(mi >= 0 && +mm[1] >= 1 && +mm[1] <= 31) return { y: yearHint, m: mi + 1, d: +mm[1], raw: mm[0] };
+    }
+    /* "December 8" */
+    var re2 = /([A-Za-z]{3,})\s+(\d{1,2})\b/g, m2;
+    while((m2 = re2.exec(text))){
+      var mi2 = fuzzyIndex(m2[1], MONTHS_EN);
+      if(mi2 >= 0 && +m2[2] >= 1 && +m2[2] <= 31) return { y: yearHint, m: mi2 + 1, d: +m2[2], raw: m2[0] };
     }
     return null;
   }
 
+  /* an Arabic PDF sometimes hands back a time with its halves swapped ("30:3" for 3:30) */
+  function fixReversedTimes(text){
+    return String(text).replace(/(\d{1,2})\s*([:.])\s*(\d{1,2})(?!\d)/g, function(m, a, sep, b){
+      var h = +a, mi = +b;
+      if(h <= 23 && b.length === 2) return m;            /* already a time */
+      var hh = +b, mm = +a;
+      if(hh <= 23 && mm <= 59) return pad(hh) + ':' + (mm < 10 ? '0' : '') + mm;
+      return m;
+    });
+  }
+
+  /* every h:mm on the line, with its ص/م or AM/PM marker when it has one */
   function findTimes(text){
-    var out = [], re = /(\d{1,2})\s*[:.]\s*(\d{2})\s*([apAP]\.?[mM]\.?|[صم])?/g, m;
+    var out = [], re = /(\d{1,2})\s*[:.]\s*(\d{2})(?!\d)\s*([apAP]\.?\s?[mM]\.?|[صم])?/g, m;
     while((m = re.exec(text))){
-      var h = +m[1], mi = +m[2], ap = m[3] ? m[3].toLowerCase() : '';
+      var h = +m[1], mi = +m[2], ap = m[3] ? m[3].toLowerCase().replace(/[.\s]/g, '') : '';
       if(h > 23 || mi > 59) continue;
-      if(/^(p|م)/.test(ap) && h < 12) h += 12;
-      if(/^(a|ص)/.test(ap) && h === 12) h = 0;
-      out.push({ hhmm: pad(h) + ':' + pad(mi), at: m.index, len: m[0].length });
+      if(ap){
+        if(/^(p|م)/.test(ap)){ if(h < 12) h += 12; }
+        else if(/^(a|ص)/.test(ap)){ if(h === 12) h = 0; }
+      }
+      out.push({ hhmm: pad(h % 24) + ':' + pad(mi), at: m.index, len: m[0].length, marked: !!ap, h: h, mi: mi });
     }
     return out;
   }
+
+  function minutesOf(text){
+    var m = /(\d{1,3})\s*(?:دقيقة|دقايق|دقائق|دق|د|min(?:ute)?s?|m)(?![A-Za-z\u0621-\u064a])/i.exec(text);
+    if(!m) return null;
+    var n = +m[1];
+    return (n >= 5 && n <= 600) ? n : null;
+  }
+
+  var WEIGHT = { 'تقيل':'heavy','ثقيل':'heavy','heavy':'heavy','متوسط':'medium','medium':'medium','خفيف':'light','light':'light' };
 
   function cleanLabel(s){
     return norm(s)
@@ -4560,47 +4732,125 @@ initApp();
       .trim();
   }
 
-  var WEIGHT = { 'تقيل':'heavy', 'ثقيل':'heavy', 'heavy':'heavy', 'متوسط':'medium', 'medium':'medium', 'خفيف':'light', 'light':'light' };
+  function splitCells(text){
+    return text.split(/\s*[|·•]\s*|\s+[—–]\s+|\t+|\s{3,}/).map(cleanLabel).filter(Boolean);
+  }
 
-  function rowsFromLines(lines, opts){
-    var year = opts.year || new Date().getFullYear();
+  function isSessionLabel(s){ return /^(?:ال)?(?:جلسة|جلسه|session|lesson|حصة|حصه)\s*[\d]+$/i.test(cleanLabel(s)); }
+  function isCountLine(s){
+    var t = cleanLabel(s);
+    if(!t) return true;
+    if(!/[A-Za-z\u0621-\u064a]/.test(t)) return true;
+    /* "6 حصص · 240 دقيقة" — only numbers and unit words */
+    var rest = t.replace(/[\d.,:/·|–—-]+/g, ' ').replace(/\b(حصص|حصه|حصة|دقيقة|دقايق|دقائق|دق|د|lessons?|minutes?|min|hours?|h)\b/gi, ' ').trim();
+    return rest === '';
+  }
+
+  function parseRows(lines, opts){
+    var yearHint = opts.year || new Date().getFullYear();
     var defMins = opts.mins || 40;
-    var lastDate = null, out = [], missed = 0;
+    var out = [], skipped = [], pending = null, curDate = null, sawDate = false;
 
-    lines.forEach(function(l){
-      var text = l.text;
-      var d = findDate(text, year);
+    lines.forEach(function(line){
+      var text = fixReversedTimes(line.text);
+      if(!text) return;
+
+      /* harvest a year from a summary line ("... 2026 ...") */
+      var ym = /(20\d{2})/.exec(text);
+      if(ym && !findDate(text, yearHint)) yearHint = +ym[1];
+
       var times = findTimes(text);
-      if(d && (!times.length || text.length < 26)) { lastDate = d; if(!times.length) return; }
-      if(!times.length){ return; }
-      var date = d || lastDate;
-      if(!date){ missed++; return; }
+      var date = findDate(text, yearHint);
+
+      /* a day heading: "الثلاثاء 8 ديسمبر" or a bare date */
+      var cells = splitCells(text);
+      var words = cleanLabel(text).split(' ');
+      var hasWeekday = cells.some(isWeekdayToken) || words.some(isWeekdayToken);
+      var looksLikeHeading = !!date && !times.length && (hasWeekday || words.length <= 4);
+      if(looksLikeHeading){
+        curDate = date; sawDate = true; pending = null;
+        return;
+      }
+
+      if(!times.length){
+        /* the line under a lesson row is that lesson's title */
+        if(pending && !pending.title && !isCountLine(text) && !(date && words.length <= 4)){
+          pending.title = cleanLabel(text).slice(0, 160);
+          return;
+        }
+        if(!isCountLine(text)) skipped.push(text);
+        return;
+      }
+
+      /* a row: it needs a day above it (or a date on the same line) */
+      if(date){ curDate = date; sawDate = true; }
+      if(!curDate){
+        skipped.push(text);
+        return;
+      }
+
       var start = times[0].hhmm;
+      /* a time with no ص/م that is small is almost always afternoon on a school timetable */
+      if(!times[0].marked){
+        var h0 = times[0].h;
+        if(h0 >= 1 && h0 <= 7) start = pad(h0 + 12) + ':' + times[0].hhmm.slice(3);
+      }
       var mins = defMins;
       if(times[1]){
-        var a = (+times[0].hhmm.slice(0, 2)) * 60 + (+times[0].hhmm.slice(3));
+        var a = (+start.slice(0, 2)) * 60 + (+start.slice(3));
         var b = (+times[1].hhmm.slice(0, 2)) * 60 + (+times[1].hhmm.slice(3));
-        if(b > a) mins = b - a;
+        if(b > a && b - a <= 600) mins = b - a;
       }
+      var explicitMins = minutesOf(text);
+      if(!times[1] && explicitMins) mins = explicitMins;
+
+      /* what is left once the times, the minutes and the separators are gone */
       var rest = text;
-      [d ? d.raw : null].forEach(function(r){ if(r) rest = rest.split(r).join(' '); });
-      times.forEach(function(t){
-        var hh = t.hhmm;
-        var h12 = +hh.slice(0, 2), mi = hh.slice(3);
-        var ap = h12 >= 12 ? 'PM' : 'AM'; var h = h12 % 12; if(h === 0) h = 12;
-        rest = rest.split(hh).join(' ').split(h + ':' + mi + ' ' + ap).join(' ');
-        rest = rest.split(h + ':' + mi + ap).join(' ');
+      times.slice().sort(function(x, y){ return y.at - x.at; }).forEach(function(t){
+        rest = rest.slice(0, t.at) + ' ' + rest.slice(t.at + t.len);
       });
-      rest = cleanLabel(rest.replace(/\d+\s*(?:دقيقة|دقايق|دقائق|min|mins|minutes)\b/gi, ' '));
-      var parts = rest.split(/\s*[|·]\s*|\s+[—–]\s+|\s+-\s+/).map(cleanLabel).filter(Boolean);
+      rest = rest.replace(/(\d{1,3})\s*(?:دقيقة|دقايق|دقائق|دق|د|min(?:ute)?s?|m)(?![A-Za-z\u0621-\u064a])/i, ' ');
+      rest = cleanLabel(rest);
+
+      var parts = splitCells(rest).filter(function(p){ return !isSessionLabel(p) && !isCountLine(p); });
       var w = '';
-      if(parts.length > 1 && WEIGHT[parts[parts.length - 1]]){ w = WEIGHT[parts.pop()]; }
+      if(parts.length > 1 && WEIGHT[parts[parts.length - 1].toLowerCase()]){
+        w = WEIGHT[parts.pop().toLowerCase()];
+      }
       var subject = parts[0] || '';
-      var title = parts.slice(1).join(' — ');
-      if(!subject){ missed++; return; }
-      out.push({ date: date.y + '-' + pad(date.m) + '-' + pad(date.d), start: start, mins: mins, subject: subject, title: title, w: w });
+      var title = parts.slice(1).join(' · ');
+      if(!subject){
+        skipped.push(text);
+        return;
+      }
+
+      var row = {
+        date: curDate.y + '-' + pad(curDate.m) + '-' + pad(curDate.d),
+        start: start,
+        mins: mins,
+        subject: subject,
+        title: title,
+        w: w
+      };
+      out.push(row);
+      pending = (!title) ? row : null;
     });
-    return { rows: out, missed: missed };
+
+    return { rows: dedupe(out), skipped: skipped, sawDate: sawDate };
+  }
+
+  function dedupe(rows){
+    var seen = {}, out = [];
+    rows.forEach(function(r){
+      var k = r.date + '|' + r.start + '|' + r.subject;
+      if(seen[k]) return;
+      seen[k] = 1;
+      out.push(r);
+    });
+    out.sort(function(a, b){
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : (a.start < b.start ? -1 : (a.start > b.start ? 1 : 0)));
+    });
+    return out;
   }
 
   function toCSV(rows){
@@ -4642,6 +4892,7 @@ initApp();
   SD.pdfImport = function(file){
     var ta = document.getElementById('impText');
     if(!ta) return;
+    SD.pdfReport = null;
     progressRow();
     status(SD.T('Reading the PDF') + '…', 6);
     var nameEl = document.getElementById('impFileName');
@@ -4653,10 +4904,7 @@ initApp();
         pdfjs.getDocument({ data: new Uint8Array(fr.result) }).promise.then(function(pdf){
           var pages = [], i = 1;
           function next(){
-            if(i > pdf.numPages){
-              finish(pages);
-              return;
-            }
+            if(i > pdf.numPages){ finish(pages); return; }
             status(SD.T('Reading page {n} of {t}').replace('{n}', i).replace('{t}', pdf.numPages), 10 + (80 * i / pdf.numPages));
             pdf.getPage(i).then(function(page){
               page.getTextContent({ normalizeWhitespace: true }).then(function(tc){
@@ -4669,6 +4917,7 @@ initApp();
           next();
         }).catch(function(){
           status(SD.T('This PDF could not be opened. Try a CSV file instead.'), 100);
+          var prog = document.getElementById('impProg'); if(prog) prog.hidden = true;
         });
       };
       fr.onerror = function(){ status(SD.T('That file could not be read.'), 100); };
@@ -4679,20 +4928,235 @@ initApp();
   };
 
   function finish(lines){
-    var opts = { mins: +(document.getElementById('impDur') ? document.getElementById('impDur').value : 40) || 40 };
-    var res = rowsFromLines(lines, opts);
+    var durEl = document.getElementById('impDur');
+    var res = parseRows(lines, { mins: (durEl && +durEl.value) || 40 });
     var ta = document.getElementById('impText');
-    if(res.rows.length){
-      ta.value = 'date,start,end,subject,lesson,weight\n' + toCSV(res.rows);
-      status(SD.T('Found {n} lessons in the PDF. Check the preview, then import.').replace('{n}', res.rows.length), 100);
-    } else {
-      ta.value = lines.map(function(l){ return l.text; }).join('\n');
-      status(SD.T('No lessons were recognised automatically. The text of the PDF is in the box below so you can fix the rows.'), 100);
-    }
     var prog = document.getElementById('impProg');
     if(prog) prog.hidden = true;
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
+
+    if(res.rows.length){
+      ta.value = 'date,start,end,subject,lesson,weight\n' + toCSV(res.rows);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      SD.pdfReport = { found: res.rows.length, skipped: res.skipped };
+      var msg = SD.T('Found {n} lessons in the PDF. Check the preview, then import.').replace('{n}', res.rows.length);
+      if(res.skipped.length) msg += ' ' + SD.T('{n} other lines were not lessons and were left out.').replace('{n}', res.skipped.length);
+      status(msg, 100);
+      var st = document.getElementById('impStatus');
+      if(st) st.textContent = msg;
+      return;
+    }
+
+    /* nothing recognised: do not pour the raw text into the row box */
+    ta.value = '';
+    var prev = document.getElementById('impPreview');
+    if(prev){ prev.innerHTML = ''; prev.hidden = true; }
+    var ok = document.getElementById('impConfirm');
+    if(ok){ ok.disabled = true; ok.textContent = SD.T('Import'); }
+    SD.pdfReport = { found: 0, skipped: res.skipped, empty: true };
+    var st2 = document.getElementById('impStatus');
+    var box = document.getElementById('impErrors');
+    if(box){
+      box.innerHTML = '';
+      box.hidden = false;
+      box.appendChild(SD.el('b', '', SD.T('No lessons were found in this PDF')));
+      box.appendChild(SD.el('div', '', SD.T('StudyDesk could not find day headings or lesson times in it. If the timetable is a scan or a photo, paste the rows below instead.')));
+      res.skipped.slice(0, 8).forEach(function(s){ box.appendChild(SD.el('div', 'imp-sample', s)); });
+      if(res.skipped.length > 8) box.appendChild(SD.el('div', 'imp-sample', '…'));
+    }
+    if(st2) st2.textContent = SD.T('No lessons were recognised automatically.');
   }
+})();
+
+/* ---- features-export.js ---- */
+/* ================= the timetable as a PDF ================= */
+(function(){
+  var SD = window.SD;
+
+  function list(){ return (SD.bridge && SD.bridge.lessons) ? SD.bridge.lessons() : []; }
+  function ar(){ return !!(SD.lang && SD.lang() === 'ar'); }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function num(v){
+    var s = String(v === undefined || v === null ? '' : v);
+    if(!ar()) return s;
+    var map = '٠١٢٣٤٥٦٧٨٩';
+    return s.replace(/\d/g, function(d){ return map.charAt(+d); });
+  }
+  function T(s){ return SD.T(s); }
+
+  function parseISO(iso){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function timeLabel(hhmm){
+    var m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    if(!m) return hhmm || '';
+    var h = +m[1], mi = m[2];
+    var ap = h >= 12 ? (ar() ? 'م' : 'PM') : (ar() ? 'ص' : 'AM');
+    h = h % 12; if(h === 0) h = 12;
+    return num(h) + ':' + num(mi) + ' ' + ap;
+  }
+  function dayLabel(iso){
+    var d = parseISO(iso);
+    if(!d) return iso;
+    try {
+      return d.toLocaleDateString(ar() ? 'ar-EG' : 'en-GB', { weekday:'long', day:'numeric', month:'long' });
+    } catch(e){
+      return iso;
+    }
+  }
+  function weightWord(w){
+    if(w === 'heavy') return T('Heavy');
+    if(w === 'light') return T('Light');
+    return T('Medium');
+  }
+  /* "1 lesson", "2 lessons", "6 حصص" */
+  function lessonsLabel(n){
+    if(ar()){
+      if(n === 1) return num(n) + ' حصة';
+      if(n === 2) return 'حصتين';
+      if(n >= 3 && n <= 10) return num(n) + ' حصص';
+      return num(n) + ' حصة';
+    }
+    return num(n) + ' ' + (n === 1 ? 'lesson' : 'lessons');
+  }
+
+  function build(){
+    var rows = list().slice();
+    if(!rows.length) return null;
+    rows.sort(function(a, b){
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : (a.start < b.start ? -1 : (a.start > b.start ? 1 : 0)));
+    });
+
+    var byDay = {}, order = [];
+    rows.forEach(function(l){
+      if(!byDay[l.date]){ byDay[l.date] = []; order.push(l.date); }
+      byDay[l.date].push(l);
+    });
+    order.sort();
+
+    var old = document.getElementById('sdPrint');
+    if(old && old.parentNode) old.parentNode.removeChild(old);
+
+    var wrap = document.createElement('div');
+    wrap.id = 'sdPrint';
+    wrap.setAttribute('dir', ar() ? 'rtl' : 'ltr');
+    wrap.setAttribute('lang', ar() ? 'ar' : 'en');
+
+    var totalMin = 0;
+    rows.forEach(function(l){ totalMin += (l.mins || 0); });
+
+    var head = document.createElement('header');
+    head.className = 'pt-head';
+    var h1 = document.createElement('h1');
+    h1.textContent = T('Study timetable');
+    head.appendChild(h1);
+
+    var sub = document.createElement('p');
+    sub.className = 'pt-sub';
+    sub.textContent = T('From {a} to {b}').replace('{a}', dayLabel(order[0])).replace('{b}', dayLabel(order[order.length - 1]))
+      + ' · ' + lessonsLabel(rows.length)
+      + ' · ' + T('{d} days').replace('{d}', num(order.length))
+      + ' · ' + T('{m} min').replace('{m}', num(totalMin));
+    head.appendChild(sub);
+
+    var have = {};
+    rows.forEach(function(l){ if(l.w) have[l.w] = 1; });
+    if(have.heavy || have.medium || have.light){
+      var legend = document.createElement('p');
+      legend.className = 'pt-legend';
+      ['heavy', 'medium', 'light'].forEach(function(w){
+        if(!have[w]) return;
+        var chip = document.createElement('i');
+        chip.className = w;
+        legend.appendChild(chip);
+        legend.appendChild(document.createTextNode(weightWord(w) + '  '));
+      });
+      head.appendChild(legend);
+    }
+    wrap.appendChild(head);
+
+    order.forEach(function(date){
+      var items = byDay[date];
+      var mins = 0;
+      items.forEach(function(l){ mins += (l.mins || 0); });
+
+      var day = document.createElement('section');
+      day.className = 'pt-day';
+      var h2 = document.createElement('h2');
+      h2.appendChild(document.createTextNode(dayLabel(date)));
+      var meta = document.createElement('span');
+      meta.textContent = lessonsLabel(items.length) + ' · ' + T('{m} min').replace('{m}', num(mins));
+      h2.appendChild(meta);
+      day.appendChild(h2);
+
+      items.forEach(function(l){
+        var row = document.createElement('div');
+        row.className = 'pt-row';
+
+        var t = document.createElement('b');
+        t.className = 'pt-t';
+        t.textContent = timeLabel(l.start);
+        row.appendChild(t);
+
+        var body = document.createElement('span');
+        body.className = 'pt-b';
+        var subj = document.createElement('strong');
+        subj.textContent = l.subject || l.title || '';
+        body.appendChild(subj);
+        if(l.title && l.title !== l.subject){
+          var ti = document.createElement('em');
+          ti.textContent = l.title;
+          body.appendChild(ti);
+        }
+        row.appendChild(body);
+
+        if(l.w){
+          var w = document.createElement('i');
+          w.className = 'pt-w ' + l.w;
+          w.title = weightWord(l.w);
+          row.appendChild(w);
+        }
+
+        var dur = document.createElement('span');
+        dur.className = 'pt-d';
+        dur.textContent = T('{m} min').replace('{m}', num(l.mins || 0));
+        row.appendChild(dur);
+
+        day.appendChild(row);
+      });
+
+      wrap.appendChild(day);
+    });
+
+    var foot = document.createElement('p');
+    foot.className = 'pt-foot';
+    foot.textContent = T('Made with StudyDesk');
+    wrap.appendChild(foot);
+
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  SD.buildPrint = build;
+
+  SD.exportPDF = function(){
+    var wrap = build();
+    if(!wrap){ SD.toast(T('There is no timetable to export yet. Import one first.')); return false; }
+    setTimeout(function(){
+      try { window.print(); }
+      catch(e){ SD.toast(T('The print window could not open. Try again.')); }
+    }, 80);
+    return true;
+  };
+
+  function init(){
+    var btn = document.getElementById('exportBtn');
+    if(btn) btn.addEventListener('click', function(e){ e.preventDefault(); SD.exportPDF(); });
+    var done = document.getElementById('impExport');
+    if(done) done.addEventListener('click', function(e){ e.preventDefault(); SD.exportPDF(); });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 
 /* ---- features-chat.js ---- */
@@ -4930,6 +5394,66 @@ initApp();
   };
 
   /* ---- import modal: PDF support + default lesson length ---- */
+  /* a dropped file takes the same path as a picked one */
+  function wireDrop(zone){
+    var input = document.getElementById('impFile');
+    if(!zone || !input || zone.getAttribute('data-wired')) return;
+    zone.setAttribute('data-wired', '1');
+    var depth = 0;
+
+    function send(f){
+      if(!f) return;
+      if(SD.bridge && SD.bridge.importFile) SD.bridge.importFile(f);
+      else if(SD.handleImportFile) SD.handleImportFile(f);
+    }
+
+    zone.addEventListener('click', function(e){
+      if(e.target && e.target.closest && e.target.closest('label,button,a')) return;
+      input.click();
+    });
+    zone.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        input.click();
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(function(type){
+      zone.addEventListener(type, function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        if(e.dataTransfer){ try { e.dataTransfer.dropEffect = 'copy'; } catch(err){} }
+        if(type === 'dragenter') depth++;
+        zone.classList.add('drag');
+      });
+    });
+    zone.addEventListener('dragleave', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      depth = Math.max(0, depth - 1);
+      if(!depth) zone.classList.remove('drag');
+    });
+    zone.addEventListener('drop', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      depth = 0;
+      zone.classList.remove('drag');
+      var dt = e.dataTransfer;
+      var f = dt && dt.files && dt.files[0];
+      if(f) send(f);
+    });
+
+    /* a drop that misses the zone must not navigate away from the app */
+    ['dragover', 'drop'].forEach(function(type){
+      document.addEventListener(type, function(e){
+        var ov = document.getElementById('impOverlay');
+        if(!ov || ov.hidden) return;
+        if(zone.contains(e.target)) return;
+        e.preventDefault();
+      }, false);
+    });
+  }
+
   function patchImport(){
     var file = document.getElementById('impFile');
     if(file) file.setAttribute('accept', '.pdf,.csv,.json,.txt,application/pdf,text/csv,application/json,text/plain');
@@ -4943,14 +5467,21 @@ initApp();
       if(host && host.parentNode){
         var d = document.createElement('div');
         d.className = 'drop';
+        d.id = 'impDrop';
         var b = document.createElement('b');
         b.textContent = SD.T('PDF, CSV or JSON');
         var s = document.createElement('span');
         s.textContent = SD.T('Drop your timetable PDF and StudyDesk reads the lessons out of it. You see every row before anything is imported.');
-        d.appendChild(b); d.appendChild(s);
+        var hint = document.createElement('span');
+        hint.className = 'drop-hint';
+        hint.textContent = SD.T('Drop a file here, or tap to choose one');
+        d.setAttribute('role', 'button');
+        d.setAttribute('tabindex', '0');
+        d.appendChild(b); d.appendChild(s); d.appendChild(hint);
         host.parentNode.insertBefore(d, host);
       }
     }
+    wireDrop(document.getElementById('impDrop') || document.querySelector('#impOverlay .drop'));
     if(!document.getElementById('impDur')){
       var row = document.createElement('div');
       row.className = 'dur-row';
