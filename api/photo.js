@@ -8,7 +8,10 @@
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
 const MAX_BYTES = 6 * 1024 * 1024;
-const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite'];
+// Only one model actually answers for this project: the others 404 as unavailable to new users.
+const MODEL = 'gemini-3.5-flash-lite';
+const ATTEMPTS = 3;
+const PER_ATTEMPT_MS = 16000;
 
 const buckets = new Map();
 function send(res, status, payload) {
@@ -39,6 +42,7 @@ const INSTRUCTIONS = [
   '- Keep Arabic exactly as printed, including the lesson line. Do not translate.',
   '- weight: heavy for the main subjects, light for short review or reserve sessions, otherwise medium.',
   '- Never invent a subject, a lesson or a time that is not on the page. If a cell is empty, emit nothing for it.',
+  '- A subject is a school subject (عربي، رياضيات، Science، تاريخ، فلسفة، منطق، English...). Never use table labels such as جلسة، جلسات، احتياطي، ملاحظات، اليوم، الحصة as a subject.',
   '- If the photo is too blurry or is not a timetable, return {"lessons":[]}.'
 ].join('\n');
 
@@ -104,6 +108,13 @@ function cleanLessons(raw) {
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
+  });
+}
+
+function withTimeout(promise, ms, tag) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(tag)), ms);
+    promise.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
   });
 }
 
@@ -207,32 +218,51 @@ module.exports = async function handler(req, res) {
     let lastStatus = 0;
     let lastText = '';
     let lastModel = '';
+    let sawEmptyTimetable = false;
     const trail = [];
-    for (const model of MODELS) {
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       for (const api of ['generateContent', 'interactions']) {
-        const r = api === 'generateContent'
-          ? await askModel(apiKey, model, prompt, mimeType, image)
-          : await askInteractions(apiKey, model, prompt, mimeType, image);
+        let r;
+        try {
+          r = await withTimeout(
+            api === 'generateContent'
+              ? askModel(apiKey, MODEL, prompt, mimeType, image)
+              : askInteractions(apiKey, MODEL, prompt, mimeType, image),
+            PER_ATTEMPT_MS, 'timeout'
+          );
+        } catch (e) {
+          trail.push({ attempt, api, status: 0, text: false, sample: String(e && e.message || e).slice(0, 60) });
+          continue;
+        }
         lastStatus = r.status;
         const text = api === 'generateContent' ? textOf(r.json) : interactionText(r.json);
-        const sample = text ? String(text).slice(0, 120) : JSON.stringify(r.json).slice(0, 120);
-        trail.push({ model, api, status: r.status, text: !!text, sample });
-        if (!r.ok) continue;
-        if (!text) continue;
+        trail.push({
+          attempt, api, status: r.status, text: !!text,
+          sample: text ? String(text).slice(0, 100) : JSON.stringify(r.json).slice(0, 100)
+        });
+        if (!r.ok || !text) continue;
         let parsed;
-        try { parsed = pickJson(text); } catch (e) { lastText = text; lastModel = model; continue; }
-        const lessons = cleanLessons(parsed && parsed.lessons);
-        if (!lessons.length) { lastText = text; lastModel = model; continue; }
-        return send(res, 200, { lessons, model, api, count: lessons.length, ms: Date.now() - t0 });
+        try { parsed = pickJson(text); } catch (e) {
+          lastText = text; lastModel = MODEL;
+          continue;
+        }
+        const raw = parsed && Array.isArray(parsed.lessons) ? parsed.lessons : null;
+        const lessons = cleanLessons(raw);
+        if (lessons.length) {
+          return send(res, 200, { lessons, model: MODEL, api, attempt, count: lessons.length, ms: Date.now() - t0 });
+        }
+        /* a valid answer that says there are no lessons is different from a failed read */
+        if (raw && raw.length === 0) sawEmptyTimetable = true;
+        lastText = text; lastModel = MODEL;
       }
     }
     return send(res, 200, {
       lessons: [],
-      notice: lastText ? 'no_lessons' : 'provider_busy',
+      notice: sawEmptyTimetable ? 'no_lessons' : 'provider_busy',
       retryable: true,
       status: lastStatus,
       model: lastModel || null,
-      debug: lastText ? String(lastText).slice(0, 400) : null,
+      debug: lastText ? String(lastText).slice(0, 300) : null,
       trail: trail.slice(-6),
       ms: Date.now() - t0
     });
