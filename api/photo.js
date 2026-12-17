@@ -8,7 +8,7 @@
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
 const MAX_BYTES = 6 * 1024 * 1024;
-const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite'];
 
 const buckets = new Map();
 function send(res, status, payload) {
@@ -169,6 +169,8 @@ module.exports = async function handler(req, res) {
       (hint ? '\nExtra context from the student: ' + hint : '');
 
     let lastStatus = 0;
+    let lastText = '';
+    let lastModel = '';
     for (const model of MODELS) {
       const r = await askModel(apiKey, model, prompt, mimeType, image);
       lastStatus = r.status;
@@ -180,14 +182,28 @@ module.exports = async function handler(req, res) {
       const text = textOf(r.json);
       if (!text) continue;
       let parsed;
-      try { parsed = pickJson(text); } catch (e) { continue; }
+      try { parsed = pickJson(text); } catch (e) {
+        lastText = text;
+        lastModel = model;
+        continue;
+      }
       const lessons = cleanLessons(parsed && parsed.lessons);
       if (!lessons.length) {
-        return send(res, 200, { lessons: [], model, notice: 'no_lessons', ms: Date.now() - t0 });
+        lastText = text;
+        lastModel = model;
+        continue;
       }
       return send(res, 200, { lessons, model, count: lessons.length, ms: Date.now() - t0 });
     }
-    return send(res, 200, { lessons: [], notice: 'provider_busy', retryable: true, status: lastStatus, ms: Date.now() - t0 });
+    return send(res, 200, {
+      lessons: [],
+      notice: lastText ? 'no_lessons' : 'provider_busy',
+      retryable: true,
+      status: lastStatus,
+      model: lastModel || null,
+      debug: lastText ? String(lastText).slice(0, 400) : null,
+      ms: Date.now() - t0
+    });
   } catch (err) {
     return send(res, 200, { lessons: [], notice: 'internal_error', retryable: true });
   }
