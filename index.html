@@ -10071,6 +10071,8 @@ else (async()=>{
       'Found {n} lessons in the photo. Check every row, especially the times, then import.':'لقيت {n} حصة في الصورة. راجع كل سطر، وخصوصًا المواعيد، وبعدين استورد.',
       'Found {n} lessons in the photo. Check every row before importing.':'لقيت {n} حصة في الصورة. راجع كل سطر قبل ما تستورد.',
       'The photo reader could not load. Check your connection and try again, or pick a PDF.':'قارئ الصور مفتحش. اتأكد من النت وجرب تاني، أو اختار PDF.',
+      'The photo reader is busy right now. Try again in a moment.':'قارئ الصور مشغول دلوقتي. جرب تاني بعد لحظة.',
+      'I could not read this photo. Try a sharper photo, or a PDF.':'مقدرتش أقرا الصورة دي. جرب صورة أوضح، أو ابعت PDF.',
       'That photo could not be opened. Try another one.':'الصورة دي مفتحش. جرّب صورة تانية.',
       'The photo was too hard to read. Check the rows below and fix them, or paste the rows instead.':'الصورة كانت صعبة في القراءة. راجع السطور اللي تحت وصلّحها، أو الصق السطور بنفسك.',
       'Asking the AI to lay the rows out':'بسأل الـAI يرتب السطور',
@@ -10605,7 +10607,11 @@ else (async()=>{
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: b64, mimeType: mime, month: month })
-      }).then(function(r){ return r.json(); }).then(function(j){
+      }).then(function(r){
+        if(!r.ok) throw new Error('offline');
+        return r.json();
+      }).then(function(j){
+        if(j && j.notice === 'provider_busy') throw new Error('busy');
         if(!j || !Array.isArray(j.lessons) || !j.lessons.length) throw new Error('no-vision');
         return j.lessons;
       });
@@ -10706,7 +10712,25 @@ else (async()=>{
       }
       offerTimes(got.rows, got.noTime);
       return { rows: all.length, via: 'vision' };
-    }).catch(function(){
+    }).catch(function(err){
+      /* the reader answered: retrying is better than a slow browser read that cannot do times */
+      if(err && (err.message === 'busy' || err.message === 'no-vision')){
+        progDone();
+        var box = $('impErrors');
+        if(box){
+          box.innerHTML = '';
+          box.hidden = false;
+          var b = document.createElement('b');
+          b.textContent = err.message === 'busy'
+            ? T('The photo reader is busy right now. Try again in a moment.')
+            : T('I could not read this photo. Try a sharper photo, or a PDF.');
+          box.appendChild(b);
+        }
+        status(err.message === 'busy'
+          ? T('The photo reader is busy right now. Try again in a moment.')
+          : T('I could not read this photo. Try a sharper photo, or a PDF.'));
+        throw err;
+      }
       return browserPhoto(file, name);
     });
   };
