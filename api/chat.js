@@ -16,22 +16,38 @@ function normalizeTerm(value) {
 function tokenize(value) {
  return normalizeTerm(value).split(/\s+/).filter(token => token.length > 1);
 }
-function retrieveCurriculum(query, limit = 6) {
- const chunks = Array.isArray(CURRICULUM_INDEX.chunks) ? CURRICULUM_INDEX.chunks : [];
- if (!chunks.length) return [];
+// Tokenize the index once at cold start instead of rebuilding every document on each request.
+const CURRICULUM_DOCS = (Array.isArray(CURRICULUM_INDEX.chunks) ? CURRICULUM_INDEX.chunks : []).map(chunk => {
+ const tokens = tokenize(chunk.text);
+ const counts = Object.create(null);
+ for (const token of tokens) counts[token] = (counts[token] || 0) + 1;
+ return { chunk, counts, length: tokens.length };
+});
+function retrieveCurriculum(query, context, limit = 6) {
  const terms = [...new Set(tokenize(query))];
- if (!terms.length) return [];
- const docs = chunks.map(chunk => {
-  const tokens = tokenize(chunk.text);
-  const counts = Object.create(null);
-  for (const token of tokens) counts[token] = (counts[token] || 0) + 1;
-  return { chunk, tokens, counts, length: tokens.length };
- });
+ if (!terms.length || !CURRICULUM_DOCS.length) return [];
+ let docs = CURRICULUM_DOCS;
+ const grade = context && typeof context.grade === 'string' ? normalizeTerm(context.grade) : '';
+ const termText = context && typeof context.term === 'string' ? context.term : '';
+ const termMatch = termText.match(/(?:term|semester)?\\s*([12])\\b/i);
+ const term = termMatch ? termMatch[1] : '';
+ const subject = context && typeof context.subject === 'string' ? normalizeTerm(context.subject) : '';
+ if (grade) {
+  const scoped = docs.filter(doc => normalizeTerm(doc.chunk.grade) === grade);
+  if (scoped.length) docs = scoped;
+ }
+ if (term) {
+  const scoped = docs.filter(doc => String(doc.chunk.term) === term);
+  if (scoped.length) docs = scoped;
+ }
+ if (subject) {
+  const scoped = docs.filter(doc => normalizeTerm(doc.chunk.subject) === subject || normalizeTerm(doc.chunk.subjectId || '') === subject);
+  if (scoped.length) docs = scoped;
+ }
+ if (!docs.length) return [];
  const avgLength = docs.reduce((sum, doc) => sum + doc.length, 0) / Math.max(1, docs.length);
  const df = Object.create(null);
- for (const term of terms) {
-  df[term] = docs.reduce((sum, doc) => sum + (doc.counts[term] ? 1 : 0), 0);
- }
+ for (const term of terms) df[term] = docs.reduce((sum, doc) => sum + (doc.counts[term] ? 1 : 0), 0);
  const k1 = 1.35, b = 0.72;
  const ranked = [];
  for (const doc of docs) {
@@ -72,7 +88,7 @@ module.exports=async function handler(req,res){
   const context=JSON.stringify(body.context||{}).slice(0,12000);
   const quizMode=!!(body.context&&body.context.quizGeneration);
   const curriculumQuery = [message, body.context && body.context.subject, body.context && body.context.grade, body.context && body.context.term].filter(Boolean).join(' ');
-  const retrieved = retrieveCurriculum(curriculumQuery, 6);
+  const retrieved = retrieveCurriculum(curriculumQuery, body.context || {}, 6);
   const ragEnabled = Array.isArray(CURRICULUM_INDEX.chunks) && CURRICULUM_INDEX.chunks.length > 0;
   const curriculumContext = retrieved.map((item, index) =>
    '['+(index+1)+'] Subject: '+item.subject+' | Grade: '+item.grade+' | Term: '+item.term+' | Page: '+item.page+'\n'+item.text
