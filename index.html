@@ -4517,7 +4517,7 @@ initApp();
       var g = gradeById(state.grade);
       var termData = g && g.terms ? g.terms[state.term] : null;
       return {
-        grade: g ? g.name_en : 'Secondary 1',
+        grade: g ? ({p4:'Primary 4',p5:'Primary 5',p6:'Primary 6',prep1:'Preparatory 1',prep2:'Preparatory 2',prep3:'Preparatory 3',sec1:'Secondary 1',sec2:'Secondary 2'}[g.id] || g.name_en) : 'Secondary 1',
         gradeId: g ? g.id : 'sec1',
         term: 'Term ' + state.term,
         schoolYear: termData && termData.year ? termData.year : ''
