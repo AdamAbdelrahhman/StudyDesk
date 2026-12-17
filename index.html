@@ -2961,6 +2961,7 @@ function initApp(){
       language: 'answer in the language the student writes in',
       grade: curriculumContext ? curriculumContext.grade : 'Secondary 1',
       term: curriculumContext ? curriculumContext.term : 'Term 1',
+      schoolYear: curriculumContext ? curriculumContext.schoolYear : '',
       timetableLessons: lessons.length,
       today: lessonsOn(isoOf(new Date())).map(function(l){
         return { subject: l.subject, lesson: l.title, start: l.start, minutes: l.mins };
