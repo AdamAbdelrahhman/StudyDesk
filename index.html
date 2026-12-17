@@ -1964,6 +1964,63 @@ body[data-theme="nocturne"] .gl-card{border-radius:6px}
 }
 </style>
 
+<style id="sessionsAsTasksCss">
+/* ================================================================
+   Sessions from the timetable, listed as tasks.
+   Same row shape as his own tasks, a quieter rail so the two kinds
+   stay tellable apart, and one shared completion flag.
+   ================================================================ */
+#tasks .task.task-sess{
+  box-shadow:inset 2px 0 0 rgba(201,169,106,.20);
+  border-top-style:dashed;
+}
+html[dir="rtl"] #tasks .task.task-sess{box-shadow:inset -2px 0 0 rgba(201,169,106,.20)}
+#tasks .task.task-sess.done{box-shadow:inset 2px 0 0 rgba(201,169,106,.10)}
+html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,169,106,.10)}
+#tasks .task .flag.flag-sess{color:var(--gold-dim);letter-spacing:.14em}
+
+/* the odometer lays its digits out on the flex main axis, so in Arabic a
+   count of 12 was reading as 21. Numbers stay left to right everywhere. */
+.odo{direction:ltr;unicode-bidi:isolate}
+
+#tasks .task-sep{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin-top:16px;padding:14px 2px 9px;border-top:1px solid var(--line);
+  font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);
+}
+#tasks .task-sep i{font-style:normal;letter-spacing:.1em;color:var(--gold-dim);white-space:nowrap}
+
+#tasks .task-more{
+  align-self:flex-start;margin-top:13px;padding:7px 14px;border-radius:999px;
+  border:1px solid var(--line);background:transparent;color:var(--gold);
+  font-family:inherit;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  cursor:pointer;transition:border-color .16s ease,background .16s ease;
+}
+#tasks .task-more:hover{border-color:var(--gold-dim);background:rgba(201,169,106,.07)}
+#tasks .task-more:focus-visible{outline:2px solid var(--gold-dim);outline-offset:2px}
+
+/* the tick that sits on a session in Today's sessions and in a calendar day */
+.sess .sessbox{
+  width:18px;height:18px;flex:0 0 18px;margin:0;padding:0;border-radius:6px;
+  border:1px solid rgba(201,169,106,.42);background:transparent;color:transparent;
+  font-size:10px;line-height:1;display:grid;place-items:center;cursor:pointer;
+  transition:all .16s ease;
+}
+.sess .sessbox:hover{border-color:var(--gold);background:rgba(201,169,106,.1)}
+.sess .sessbox:focus-visible{outline:2px solid var(--gold-dim);outline-offset:2px}
+.sess.done .sessbox{background:var(--gold);border-color:var(--gold);color:#141110}
+.sess.done .m b{color:var(--muted-2);text-decoration:line-through;text-decoration-color:rgba(201,169,106,.4)}
+.sess.done .t{color:var(--muted-2)}
+.sess.done .dur{opacity:.55}
+.cal .d i.les.done{color:var(--muted-2);opacity:.55;text-decoration:line-through}
+.cal .d i.les.done::before{content:'✓ ';text-decoration:none}
+
+@media (max-width:640px){
+  .sess .sessbox{width:17px;height:17px;flex:0 0 17px}
+  #tasks .task-sep{font-size:8.5px;letter-spacing:.12em}
+}
+</style>
+
 <body>
 <div class="app">
 
@@ -2621,18 +2678,90 @@ function initApp(){
     catch(e){ toast('This browser blocked local storage, so tasks last only until you close the page.'); }
   }
 
+  /* ================= sessions as tasks =================
+     The timetable (STORE) and the task list (TSTORE) stay two separate stores.
+     Sessions are derived for the list, never copied into `tasks`, and ticking
+     one writes the flag back onto the session itself, so the calendar, today's
+     list and the task list all read the same state. */
+  var SESS_FIRST = 6;
+  var sessExpanded = false;
+
+  function sessionKey(l){
+    return [l.date, l.start, l.mins, l.subject || '', l.title || ''].join('|');
+  }
+
+  /* the sessions that count as work still ahead: today and everything after */
+  function taskSessions(){
+    var today = isoOf(new Date()), out = [];
+    lessons.forEach(function(l){ if(l.date >= today) out.push(l); });
+    out.sort(function(a, b){
+      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if(a.start !== b.start) return a.start < b.start ? -1 : 1;
+      return 0;
+    });
+    return out;
+  }
+
+  function setSessionDone(l, val){
+    l.done = !!val;
+    if(l.done) l.doneAt = new Date().toISOString();
+    else delete l.doneAt;
+    saveStore();
+    renderTasks();
+    renderToday();
+    renderCalendar();
+  }
+
+  /* one count for the whole list, so a session is never counted twice */
+  function workCounts(){
+    var ownDone = 0;
+    tasks.forEach(function(t){ if(t.done) ownDone++; });
+    var sess = taskSessions(), sessDone = 0;
+    sess.forEach(function(l){ if(l.done) sessDone++; });
+    return {
+      total: tasks.length + sess.length,
+      open: (tasks.length - ownDone) + (sess.length - sessDone),
+      done: ownDone + sessDone,
+      sessions: sess.length
+    };
+  }
+
   function renderStats(){
-    var open = 0, done = 0;
-    tasks.forEach(function(t){ if(t.done) done++; else open++; });
-    if($('statTasks')) $('statTasks').textContent = String(tasks.length);
-    if($('statDone')) $('statDone').textContent = String(done);
-    if($('statTasksFoot')) $('statTasksFoot').textContent = tasks.length ? (open + ' still open') : 'No tasks yet';
-    if($('statDoneFoot')) $('statDoneFoot').textContent = done ? (done + ' finished') : 'Nothing finished yet';
-    if($('progDone')) $('progDone').textContent = String(done);
+    var c = workCounts();
+    if($('statTasks')) $('statTasks').textContent = String(c.total);
+    if($('statDone')) $('statDone').textContent = String(c.done);
+    if($('statTasksFoot')) $('statTasksFoot').textContent = c.total ? (c.open + ' still open') : 'No tasks yet';
+    if($('statDoneFoot')) $('statDoneFoot').textContent = c.done ? (c.done + ' finished') : 'Nothing finished yet';
+    if($('progDone')) $('progDone').textContent = String(c.done);
   }
 
   function levelLabel(v){
     return v === 'high' ? 'High' : (v === 'low' ? 'Low' : 'Medium');
+  }
+
+  function sessionTaskRow(l){
+    var today = isoOf(new Date());
+    var row = el('div', PFX + 'task ' + PFX + 'task-sess' + (l.done ? ' ' + DONE : ''));
+    row.setAttribute('data-sess', sessionKey(l));
+
+    var box = el('button', PFX + 'box', '✓');
+    box.type = 'button';
+    box.setAttribute('aria-label', l.done ? 'Completed' : 'Complete');
+    box.setAttribute('aria-pressed', l.done ? 'true' : 'false');
+    box.addEventListener('click', function(){ setSessionDone(l, !l.done); });
+    row.appendChild(box);
+
+    var body = el('div', PFX + 'body');
+    body.appendChild(el('div', PFX + 'title', l.title || l.subject || 'Lesson'));
+    var meta = el('div', PFX + 'meta');
+    if(l.subject && l.title && l.subject !== l.title) meta.appendChild(el('span', PFX + 'chip ' + PFX + 'ar', l.subject));
+    meta.appendChild(el('span', PFX + 'when', l.date === today ? 'Today' : dayLabel(l.date)));
+    meta.appendChild(el('span', PFX + 'when', timeLabel(l.start)));
+    meta.appendChild(el('span', PFX + 'when', l.mins + ' min'));
+    body.appendChild(meta);
+    row.appendChild(body);
+    row.appendChild(el('span', PFX + 'flag ' + PFX + 'flag-sess', 'Timetable'));
+    return row;
   }
 
   function renderTasks(){
@@ -2640,14 +2769,14 @@ function initApp(){
     if(!list) return;
     list.innerHTML = '';
 
-    var open = 0, done = 0;
-    tasks.forEach(function(t){ if(t.done) done++; else open++; });
-    if($('taskPill')) $('taskPill').textContent = tasks.length + (tasks.length === 1 ? ' item' : ' items');
-    if($('taskSub')) $('taskSub').textContent = tasks.length
-      ? (open + ' open · ' + done + ' finished')
+    var c = workCounts();
+    var sess = taskSessions();
+    if($('taskPill')) $('taskPill').textContent = c.total + (c.total === 1 ? ' item' : ' items');
+    if($('taskSub')) $('taskSub').textContent = c.total
+      ? (c.open + ' open · ' + c.done + ' finished')
       : 'No tasks yet';
 
-    if(!tasks.length){
+    if(!c.total){
       var empty = el('div', PFX + 'empty');
       empty.appendChild(el('b', '', 'No tasks yet'));
       empty.appendChild(doc.createTextNode('Add one below and it shows up here.'));
@@ -2680,6 +2809,26 @@ function initApp(){
       row.appendChild(el('span', flagCls, levelLabel(t.level)));
       list.appendChild(row);
     });
+
+    if(sess.length){
+      var sep = el('div', PFX + 'task-sep');
+      sep.appendChild(el('span', '', 'From your timetable'));
+      sep.appendChild(el('i', '', sess.length + (sess.length === 1 ? ' session' : ' sessions')));
+      list.appendChild(sep);
+
+      var show = sessExpanded ? sess : sess.slice(0, SESS_FIRST);
+      show.forEach(function(l){ list.appendChild(sessionTaskRow(l)); });
+
+      if(sess.length > SESS_FIRST){
+        var more = el('button', PFX + 'task-more', sessExpanded
+          ? 'Show fewer sessions'
+          : 'Show all ' + sess.length + ' sessions');
+        more.type = 'button';
+        more.setAttribute('aria-expanded', sessExpanded ? 'true' : 'false');
+        more.addEventListener('click', function(){ sessExpanded = !sessExpanded; renderTasks(); });
+        list.appendChild(more);
+      }
+    }
     renderStats();
   }
 
@@ -2894,13 +3043,15 @@ function initApp(){
         if(day.length){
           var dots = '';
           for(var k = 0; k < Math.min(day.length, 3); k++) dots += '•';
-          var dotEl = el('i', PFX + 'les', dots);
+          var allDone = true;
+          for(var q = 0; q < day.length; q++){ if(!day[q].done){ allDone = false; break; } }
+          var dotEl = el('i', PFX + 'les' + (allDone ? ' ' + DONE : ''), dots);
           dotEl.title = tip;
           cell.appendChild(dotEl);
         }
       } else {
         day.slice(0, 2).forEach(function(l){
-          var chip = el('i', PFX + 'les', timeLabel(l.start) + ' · ' + (l.subject || l.title || 'Lesson'));
+          var chip = el('i', PFX + 'les' + (l.done ? ' ' + DONE : ''), timeLabel(l.start) + ' · ' + (l.subject || l.title || 'Lesson'));
           chip.title = tip;
           cell.appendChild(chip);
         });
@@ -2916,8 +3067,17 @@ function initApp(){
     renderDay();
   }
 
-  function sessionRow(l, withDate){
-    var row = el('div', PFX + 'sess');
+  function sessionRow(l, withDate, live){
+    var row = el('div', PFX + 'sess' + (l.done ? ' ' + DONE : ''));
+    if(live){
+      var tick = el('button', PFX + 'sessbox', '✓');
+      tick.type = 'button';
+      tick.setAttribute('aria-label', l.done ? 'Completed' : 'Complete');
+      tick.setAttribute('aria-pressed', l.done ? 'true' : 'false');
+      tick.title = l.done ? 'Completed' : 'Mark done';
+      tick.addEventListener('click', function(){ setSessionDone(l, !l.done); });
+      row.appendChild(tick);
+    }
     row.appendChild(el('span', PFX + 't', timeLabel(l.start)));
     var mid = el('div', PFX + 'm');
     mid.appendChild(el('b', '', l.title || l.subject || 'Lesson'));
@@ -2947,7 +3107,7 @@ function initApp(){
       rows.appendChild(el('div', PFX + 'empty', 'No lessons on this day.'));
       return;
     }
-    list.forEach(function(l){ rows.appendChild(sessionRow(l, false)); });
+    list.forEach(function(l){ rows.appendChild(sessionRow(l, false, true)); });
   }
 
   function renderToday(){
@@ -2973,7 +3133,7 @@ function initApp(){
       rows.appendChild(box);
       return;
     }
-    list.forEach(function(l){ rows.appendChild(sessionRow(l, false)); });
+    list.forEach(function(l){ rows.appendChild(sessionRow(l, false, true)); });
   }
 
   /* ================= schedule: parsing ================= */
@@ -3221,10 +3381,20 @@ function initApp(){
     var n = parsed.lessons.length;
     if(!n) return;
     var add = appendMode();
+    /* replacing the timetable keeps the ticks he already made on matching sessions */
+    if(!add && lessons.length){
+      var wasDone = {};
+      lessons.forEach(function(l){ if(l.done) wasDone[sessionKey(l)] = l.doneAt || ''; });
+      parsed.lessons.forEach(function(l){
+        var k = sessionKey(l);
+        if(wasDone[k] !== undefined){ l.done = true; l.doneAt = wasDone[k] || new Date().toISOString(); }
+      });
+    }
     lessons = add ? lessons.concat(parsed.lessons) : parsed.lessons.slice();
     saveStore();
     renderCalendar();
     renderToday();
+    renderTasks();
     fillSubjects();
     renderCurriculum();
     renderFocusNext();
@@ -9287,6 +9457,23 @@ initApp();
   } else {
     start();
   }
+})();
+</script>
+
+<script>
+/* Sessions-as-tasks: the Arabic for the strings this layer adds. */
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.i18n) return;
+  var D = SD.i18n.dict, R = SD.i18n.rules;
+  var add = {
+    'Timetable':'جدول',
+    'Show fewer sessions':'اعرض أقل',
+    'Mark done':'علّمها خلصت'
+  };
+  for(var k in add){ if(Object.prototype.hasOwnProperty.call(add, k) && !D[k]) D[k] = add[k]; }
+  R.push([/^(\d+) sessions?$/, '$1 حصة']);
+  R.push([/^Show all (\d+) sessions?$/, 'اعرض كل الحصص ($1)']);
 })();
 </script>
 
