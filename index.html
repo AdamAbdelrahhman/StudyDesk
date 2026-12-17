@@ -11246,5 +11246,619 @@ else (async()=>{
   else navHint();
 })();
 </script>
+<style id="lkCss">
+/* ==========================================================================
+   Session lock: a 4-digit code, then the row lifts into a ring, takes a turn,
+   goes green and folds into one glowing tile.
+   Off by default. Off = the focus page behaves exactly as it always has.
+   ========================================================================== */
+
+/* ---- the small chip under the focus timer, only while the lock is on ---- */
+#lkRow{order:5;display:none;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+#lkRow.on{display:flex}
+#lkChip{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line-soft);background:rgba(201,169,106,.05);
+  color:var(--muted);font-size:10.5px;letter-spacing:.03em;line-height:1.2;
+}
+#lkChip svg{width:13px;height:13px;fill:none;stroke:var(--gold-dim);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 13px}
+#lkChip b{font-weight:600;color:var(--gold);font-size:10.5px}
+#lkMini{
+  border:0;background:none;color:var(--muted-2);font:inherit;font-size:10.5px;cursor:pointer;
+  padding:5px 3px;text-decoration:underline;text-underline-offset:3px;
+}
+#lkMini:hover{color:var(--gold-bright)}
+#lkMini:focus-visible{outline:2px solid var(--gold-dim);outline-offset:2px;border-radius:5px}
+
+/* ---- switch, used inside the settings row ---- */
+.lk-sw{
+  position:relative;display:block;flex:0 0 36px;width:36px;height:20px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);
+  transition:background .2s ease,border-color .2s ease;
+}
+.lk-sw i{
+  position:absolute;inset-block-start:2px;inset-inline-start:2px;width:14px;height:14px;border-radius:50%;
+  background:var(--muted);transition:transform .22s cubic-bezier(.4,0,.2,1),background .2s ease;
+}
+.lk-sw[data-on="true"]{background:color-mix(in srgb,var(--gold) 30%,transparent);border-color:var(--gold-dim)}
+.lk-sw[data-on="true"] i{background:var(--gold-bright);transform:translateX(16px)}
+html[dir="rtl"] .lk-sw[data-on="true"] i{transform:translateX(-16px)}
+body[data-theme="signal"] .lk-sw{border-color:var(--line)}
+
+/* ---- the card ---- */
+#lkOv{
+  position:fixed;inset:0;margin:0;padding:18px;border:0;max-width:none;max-height:none;
+  width:100%;height:100%;display:grid;place-items:center;
+  background:rgba(6,5,4,.74);backdrop-filter:blur(7px);
+  animation:lkFade .18s ease both;
+}
+#lkOv:not([open]){display:none}
+#lkOv::backdrop{background:rgba(6,5,4,.74)}
+#lkOv.closing{animation:lkFadeOut .16s ease both}
+body[data-theme="paper"] #lkOv,body[data-theme="paper"] #lkOv::backdrop{background:rgba(31,26,20,.42)}
+body[data-theme="signal"] #lkOv,body[data-theme="signal"] #lkOv::backdrop{background:rgba(11,11,11,.34)}
+@keyframes lkFade{from{opacity:0}}
+@keyframes lkFadeOut{to{opacity:0}}
+
+#lkCard{
+  --lk-bw:56px;--lk-gap:10px;--lk-r:62px;
+  width:100%;max-width:392px;padding:26px 24px 18px;text-align:center;position:relative;overflow:hidden;
+  border:1px solid var(--line);border-radius:20px;
+  background:radial-gradient(ellipse at 50% -12%,rgba(201,169,106,.14),transparent 62%),var(--panel);
+  box-shadow:var(--elev-3);
+  transition:border-color .4s ease,background .4s ease;
+  animation:lkIn .26s cubic-bezier(.22,.9,.24,1) both;
+}
+@keyframes lkIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+#lkCard.green{
+  border-color:color-mix(in srgb,var(--green) 46%,transparent);
+  background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--green) 20%,transparent),transparent 66%),var(--panel);
+}
+body[data-theme="signal"] #lkCard{border-radius:0;border-width:2px}
+#lkCard .lk-kicker{
+  display:block;font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-dim);
+  transition:color .35s ease;
+}
+#lkCard.green .lk-kicker{color:color-mix(in srgb,var(--green) 70%,var(--muted))}
+#lkCard h2{
+  margin:9px 0 0;font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.25;letter-spacing:-.01em;
+  transition:color .3s ease;
+}
+html[dir="rtl"] #lkCard h2{font-family:var(--ar);font-weight:700;letter-spacing:0;font-size:22px}
+#lkCard.green h2{color:var(--green)}
+#lkCard .lk-sub{margin:7px auto 0;max-width:30ch;font-size:11.5px;line-height:1.65;color:var(--muted)}
+
+/* ---- stage ---- */
+#lkCard .lk-stage{position:relative;height:206px;margin:18px 0 0;display:grid;place-items:center}
+
+#lkCard .lk-orbit{
+  position:absolute;left:50%;top:50%;width:178px;height:178px;margin:-89px 0 0 -89px;
+  border-radius:50%;opacity:0;transition:opacity .35s ease;
+  background:conic-gradient(from 0deg,transparent 0 62%,color-mix(in srgb,var(--gold) 34%,transparent) 78%,transparent 92%);
+  -webkit-mask:radial-gradient(closest-side,transparent 0 95%,#000 96%);
+  mask:radial-gradient(closest-side,transparent 0 95%,#000 96%);
+}
+#lkCard .lk-stage.turn .lk-orbit{opacity:.9;animation:lkOrbit 1.5s linear infinite}
+#lkCard .lk-stage.green .lk-orbit{
+  opacity:.85;
+  background:conic-gradient(from 0deg,transparent 0 58%,color-mix(in srgb,var(--green) 52%,transparent) 76%,transparent 92%);
+  animation-duration:.9s;
+}
+#lkCard .lk-stage.fold .lk-orbit{opacity:0}
+@keyframes lkOrbit{to{transform:rotate(360deg)}}
+
+#lkCard .lk-slots{display:flex;gap:var(--lk-gap);direction:ltr;position:relative;z-index:2}
+#lkCard .lk-in{
+  width:var(--lk-bw);height:62px;padding:0;margin:0;text-align:center;
+  font-family:var(--serif);font-size:23px;line-height:62px;color:var(--text);
+  background:rgba(255,255,255,.025);border:1px solid var(--line-soft);border-radius:14px;
+  caret-color:var(--gold);outline:none;appearance:none;
+  translate:0 0;rotate:0deg;scale:1;
+  transition:translate .5s cubic-bezier(.22,.9,.24,1),scale .34s cubic-bezier(.5,0,.3,1),
+             opacity .3s ease,border-color .3s ease,background .3s ease,color .3s ease,box-shadow .3s ease;
+}
+body[data-theme="signal"] #lkCard .lk-in{border-radius:0;border-color:#0B0B0B}
+#lkCard .lk-in:focus{
+  border-color:var(--gold-dim);background:rgba(201,169,106,.07);
+  box-shadow:0 0 0 3px rgba(201,169,106,.13);
+}
+#lkCard .lk-slots.bad .lk-in{border-color:rgba(196,121,107,.6);box-shadow:0 0 0 3px rgba(196,121,107,.13)}
+
+/* where each box goes once the row lifts into a ring */
+#lkCard .lk-in:nth-child(1){--tx:calc(-1*var(--lk-r) + 1.5*var(--lk-bw) + 1.5*var(--lk-gap));--ty:0px;--cx:calc(1.5*var(--lk-bw) + 1.5*var(--lk-gap))}
+#lkCard .lk-in:nth-child(2){--tx:calc(.5*var(--lk-bw) + .5*var(--lk-gap));--ty:calc(-1*var(--lk-r));--cx:calc(.5*var(--lk-bw) + .5*var(--lk-gap))}
+#lkCard .lk-in:nth-child(3){--tx:calc(var(--lk-r) - .5*var(--lk-bw) - .5*var(--lk-gap));--ty:0px;--cx:calc(-.5*var(--lk-bw) - .5*var(--lk-gap))}
+#lkCard .lk-in:nth-child(4){--tx:calc(-1.5*var(--lk-bw) - 1.5*var(--lk-gap));--ty:var(--lk-r);--cx:calc(-1.5*var(--lk-bw) - 1.5*var(--lk-gap))}
+
+#lkCard .lk-stage.lift .lk-in{translate:var(--tx) var(--ty)}
+#lkCard .lk-stage.turn .lk-slots{animation:lkTurn 1s cubic-bezier(.45,.05,.35,1) both}
+#lkCard .lk-stage.turn .lk-in{animation:lkBoxTurn .7s ease-in-out both}
+#lkCard .lk-stage.turn .lk-in:nth-child(2){animation-delay:.07s}
+#lkCard .lk-stage.turn .lk-in:nth-child(3){animation-delay:.14s}
+#lkCard .lk-stage.turn .lk-in:nth-child(4){animation-delay:.21s}
+@keyframes lkTurn{from{rotate:0deg}to{rotate:360deg}}
+@keyframes lkBoxTurn{from{rotate:0deg}to{rotate:360deg}}
+
+#lkCard .lk-stage.green .lk-in{
+  border-color:color-mix(in srgb,var(--green) 68%,transparent);
+  background:color-mix(in srgb,var(--green) 15%,transparent);
+  color:var(--green);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 26%,transparent),0 0 26px color-mix(in srgb,var(--green) 20%,transparent);
+}
+#lkCard .lk-stage.fold .lk-in{translate:var(--cx) 0;scale:.22;opacity:0}
+
+#lkCard .lk-slots.shake{animation:lkShake .42s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes lkShake{
+  10%,90%{translate:-2px 0}20%,80%{translate:4px 0}
+  30%,50%,70%{translate:-7px 0}40%,60%{translate:7px 0}
+}
+
+/* ---- the one glowing tile it folds into ---- */
+#lkCard .lk-tile{
+  position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;
+  border-radius:22px;display:grid;place-items:center;opacity:0;scale:.45;z-index:3;
+  border:1.5px solid color-mix(in srgb,var(--green) 88%,transparent);
+  background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--green) 40%,transparent),color-mix(in srgb,var(--green) 12%,transparent));
+  box-shadow:0 0 44px color-mix(in srgb,var(--green) 42%,transparent),0 0 0 1px color-mix(in srgb,var(--green) 30%,transparent),inset 0 0 22px color-mix(in srgb,var(--green) 26%,transparent);
+  transition:opacity .28s ease,scale .5s cubic-bezier(.2,1.28,.4,1);
+}
+body[data-theme="signal"] #lkCard .lk-tile{border-radius:0}
+body[data-theme="paper"] #lkCard .lk-tile svg,body[data-theme="signal"] #lkCard .lk-tile svg{stroke:var(--green);filter:none}
+#lkCard .lk-tile.in{opacity:1;scale:1}
+#lkCard .lk-tile::before{
+  content:"";position:absolute;inset:-14px;border-radius:30px;
+  border:1px dashed color-mix(in srgb,var(--green) 26%,transparent);
+  animation:lkHalo 11s linear infinite;
+}
+body[data-theme="signal"] #lkCard .lk-tile::before{border-radius:0}
+@keyframes lkHalo{to{rotate:360deg}}
+#lkCard .lk-tile svg{width:40px;height:40px;fill:none;stroke:color-mix(in srgb,var(--green) 78%,#fff);stroke-width:2.8;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--green) 50%,transparent));stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+#lkCard .lk-tile.in svg{animation:lkCheck .42s .14s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes lkCheck{to{stroke-dashoffset:0}}
+#lkCard .lk-spark{
+  position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;margin:-2px 0 0 -2px;
+  background:var(--green);opacity:0;z-index:2;
+}
+#lkCard .lk-spark.go{animation:lkSpark .95s cubic-bezier(.2,.7,.3,1) both}
+#lkCard .lk-spark:nth-of-type(1){--sx:0px;--sy:-86px}
+#lkCard .lk-spark:nth-of-type(2){--sx:82px;--sy:-27px}
+#lkCard .lk-spark:nth-of-type(3){--sx:50px;--sy:70px}
+#lkCard .lk-spark:nth-of-type(4){--sx:-50px;--sy:70px}
+#lkCard .lk-spark:nth-of-type(5){--sx:-82px;--sy:-27px}
+@keyframes lkSpark{
+  0%{opacity:0;translate:0 0;scale:.6}
+  25%{opacity:.85}
+  100%{opacity:0;translate:var(--sx) var(--sy);scale:.35}
+}
+
+#lkCard .lk-pill{
+  display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:5px 12px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--green) 32%,transparent);
+  background:color-mix(in srgb,var(--green) 10%,transparent);color:var(--green);
+  font-size:10px;letter-spacing:.05em;display:none;
+}
+#lkCard .lk-pill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lkCard.green .lk-pill{display:inline-flex;animation:lkPill .32s ease both}
+@keyframes lkPill{from{opacity:0;transform:translateY(4px)}}
+
+#lkCard .lk-err{min-height:0;margin-top:2px;font-size:10.5px;line-height:1.5;color:var(--red);opacity:0;transition:opacity .18s ease}
+#lkCard .lk-err.on{opacity:1;min-height:16px}
+#lkCard .lk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;min-height:26px;transition:opacity .25s ease}
+#lkCard.busy .lk-foot{opacity:0;pointer-events:none}
+#lkCard .lk-foot.mid{justify-content:center}
+#lkCard .lk-link{
+  border:0;background:none;color:var(--muted-2);font:inherit;font-size:10.5px;cursor:pointer;
+  padding:6px 2px;transition:color .18s ease;
+}
+#lkCard .lk-link:hover{color:var(--gold-bright)}
+#lkCard .lk-link:focus-visible{outline:2px solid var(--gold-dim);outline-offset:2px;border-radius:5px}
+
+@media (max-width:420px){
+  #lkCard{--lk-bw:50px;--lk-gap:9px;--lk-r:56px;padding:22px 16px 14px;border-radius:18px}
+  #lkCard .lk-stage{height:186px;margin-top:12px}
+  #lkCard .lk-in{height:56px;line-height:56px;font-size:21px;border-radius:13px}
+  #lkCard h2{font-size:21px}
+  #lkCard .lk-orbit{width:158px;height:158px;margin:-79px 0 0 -79px}
+}
+@media (max-height:560px){
+  #lkCard .lk-stage{height:168px}
+  #lkCard{padding-top:18px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  #lkCard,#lkCard .lk-in,#lkCard .lk-tile,#lkOv{animation:none!important;transition:none!important}
+  #lkCard .lk-stage *,#lkCard .lk-tile::before{animation:none!important}
+}
+
+/* settings row wiring */
+#sdSettings #lkSetRow{cursor:pointer;flex-wrap:nowrap}
+#sdSettings #lkSetRow .set-right{flex:0 0 36px;width:36px;display:grid;place-items:center;color:var(--muted)}
+#sdSettings #lkSetRow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#sdSettings #lkSetRow .lk-detail{font-variant-numeric:tabular-nums}
+
+</style>
+<script id="lkJs">
+/* ==========================================================================
+   Session lock, driven by the reel: 4 boxes -> lift into a ring -> take a
+   turn -> go green -> fold into one glowing tile.
+   Off by default. Off = the focus page behaves exactly as it does today.
+   ========================================================================== */
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  var KEY = 'studydesk.sessionlock.v1';
+  var st = { code: '', on: false };
+  var mode = null, done = null, ov = null, card = null, stage = null, slots = null, tile = null;
+  var inputs = [], timers = [], open_ = false;
+  var RM = false;
+  try { RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function later(ms, fn){ timers.push(setTimeout(fn, RM ? Math.min(ms, 60) : ms)); }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+  function load(){
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(o && /^\d{4}$/.test(String(o.code || ''))){ st.code = String(o.code); st.on = !!o.on; }
+    } catch(e){}
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify({ code: st.code, on: st.on })); } catch(e){}
+  }
+  function locked(){ return st.on && /^\d{4}$/.test(st.code); }
+
+  /* ---------- the chip on the focus page ---------- */
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+
+  function buildRow(){
+    var timer = document.querySelector('#p-focus .timer');
+    if(!timer || document.getElementById('lkRow')) return;
+    var row = SD.el('div', ''); row.id = 'lkRow'; row.setAttribute('data-own', '1');
+    var chip = SD.el('span', ''); chip.id = 'lkChip';
+    var ico = SD.el('span', ''); ico.innerHTML = LOCK_SVG;
+    var label = SD.el('span', ''); label.id = 'lkChipText';
+    chip.appendChild(ico); chip.appendChild(label);
+    var mini = SD.el('button', '', L('Change code', 'تغيير الكود'));
+    mini.id = 'lkMini'; mini.type = 'button';
+    mini.addEventListener('click', function(){ openCard('setup', null); });
+    row.appendChild(chip); row.appendChild(mini);
+    timer.appendChild(row);
+  }
+
+  function paintRow(){
+    var row = document.getElementById('lkRow');
+    if(!row) return;
+    row.classList.toggle('on', locked());
+    var t = document.getElementById('lkChipText');
+    if(t) t.innerHTML = '';
+    if(t){
+      t.appendChild(SD.el('b', '', L('Locked with a code', 'مقفول بكود')));
+    }
+  }
+
+  /* ---------- the card ---------- */
+  function buildCard(){
+    if(ov) return;
+    ov = document.createElement('dialog'); ov.id = 'lkOv'; ov.setAttribute('data-own', '1');
+    ov.addEventListener('cancel', function(e){ e.preventDefault(); close(); });
+    card = SD.el('div', ''); card.id = 'lkCard';
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'lkTitle');
+
+    var kicker = SD.el('span', 'lk-kicker', 'StudyDesk'); kicker.id = 'lkKicker';
+    var h = SD.el('h2', '', ''); h.id = 'lkTitle';
+    var sub = SD.el('p', 'lk-sub', ''); sub.id = 'lkSub';
+
+    stage = SD.el('div', 'lk-stage');
+    var orbit = SD.el('div', 'lk-orbit');
+    slots = SD.el('div', 'lk-slots');
+    for(var i = 0; i < 4; i++){
+      var inp = document.createElement('input');
+      inp.className = 'lk-in'; inp.type = 'text'; inp.inputMode = 'numeric';
+      inp.maxLength = 1; inp.autocomplete = i === 0 ? 'one-time-code' : 'off';
+      inp.setAttribute('aria-label', L('Digit ' + (i + 1), 'الرقم ' + (i + 1)));
+      inp.addEventListener('input', onInput);
+      inp.addEventListener('keydown', onKey);
+      inp.addEventListener('paste', onPaste);
+      inp.addEventListener('focus', function(){ this.select(); });
+      slots.appendChild(inp); inputs.push(inp);
+    }
+    tile = SD.el('div', 'lk-tile');
+    tile.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+    var sparks = SD.el('div', ''); sparks.id = 'lkSparks';
+    for(var s = 0; s < 5; s++) sparks.appendChild(SD.el('i', 'lk-spark'));
+    stage.appendChild(orbit); stage.appendChild(slots); stage.appendChild(tile); stage.appendChild(sparks);
+
+    var err = SD.el('div', 'lk-err', ''); err.id = 'lkErr'; err.setAttribute('role', 'status');
+    var pill = SD.el('span', 'lk-pill', '');
+    pill.innerHTML = LOCK_SVG + '<span>' + L('Locked and ready', 'مقفول وجاهز') + '</span>';
+    var foot = SD.el('div', 'lk-foot'); foot.id = 'lkFoot';
+    var forgot = SD.el('button', 'lk-link', L('Forgot the code?', 'نسيت الكود؟')); forgot.type = 'button';
+    forgot.addEventListener('click', forgotCode);
+    var cancel = SD.el('button', 'lk-link', L('Cancel', 'إلغاء')); cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    foot.appendChild(forgot); foot.appendChild(cancel);
+
+    card.appendChild(kicker); card.appendChild(h); card.appendChild(sub);
+    card.appendChild(stage); card.appendChild(pill); card.appendChild(err); card.appendChild(foot);
+    ov.appendChild(card);
+    ov.addEventListener('click', function(e){ if(e.target === ov) close(); });
+    document.body.appendChild(ov);
+  }
+
+  function copy(){
+    var h = document.getElementById('lkTitle'), sub = document.getElementById('lkSub');
+    var foot = document.getElementById('lkFoot'), err = document.getElementById('lkErr');
+    if(!h) return;
+    err.textContent = ''; err.classList.remove('on');
+    if(mode === 'setup'){
+      h.textContent = L('Choose a session code', 'اختر كود الحصة');
+      sub.textContent = L('Four digits you type before each focus session.', '٤ أرقام هتكتبها قبل كل حصة تركيز.');
+      foot.classList.add('mid');
+      foot.children[0].hidden = true;
+    } else {
+      h.textContent = L('Type your session code', 'اكتب كود الحصة');
+      sub.textContent = L('The code you chose, to open this session.', 'الكود اللي اخترته، عشان تفتح الحصة.');
+      foot.classList.remove('mid');
+      foot.children[0].hidden = false;
+    }
+  }
+
+  function reset(){
+    clearTimers();
+    card.classList.remove('green', 'busy');
+    stage.className = 'lk-stage';
+    slots.classList.remove('bad', 'shake');
+    tile.classList.remove('in');
+    Array.prototype.forEach.call(stage.querySelectorAll('.lk-spark'), function(n){ n.classList.remove('go'); });
+    inputs.forEach(function(i){ i.value = ''; i.disabled = false; });
+    copy();
+  }
+
+  function openCard(m, cb){
+    buildCard();
+    mode = m; done = cb || null;
+    reset();
+    open_ = true;
+    try { ov.showModal(); } catch(e){ ov.setAttribute('open',''); }
+    document.body.classList.add('has-overlay');
+    setTimeout(function(){ try { inputs[0].focus({ preventScroll: true }); } catch(e){ inputs[0].focus(); } }, 70);
+  }
+
+  function close(){
+    if(!ov || !open_) return;
+    open_ = false;
+    clearTimers();
+    ov.classList.add('closing');
+    setTimeout(function(){
+      try { ov.close(); } catch(e){ ov.removeAttribute('open'); }
+      ov.classList.remove('closing');
+      document.body.classList.remove('has-overlay');
+      var b = document.getElementById('startBtn'); if(b) b.focus({ preventScroll: true });
+    }, RM ? 0 : 160);
+  }
+
+  /* ---------- typing ---------- */
+  function val(){ return inputs.map(function(i){ return i.value; }).join(''); }
+  function full(){ return /^\d{4}$/.test(val()); }
+
+  function onInput(e){
+    var inp = e.target, i = inputs.indexOf(inp);
+    var v = String(inp.value || '').replace(/\D/g, '');
+    if(v.length > 1){ fill(v, 0); return; }
+    inp.value = v.slice(0, 1);
+    var er = document.getElementById('lkErr');
+    if(er && er.classList.contains('on')){ er.textContent = ''; er.classList.remove('on'); }
+    if(inp.value && i < 3) inputs[i + 1].focus();
+    if(full()) later(110, submit);
+  }
+
+  function onKey(e){
+    var inp = e.target, i = inputs.indexOf(inp);
+    if(e.key === 'Backspace' && !inp.value && i > 0){ e.preventDefault(); inputs[i - 1].value = ''; inputs[i - 1].focus(); }
+    else if(e.key === 'ArrowLeft' && i > 0){ e.preventDefault(); inputs[i - 1].focus(); }
+    else if(e.key === 'ArrowRight' && i < 3){ e.preventDefault(); inputs[i + 1].focus(); }
+    else if(e.key === 'Enter'){ e.preventDefault(); submit(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); close(); }
+  }
+
+  function onPaste(e){
+    var t = (e.clipboardData || window.clipboardData).getData('text') || '';
+    var d = t.replace(/\D/g, '');
+    if(!d) return;
+    e.preventDefault(); fill(d, 0);
+  }
+
+  function fill(str, from){
+    var d = String(str).replace(/\D/g, '');
+    for(var i = 0; i < 4; i++){
+      if(i >= from && d.length){ inputs[i].value = d.charAt(0); d = d.slice(1); }
+    }
+    var next = inputs.findIndex(function(n){ return !n.value; });
+    if(next >= 0) inputs[next].focus();
+    if(full()) later(110, submit);
+  }
+
+  function submit(){
+    if(!full() || card.classList.contains('green')) return;
+    var code = val();
+    if(mode === 'setup'){
+      succeed(function(){
+        st.code = code; st.on = true; save(); paintRow(); paintSettings();
+        if(SD.toast) SD.toast(L('Session lock is on', 'قفل الحصة اتفعّل'), 'ok');
+      });
+      return;
+    }
+    if(code === st.code){
+      succeed(function(){
+        if(SD.toast) SD.toast(L('Session started', 'الحصة بدأت'), 'ok');
+        if(done) done();
+      });
+      return;
+    }
+    fail();
+  }
+
+  function fail(){
+    slots.classList.add('bad', 'shake');
+    var err = document.getElementById('lkErr');
+    err.textContent = L('That code is not right. Try again.', 'الكود مش صح. جرّب تاني.');
+    err.classList.add('on');
+    setTimeout(function(){ slots.classList.remove('shake'); }, RM ? 40 : 440);
+    setTimeout(function(){
+      inputs.forEach(function(i){ i.value = ''; });
+      slots.classList.remove('bad');
+      inputs[0].focus();
+    }, RM ? 60 : 460);
+  }
+
+  function succeed(cb){
+    var er = document.getElementById('lkErr');
+    er.textContent = ''; er.classList.remove('on');
+    slots.classList.remove('bad');
+    inputs.forEach(function(i){ i.disabled = true; });
+    card.classList.add('busy');
+    var h = document.getElementById('lkTitle'), sub = document.getElementById('lkSub');
+    stage.classList.add('lift');
+    later(380, function(){ stage.classList.add('turn'); });
+    later(1140, function(){
+      stage.classList.add('green');
+      card.classList.add('green');
+    });
+    later(1400, function(){
+      h.textContent = mode === 'setup' ? L('The lock is on', 'القفل اتفعّل') : L('Session started', 'الحصة بدأت');
+      sub.textContent = mode === 'setup'
+        ? L('You will type this code before every session.', 'هتكتب الكود ده قبل كل حصة.')
+        : L('Code checked. Go get it done.', 'الكود اتأكد. يلا بينا.');
+      stage.classList.add('fold');
+    });
+    later(1560, function(){
+      tile.classList.add('in');
+      Array.prototype.forEach.call(stage.querySelectorAll('.lk-spark'), function(n, i){
+        setTimeout(function(){ n.classList.add('go'); }, i * 55);
+      });
+    });
+    later(2760, function(){ close(); if(cb) cb(); });
+  }
+
+  function forgotCode(){
+    close();
+    if(!SD.dialog) return;
+    SD.dialog({
+      title: L('Turn the lock off?', 'تقفل قفل الحصة؟'),
+      message: L('The lock only works on this device. Turning it off lets you start sessions with no code until you set a new one.', 'القفل ده على الجهاز ده بس. لو قفلته، هتقدر تبدأ حصص من غير كود لحد ما تحط كود جديد.'),
+      confirm: L('Turn it off', 'اقفله'),
+      cancel: L('Keep it', 'سيبه'),
+      icon: '⏻'
+    }).then(function(ok){
+      if(!ok) return;
+      st.on = false; save(); paintRow(); paintSettings();
+      if(SD.toast) SD.toast(L('Session lock is off', 'قفل الحصة اتقفل'), 'ok');
+    });
+  }
+
+  /* ---------- settings row ---------- */
+  function paintSettings(){
+    var row = document.getElementById('lkSetRow');
+    if(!row) return;
+    row.setAttribute('aria-checked', locked() ? 'true' : 'false');
+    var sw = row.querySelector('.lk-sw'); if(sw) sw.setAttribute('data-on', locked() ? 'true' : 'false');
+    var d = row.querySelector('.lk-detail');
+    if(d) d.textContent = locked() ? L('On · 4 digits', 'مفعّل · ٤ أرقام') : L('Off', 'مش مفعّل');
+  }
+
+  function buildSettingsRow(){
+    var dlg = document.getElementById('sdSettings');
+    if(!dlg || dlg.querySelector('#lkSetRow')) return;
+    var shell = dlg.querySelector('.set-shell');
+    if(!shell) return;
+
+    var group = SD.el('section', 'set-group');
+    var h3 = SD.el('h3', '', L('Focus', 'التركيز'));
+    var stack = SD.el('div', 'set-stack');
+    var row = SD.el('div', 'set-row');
+    row.id = 'lkSetRow'; row.setAttribute('role', 'switch'); row.tabIndex = 0;
+    row.setAttribute('data-own', '1');
+    var lead = SD.el('span', 'set-leading');
+    lead.innerHTML = '<svg class="set-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+    var label = SD.el('span', 'set-label', L('Session lock', 'قفل الحصة'));
+    var detail = SD.el('span', 'set-detail lk-detail', '');
+    var sw = SD.el('span', 'lk-sw'); sw.appendChild(SD.el('i', ''));
+    var right = SD.el('span', 'set-right'); right.appendChild(sw);
+    row.appendChild(lead); row.appendChild(label); row.appendChild(detail); row.appendChild(right);
+    stack.appendChild(row); group.appendChild(h3); group.appendChild(stack);
+
+    var about = null;
+    Array.prototype.forEach.call(shell.querySelectorAll('.set-group h3'), function(n){
+      var t = (n.textContent || '').trim();
+      if(t === 'About' || t === 'عن التطبيق') about = n.parentNode;
+    });
+    if(about) shell.insertBefore(group, about); else shell.appendChild(group);
+
+    function toggle(){
+      if(locked()){
+        forgotCode();
+        return;
+      }
+      buildCard();
+      openCard('setup', null);
+    }
+    row.addEventListener('click', function(e){ e.preventDefault(); toggle(); });
+    row.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+    });
+    paintSettings();
+  }
+
+  function watchSettings(){
+    var obs = new MutationObserver(function(){
+      clearTimeout(watchSettings.tm);
+      watchSettings.tm = setTimeout(buildSettingsRow, 60);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* ---------- gate the start button ---------- */
+  var bypass = false;
+  function hookStart(){
+    var btn = document.getElementById('startBtn');
+    if(!btn) return;
+    btn.addEventListener('click', function(e){
+      if(bypass || !locked()) return;
+      var idle = String(btn.textContent || '').trim() === String(SD.T ? SD.T('Start session') : 'Start session').trim();
+      if(!idle) return;                       /* pausing or resuming never asks for the code */
+      e.preventDefault(); e.stopImmediatePropagation();
+      openCard('verify', function(){
+        bypass = true;
+        try { btn.click(); } finally { bypass = false; }
+      });
+    }, true);
+  }
+
+  /* ---------- boot ---------- */
+  function init(){
+    load();
+    buildRow(); paintRow();
+    hookStart();
+    watchSettings();
+    buildSettingsRow();
+    var prev = SD.onLangChange;
+    SD.onLangChange = function(){
+      if(typeof prev === 'function') prev();
+      paintRow();
+      var mini = document.getElementById('lkMini');
+      if(mini) mini.textContent = L('Change code', 'تغيير الكود');
+      if(open_) copy();
+      paintSettings();
+    };
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
+})();
+
+</script>
 </body>
  </html>
