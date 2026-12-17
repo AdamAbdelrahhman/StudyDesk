@@ -9359,6 +9359,9 @@ initApp();
 .gl button:disabled{opacity:.52;cursor:not-allowed}
 .gl-message[data-ok="true"]{color:var(--text)}
 .gl-auth-card{margin:auto 0}
+.gl-code input{text-align:center;letter-spacing:.52em;font-size:19px;padding-inline:12px 4px;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.gl-code label{letter-spacing:0}
+.gl-pass2 input{font-variant-numeric:tabular-nums}
 .gl-title:focus{outline:none}
 .gl-note{color:var(--muted)}
 #sdSettings [hidden]{display:none!important}
@@ -9369,14 +9372,38 @@ initApp();
 <script id="loginGlassJs">
 (function(){
   var SD=window.SD, SK='studydesk.login.seen.v1', view='signin', busy=false, ui={}, wasUser=false, focusBefore, inertNodes=[];
+  /* Password reset by 6-digit code. The code is made and checked on the server;
+     the browser only ever holds a signed ticket. */
+  var RESET_API=window.STUDYDESK_RESET_API||'https://studydesk-ai-zeta.vercel.app/api/reset';
+  var rst={email:'',ticket:'',reset:'',until:0}, rstTimer=null;
   var $=function(id){return document.getElementById(id);};
   var L=function(en,ar){return SD.lang()==='ar'?ar:en;};
   var auth=function(){return SD.auth;};
   var user=function(){return auth()?auth().user():null;};
   var icons='<svg viewBox="0 0 24 24" class="on" aria-hidden="true"><path d="M2.2 12S5.8 5.6 12 5.6 21.8 12 21.8 12 18.2 18.4 12 18.4 2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg><svg viewBox="0 0 24 24" class="off" aria-hidden="true"><path d="m3.4 3.4 17.2 17.2M10.2 6.2a10 10 0 0 1 11.6 5.8 14 14 0 0 1-3.7 4.2M6.6 8.1A17.4 17.4 0 0 0 2.2 12s3.6 6.4 9.8 6.4a10 10 0 0 0 3.2-.5"/></svg>';
   var googleIcon='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.8 6-14.8Z"/><path fill="#34a853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#fbbc05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2l6.8-5.2Z"/><path fill="#ea4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.9-5.9A19.5 19.5 0 0 0 24 4 20 20 0 0 0 5.8 14.9l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>';
+  function rstStop(){if(rstTimer){clearInterval(rstTimer);rstTimer=null;}}
+  function rstPaintResend(){
+    if(!ui.resend) return;
+    if(view!=='code'){ui.resend.hidden=true;return;}
+    var left=Math.max(0,Math.ceil((rst.until-Date.now())/1000));
+    ui.resend.hidden=false;
+    ui.resend.textContent=left>0?L('Send a new code in '+left+'s','كود جديد بعد '+left+' ثانية'):L('Send a new code','ابعت كود جديد');
+    ui.resend.disabled=left>0||busy;
+  }
+  function rstTick(){
+    rstStop();
+    if(!rst.until) return;
+    rstTimer=setInterval(function(){if(Date.now()>=rst.until) rstStop();rstPaintResend();},1000);
+  }
+  async function rstCall(payload){
+    var r=await fetch(RESET_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    var j={};try{j=await r.json();}catch(e){}
+    if(!r.ok){var err=new Error(j.code||'SERVER');err.code=j.code||'SERVER';err.ticket=j.ticket;err.left=j.left;err.wait=j.wait;throw err;}
+    return j;
+  }
   function message(text,ok){ui.msg.hidden=!text;ui.msg.textContent=text||'';ui.msg.dataset.ok=!!ok;}
-  function mark(){['mail','pass'].forEach(function(k){ui[k].parentElement.classList.toggle('on',!!ui[k].value);});syncGo();}
+  function mark(){['mail','pass','code','pass2'].forEach(function(k){if(ui[k]) ui[k].parentElement.classList.toggle('on',!!ui[k].value);});syncGo();}
 
   /* ================================================================
      The sign-in button sits still.
@@ -9392,6 +9419,8 @@ initApp();
   function calm(){return !!(calmMQ && calmMQ.matches);}
   function earned(){
     var mail=ui.mail.value.trim();
+    if(view==='code') return ui.code.value.replace(/\D/g,'').length===6;
+    if(view==='newpass') return ui.pass.value.length>=6 && ui.pass.value===ui.pass2.value;
     if(!mail || ui.mail.validity.typeMismatch) return false;
     if(view==='reset') return true;
     return view==='signup' ? ui.pass.value.length>=6 : !!ui.pass.value;
@@ -9439,20 +9468,30 @@ initApp();
     var p=user(), phase=auth()?auth().ready():'loading';
     var one=$('profileBtn'); if(one){one.textContent=p?Array.from(p.name||p.email||'✦')[0].toUpperCase():'✦';one.title=L('Settings','الإعدادات');one.setAttribute('aria-label',one.title);}
     if(!ui.overlay) return;
-    var reset=view==='reset', signup=view==='signup';
-    ui.title.textContent=reset?L('Reset password','استرجع كلمة السر'):signup?L('Create an account','اعمل حساب') : L('Sign in','تسجيل الدخول');
-    ui.sub.textContent=reset?L('Enter your account email and we’ll send a reset link.','اكتب إيميل حسابك عشان نبعت لك رابط تغيير كلمة السر.') : L('Open your desk on any device and pick up where you left off.','افتح مكتبك من أي جهاز وكمّل مذاكرتك من مكان ما وقفت.');
+    var reset=view==='reset', code=view==='code', fresh=view==='newpass', signup=view==='signup';
+    var away=reset||code||fresh;
+    ui.title.textContent=code?L('Enter the code','اكتب الكود'):fresh?L('Choose a new password','اختار كلمة سر جديدة'):reset?L('Reset password','استرجع كلمة السر'):signup?L('Create an account','اعمل حساب') : L('Sign in','تسجيل الدخول');
+    ui.sub.textContent=reset?L('Type your account email and we’ll send a 6-digit code.','اكتب إيميل حسابك وهنبعتلك كود ٦ أرقام.')
+      :code?L('We sent a 6-digit code to '+rst.email+'. Type it here.','بعتنالك كود ٦ أرقام على '+rst.email+'. اكتبه هنا.')
+      :fresh?L('At least six characters, and the same one twice.','٦ حروف أو أرقام على الأقل، ونفسها مرتين.')
+      :L('Open your desk on any device and pick up where you left off.','افتح مكتبك من أي جهاز وكمّل مذاكرتك من مكان ما وقفت.');
     ui.tag.textContent=L('Your study workspace','مساحة مذاكرتك');
-    ui.mailL.textContent=L('Email','الإيميل');ui.passL.textContent=L('Password','كلمة السر');
-    ui.pass.autocomplete=signup?'new-password':'current-password';
-    ui.pass.parentElement.hidden=reset;
+    ui.mailL.textContent=L('Email','الإيميل');ui.passL.textContent=(signup||fresh)?L('New password','كلمة سر جديدة'):L('Password','كلمة السر');
+    ui.codeL.textContent=L('6-digit code','كود ٦ أرقام');
+    ui.pass2L.textContent=L('Repeat the password','اكتب كلمة السر تاني');
+    ui.pass.autocomplete=(signup||fresh)?'new-password':'current-password';
+    ui.mail.parentElement.hidden=code||fresh;
+    ui.code.parentElement.hidden=!code;
+    ui.pass.parentElement.hidden=reset||code;
+    ui.pass2.parentElement.hidden=!fresh;
     ui.eye.setAttribute('aria-label',ui.pass.type==='password'?L('Show password','أظهر كلمة السر'):L('Hide password','اخفي كلمة السر'));
-    ui.goLbl.textContent=busy?L('Working…','ثانية…'):reset?L('Send reset link','ابعت رابط الاسترجاع'):signup?L('Create account','إنشاء الحساب'):L('Sign in','دخول');
-    ui.googleLabel.textContent=L('Continue with Google','كمّل بجوجل');ui.google.hidden=reset;
-    ui.switch.textContent=(signup||reset)?L('Back to sign in','ارجع لتسجيل الدخول'):L('Create an account','اعمل حساب جديد');
-    ui.reset.textContent=L('Forgot password?','نسيت كلمة السر؟');ui.reset.hidden=reset||signup;
+    ui.eye2.setAttribute('aria-label',ui.pass2.type==='password'?L('Show password','أظهر كلمة السر'):L('Hide password','اخفي كلمة السر'));
+    ui.goLbl.textContent=busy?L('Working…','ثانية…'):reset?L('Send the code','ابعت الكود'):code?L('Check the code','تحقق من الكود'):fresh?L('Save the new password','احفظ كلمة السر'):signup?L('Create account','إنشاء الحساب'):L('Sign in','دخول');
+    ui.googleLabel.textContent=L('Continue with Google','كمّل بجوجل');ui.google.hidden=away;
+    ui.switch.textContent=(away||signup)?L('Back to sign in','ارجع لتسجيل الدخول'):L('Create an account','اعمل حساب جديد');
+    ui.reset.textContent=L('Forgot password?','نسيت كلمة السر؟');ui.reset.hidden=away||signup;
     ui.guest.textContent=L('Continue without an account','كمّل من غير حساب');
-    ui.note.textContent=phase==='ready'?(reset?'':L('Signing in moves this device’s guest workspace into your account. Tasks, timetable, curriculum and settings sync.','لما تدخل، بيانات الضيف على الجهاز ده هتتنقل لحسابك. المهام والجدول والمنهج والإعدادات هتتزامن.')):
+    ui.note.textContent=phase==='ready'?(away?'':L('Signing in moves this device’s guest workspace into your account. Tasks, timetable, curriculum and settings sync.','لما تدخل، بيانات الضيف على الجهاز ده هتتنقل لحسابك. المهام والجدول والمنهج والإعدادات هتتزامن.')):
       phase==='loading'?L('Connecting. You can still continue as a guest.','جاري الاتصال. تقدر تكمّل كضيف عادي.'):
       phase==='unconfigured'?L('Online accounts aren’t set up yet. You can still study as a guest.','الحسابات أونلاين لسه مش جاهزة. تقدر تذاكر كضيف عادي.'):
       L('Couldn’t connect to sign in. Refresh when you’re online, or continue as a guest.','معرفناش نتصل عشان تسجّل الدخول. اعمل تحديث لما النت يرجع، أو كمّل كضيف.');
@@ -9461,9 +9500,16 @@ initApp();
     [ui.go,ui.google].forEach(function(b){b.disabled=busy||phase!=='ready';});
     [ui.switch,ui.reset,ui.guest,ui.x,ui.lang].forEach(function(b){b.disabled=busy;});
     ui.overlay.setAttribute('aria-busy',String(busy));
-    mark();
+    mark();rstPaintResend();
   }
-  function mode(next){view=next;message();ui.pass.value='';ui.pass.type='password';ui.eye.setAttribute('aria-pressed','false');paint();}
+  function mode(next){
+    view=next;message();
+    ui.pass.value='';ui.pass.type='password';ui.eye.setAttribute('aria-pressed','false');
+    if(ui.pass2){ui.pass2.value='';ui.pass2.type='password';ui.eye2.setAttribute('aria-pressed','false');}
+    if(ui.code) ui.code.value='';
+    if(next==='signin'||next==='signup'){rst.email='';rst.ticket='';rst.reset='';rst.until=0;rstStop();}
+    paint();
+  }
   function openLogin(){
     if(!ui.overlay || !ui.overlay.hidden) return;
     resetGo();
@@ -9495,26 +9541,94 @@ initApp();
       case 'auth/network-request-failed':return L('Check your connection and try again.','اتأكد إن النت شغال وجرّب تاني.');
       case 'auth/too-many-requests':return L('Too many tries. Wait a bit and try again.','محاولات كتير. استنى شوية وجرّب تاني.');
       case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':return L('The email or password is incorrect.','الإيميل أو كلمة السر مش صح.');
+      case 'BADCODE':return L('That code is not right. Try again.','الكود مش صح. جرّب تاني.');
+      case 'EXPIRED':return L('That code has expired. Send a new one.','الكود انتهت مدته. ابعت واحد جديد.');
+      case 'TRIES':return L('Too many wrong tries. Send a new code.','محاولات غلط كتير. ابعت كود جديد.');
+      case 'WAIT':return L('Give it a moment, then ask for a new code.','استنى شوية وبعدين اطلب كود جديد.');
+      case 'CODE':return L('Type the six digits.','اكتب الست أرقام.');
+      case 'EMAIL':return L('Enter a valid email.','اكتب إيميل صحيح.');
+      case 'WEAK':return L('Use at least six characters.','خلي كلمة السر ٦ حروف أو أرقام على الأقل.');
+      case 'SETUP':return L('Email reset isn’t switched on yet. Try again later.','الاسترجاع بالإيميل لسه مش متفعّل. جرّب تاني بعد شوية.');
+      case 'SLOW':return L('Too many tries. Wait a bit and try again.','محاولات كتير. استنى شوية وجرّب تاني.');
+      case 'NOUSER':return L('There is no account with this email.','مفيش حساب بالإيميل ده.');
+      case 'SERVER':return L('Couldn’t finish. Try again in a moment.','محصلش. جرّب كمان شوية.');
       default:return L('Couldn’t finish. Try again in a moment.','محصلش الدخول. جرّب كمان شوية.');
     }
   }
+  function busyOn(){
+    busy=true;message();paint();
+    if(ui.go){ui.go.classList.remove('done');ui.go.classList.add('busy');ui.go.setAttribute('aria-busy','true');}
+  }
+  function busyOff(){busy=false;resetGo();paint();}
+  async function startReset(email){
+    if(busy) return;
+    if(!email || ui.mail.validity.typeMismatch){message(L('Enter a valid email.','اكتب إيميل صحيح.'));ui.mail.focus();return;}
+    busyOn();
+    try{
+      var j=await rstCall({action:'start',email:email});
+      rst.email=String(email).trim().toLowerCase();rst.ticket=j.ticket;rst.reset='';
+      rst.until=Date.now()+(Number(j.wait||45)*1000);
+      busyOff();mode('code');rstTick();
+      message(L('Code sent. Check your inbox, and the spam folder too.','بعتنالك الكود. بص في بريدك، وكمان في الـ spam.'),true);
+      if(ui.code) ui.code.focus();
+    }catch(e){
+      busyOff();
+      if(e.code==='WAIT'){rst.email=String(email).trim().toLowerCase();rst.until=Date.now()+(Number(e.wait||45)*1000);}
+      message(errorText(e));
+    }
+  }
+  async function checkCode(){
+    if(busy) return;
+    var code=ui.code.value.replace(/\D/g,'');
+    if(code.length!==6){message(L('Type the six digits.','اكتب الست أرقام.'));ui.code.focus();return;}
+    busyOn();
+    try{
+      var j=await rstCall({action:'verify',ticket:rst.ticket,code:code});
+      rst.reset=j.reset;rstStop();rst.until=0;
+      busyOff();mode('newpass');
+      message(L('Code accepted. Pick your new password.','الكود صح. اختار كلمة السر الجديدة.'),true);
+      if(ui.pass) ui.pass.focus();
+    }catch(e){
+      busyOff();
+      if(e.ticket) rst.ticket=e.ticket;
+      if(ui.code) ui.code.value='';
+      mark();message(errorText(e));
+      if(ui.code) ui.code.focus();
+    }
+  }
+  async function savePassword(){
+    if(busy) return;
+    var pw=ui.pass.value, pw2=ui.pass2.value;
+    if(pw.length<6){message(L('Use at least six characters.','خلي كلمة السر ٦ حروف أو أرقام على الأقل.'));ui.pass.focus();return;}
+    if(pw!==pw2){message(L('The two passwords don’t match.','كلمتين السر مش زي بعض.'));ui.pass2.focus();return;}
+    busyOn();
+    try{
+      await rstCall({action:'complete',reset:rst.reset,password:pw});
+      var mail=rst.email;rst.reset='';rst.ticket='';
+      busyOff();mode('signin');
+      ui.mail.value=mail;mark();
+      message(L('Password changed. Sign in with the new one.','كلمة السر اتغيرت. ادخل بيها دلوقتي.'),true);
+      if(ui.pass) ui.pass.focus();
+    }catch(e){busyOff();message(errorText(e));}
+  }
   async function use(method){
-    if(busy || !auth() || auth().ready()!=='ready') return;
+    if(busy) return;
+    if(view==='code') return checkCode();
+    if(view==='newpass') return savePassword();
+    if(!auth() || auth().ready()!=='ready') return;
     var email=ui.mail.value.trim(), pw=ui.pass.value;
     if(method!=='google'){
       if(!email || ui.mail.validity.typeMismatch){message(L('Enter a valid email.','اكتب إيميل صحيح.'));ui.mail.focus();return;}
       if(view!=='reset' && !pw){message(L('Enter your password.','اكتب كلمة السر.'));ui.pass.focus();return;}
       if(view==='signup' && pw.length<6){message(L('Use at least six characters.','خلي كلمة السر ٦ حروف أو أرقام على الأقل.'));ui.pass.focus();return;}
     }
+    if(view==='reset') return startReset(email);
     busy=true;message();
     if(ui.go){ui.go.classList.remove('done');ui.go.classList.add('busy');ui.go.setAttribute('aria-busy','true');}
     paint();
     try{
       if(method==='google') await auth().google();
-      else if(view==='reset'){
-        try{await auth().reset(email);}catch(e){if(e.code!=='auth/user-not-found') throw e;}
-        message(L('If an account exists, check your inbox for the reset link.','لو الإيميل عليه حساب، هتلاقي رابط تغيير كلمة السر في بريدك.'),true);return;
-      } else await auth().account(view,email,pw);
+      else await auth().account(view,email,pw);
       try{localStorage.setItem(SK,'1');}catch(e){}
       await celebrate();
       closeLogin(true);
@@ -9531,17 +9645,19 @@ initApp();
       '<h2 class="gl-title" id="glTitle" tabindex="-1"></h2><p class="gl-sub" id="glSub"></p>'+
       '<form id="glForm" novalidate><div class="gl-f"><input id="glMail" type="email" autocomplete="username" dir="ltr" required><label for="glMail" id="glMailL"></label></div>'+
       '<div class="gl-f has-eye"><input id="glPass" type="password" autocomplete="current-password" required><label for="glPass" id="glPassL"></label><button id="glEye" class="gl-eye" aria-pressed="false" type="button">'+icons+'</button></div>'+
+      '<div class="gl-f gl-code" hidden><input id="glCode" type="text" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6" required><label for="glCode" id="glCodeL"></label></div>'+
+      '<div class="gl-f has-eye gl-pass2" hidden><input id="glPass2" type="password" autocomplete="new-password" required><label for="glPass2" id="glPass2L"></label><button id="glEye2" class="gl-eye" aria-pressed="false" type="button">'+icons+'</button></div>'+
       '<p class="gl-err gl-message" id="glMsg" role="status" aria-live="polite" hidden></p>'+
       '<button type="submit" id="glGo" class="gl-go"><span class="lbl" id="glGoLbl"></span><span class="sp" aria-hidden="true"><i></i></span><span class="tk" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></button></form>'+
       '<button type="button" id="glGoogle" class="gl-guest gl-google">'+googleIcon+'<span id="glGoogleLabel"></span></button>'+
-      '<div class="gl-auth-links"><button type="button" id="glSwitch"></button><button type="button" id="glReset"></button></div>'+
+      '<div class="gl-auth-links"><button type="button" id="glSwitch"></button><button type="button" id="glReset"></button><button type="button" id="glResend" hidden></button></div>'+
       '<button type="button" class="gl-guest" id="glGuest"></button><p class="gl-note" id="glNote"></p></div></div>'+
       '<div class="gl-face gl-back"><div class="gl-card gl-hi">'+
       '<div class="big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>'+
       '<h2 id="glHiTitle"></h2><p id="glHiSub"></p><button type="button" class="gl-enter" id="glEnter"></button></div></div>'+
       '</div></div>';
     document.body.appendChild(n);ui.overlay=n;
-    ['x','lang','tag','title','sub','form','mail','mailL','pass','passL','eye','msg','go','goLbl','google','googleLabel','switch','reset','guest','note','flip','front','hiTitle','hiSub','enter'].forEach(function(k){ui[k]=$('gl'+k[0].toUpperCase()+k.slice(1));});
+    ['x','lang','tag','title','sub','form','mail','mailL','pass','passL','eye','msg','go','goLbl','google','googleLabel','switch','reset','guest','note','flip','front','hiTitle','hiSub','enter','code','codeL','pass2','pass2L','eye2','resend'].forEach(function(k){ui[k]=$('gl'+k[0].toUpperCase()+k.slice(1));});
     ui.form.addEventListener('submit',function(e){e.preventDefault();use('email');});
     ui.google.addEventListener('click',function(){use('google');});
     ui.switch.addEventListener('click',function(){mode(view==='signin'?'signup':'signin');ui.title.focus();});
@@ -9550,7 +9666,12 @@ initApp();
     if(ui.enter) ui.enter.addEventListener('click',function(){closeLogin(true);});
     ui.lang.addEventListener('click',function(){SD.setLang(SD.lang()==='ar'?'en':'ar');});
     ui.mail.addEventListener('input',mark);ui.pass.addEventListener('input',mark);
+    ui.code.addEventListener('paste',function(){setTimeout(function(){var v=ui.code.value.replace(/\D/g,'').slice(0,6);ui.code.value=v;mark();if(v.length===6&&!busy) checkCode();},0);});
     ui.eye.addEventListener('click',function(){ui.pass.type=ui.pass.type==='password'?'text':'password';ui.eye.setAttribute('aria-pressed',ui.pass.type==='text');paint();ui.pass.focus();});
+    ui.eye2.addEventListener('click',function(){ui.pass2.type=ui.pass2.type==='password'?'text':'password';ui.eye2.setAttribute('aria-pressed',ui.pass2.type==='text');paint();ui.pass2.focus();});
+    ui.code.addEventListener('input',function(){var v=ui.code.value.replace(/\D/g,'').slice(0,6);if(v!==ui.code.value) ui.code.value=v;mark();if(v.length===6 && !busy) checkCode();});
+    ui.pass2.addEventListener('input',mark);
+    ui.resend.addEventListener('click',function(){if(busy||!rst.email) return;startReset(rst.email);});
     n.addEventListener('keydown',function(e){
       if(e.key==='Escape'){e.preventDefault();guest();}
       if(e.key!=='Tab') return;
