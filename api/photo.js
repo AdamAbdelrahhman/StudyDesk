@@ -127,6 +127,42 @@ async function askModel(apiKey, model, prompt, mimeType, data) {
   return { ok: r.ok, status: r.status, json };
 }
 
+function interactionText(json) {
+  const steps = Array.isArray(json && json.steps) ? json.steps
+    : (Array.isArray(json && json.outputs) ? json.outputs : []);
+  const parts = [];
+  steps.forEach(step => {
+    if (!step || !['model_output', 'text'].includes(step.type)) return;
+    (Array.isArray(step.content) ? step.content : []).forEach(part => {
+      if (part && part.type === 'text' && part.text) parts.push(part.text);
+    });
+  });
+  if (parts.length) return parts.join('');
+  return typeof (json && json.output_text) === 'string' ? json.output_text : '';
+}
+
+async function askInteractions(apiKey, model, prompt, mimeType, data) {
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      model,
+      store: false,
+      system_instruction: 'You read photographs of school timetables and answer with one JSON object only. Never refuse, never advise, never ask questions.',
+      input: [{
+        type: 'user_input',
+        content: [
+          { type: 'text', text: prompt },
+          { type: 'image', mime_type: mimeType, data }
+        ]
+      }],
+      generation_config: { temperature: 0.15, max_output_tokens: 4096 }
+    })
+  });
+  const json = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, json };
+}
+
 function textOf(json) {
   const cands = (json && json.candidates) || [];
   for (const c of cands) {
@@ -171,29 +207,24 @@ module.exports = async function handler(req, res) {
     let lastStatus = 0;
     let lastText = '';
     let lastModel = '';
+    const trail = [];
     for (const model of MODELS) {
-      const r = await askModel(apiKey, model, prompt, mimeType, image);
-      lastStatus = r.status;
-      if (!r.ok) {
-        if (r.status === 429 || r.status >= 500) continue;
-        if (r.status === 404 || r.status === 400) continue;
-        break;
+      for (const api of ['generateContent', 'interactions']) {
+        const r = api === 'generateContent'
+          ? await askModel(apiKey, model, prompt, mimeType, image)
+          : await askInteractions(apiKey, model, prompt, mimeType, image);
+        lastStatus = r.status;
+        const text = api === 'generateContent' ? textOf(r.json) : interactionText(r.json);
+        const sample = text ? String(text).slice(0, 120) : JSON.stringify(r.json).slice(0, 120);
+        trail.push({ model, api, status: r.status, text: !!text, sample });
+        if (!r.ok) continue;
+        if (!text) continue;
+        let parsed;
+        try { parsed = pickJson(text); } catch (e) { lastText = text; lastModel = model; continue; }
+        const lessons = cleanLessons(parsed && parsed.lessons);
+        if (!lessons.length) { lastText = text; lastModel = model; continue; }
+        return send(res, 200, { lessons, model, api, count: lessons.length, ms: Date.now() - t0 });
       }
-      const text = textOf(r.json);
-      if (!text) continue;
-      let parsed;
-      try { parsed = pickJson(text); } catch (e) {
-        lastText = text;
-        lastModel = model;
-        continue;
-      }
-      const lessons = cleanLessons(parsed && parsed.lessons);
-      if (!lessons.length) {
-        lastText = text;
-        lastModel = model;
-        continue;
-      }
-      return send(res, 200, { lessons, model, count: lessons.length, ms: Date.now() - t0 });
     }
     return send(res, 200, {
       lessons: [],
@@ -202,6 +233,7 @@ module.exports = async function handler(req, res) {
       status: lastStatus,
       model: lastModel || null,
       debug: lastText ? String(lastText).slice(0, 400) : null,
+      trail: trail.slice(-6),
       ms: Date.now() - t0
     });
   } catch (err) {
