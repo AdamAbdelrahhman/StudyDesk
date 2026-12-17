@@ -43,6 +43,8 @@ const INSTRUCTIONS = [
   '- weight: heavy for the main subjects, light for short review or reserve sessions, otherwise medium.',
   '- Never invent a subject, a lesson or a time that is not on the page. If a cell is empty, emit nothing for it.',
   '- A subject is a school subject (عربي، رياضيات، Science، تاريخ، فلسفة، منطق، English...). Never use table labels such as جلسة، جلسات، احتياطي، ملاحظات، اليوم، الحصة as a subject.',
+  '- The subject field holds a school subject name and nothing else: never a page reference such as "ص 101-105", never a table label such as جلسة، جلسات، احتياطي، ملاحظات، الحصة، اليوم, and never a fragment of the lesson line.',
+  '- These are school sessions in the afternoon and evening. A slot printed in the evening must never become a morning time: 8:00 in an evening column is 20:00, and any 24-hour time from 12:00 to 23:59 stays as printed.',
   '- If the photo is too blurry or is not a timetable, return {"lessons":[]}.'
 ].join('\n');
 
