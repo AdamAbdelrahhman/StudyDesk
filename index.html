@@ -797,14 +797,14 @@ body[data-theme="signal"] .theme-menu{border:2px solid #0B0B0B;border-radius:0}
 .cat-tools select.field{flex:0 0 auto;min-width:180px;max-width:100%}
 /* pin the field colours per theme: on wide viewports the shell repaints form
    controls with the root palette, so var() alone lands on the dark default */
-.cat-tools .field{background:#0E0C0B!important;color:#EDE7DA!important;border-color:rgba(201,169,106,.22)!important}
+.cat-tools .field{background-color:#0E0C0B!important;color:#EDE7DA!important;border-color:rgba(201,169,106,.22)!important}
 .cat-tools .field::placeholder{color:#8A8377!important}
-body[data-theme="nocturne"] .cat-tools .field{background:#0F0F12!important;color:#E9E4D8!important;border-color:rgba(217,192,137,.22)!important}
-body[data-theme="paper"] .cat-tools .field{background:#FCF8EE!important;color:#221C16!important;border-color:rgba(31,26,20,.14)!important}
+body[data-theme="nocturne"] .cat-tools .field{background-color:#0F0F12!important;color:#E9E4D8!important;border-color:rgba(217,192,137,.22)!important}
+body[data-theme="paper"] .cat-tools .field{background-color:#FCF8EE!important;color:#221C16!important;border-color:rgba(31,26,20,.14)!important}
 body[data-theme="paper"] .cat-tools .field::placeholder{color:#8E8472!important}
-body[data-theme="signal"] .cat-tools .field{background:#FFFFFF!important;color:#111111!important;border-color:rgba(20,20,20,.16)!important}
+body[data-theme="signal"] .cat-tools .field{background-color:#FFFFFF!important;color:#111111!important;border-color:rgba(20,20,20,.16)!important}
 body[data-theme="signal"] .cat-tools .field::placeholder{color:#6B6B6B!important}
-body.light .cat-tools .field{background:#FFFDF9!important;color:#1F1A14!important}
+body.light .cat-tools .field{background-color:#FFFDF9!important;color:#1F1A14!important}
 
 .cat-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .cat-seg button{border:0;background:transparent;color:var(--muted);padding:8px 14px;font-size:11.5px;letter-spacing:.04em;cursor:pointer;font-family:var(--sans)}
@@ -1100,6 +1100,345 @@ body[data-theme="paper"] .lang-sw #langBtn{color:#8A3418}
   .btn.is-bar::after{display:none!important}
   .btn.is-bar::before{transition:none!important}
   .cat-sk i::after{animation:none!important;display:none!important}
+}
+
+
+/* ================================================================
+   StudyDesk component layer
+   One internal system for every control: tokens, focus, fields,
+   buttons, menus, dialogs, tooltips, callouts, empty and busy states.
+   No third-party CSS: the four themes, RTL and the micro-interactions
+   all keep working, and every new motion falls back under reduced motion.
+   ================================================================ */
+:root{
+  --sp-1:4px;--sp-2:6px;--sp-3:8px;--sp-4:12px;--sp-5:16px;--sp-6:20px;--sp-7:24px;--sp-8:32px;
+  --fs-2xs:9.5px;--fs-xs:10.5px;--fs-sm:11.5px;--fs-md:12.5px;--fs-base:13.5px;--fs-lg:15px;--fs-xl:18px;
+  --ctl-h:36px;--ctl-h-sm:30px;
+  --elev-1:0 1px 2px rgba(0,0,0,.28);
+  --elev-2:0 10px 28px rgba(0,0,0,.36);
+  --elev-3:0 26px 68px rgba(0,0,0,.58);
+  --ring:rgba(227,200,143,.55);
+  --surface:var(--panel);
+  --surface-2:var(--bg-2);
+}
+body[data-theme="nocturne"]{--ring:rgba(235,217,174,.55);--elev-3:0 26px 68px rgba(0,0,0,.72)}
+body[data-theme="paper"]{--ring:rgba(193,80,46,.45);--elev-2:0 8px 24px rgba(31,26,20,.13);--elev-3:0 24px 58px rgba(31,26,20,.24)}
+body[data-theme="signal"]{--ring:rgba(43,68,255,.45);--elev-2:0 8px 24px rgba(11,11,11,.14);--elev-3:0 24px 58px rgba(11,11,11,.26)}
+body[data-theme="dark"],body[data-theme="nocturne"]{color-scheme:dark}
+body[data-theme="paper"],body[data-theme="signal"]{color-scheme:light}
+
+/* ---------- focus: one visible ring for every control ---------- */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--gold-bright);outline-offset:2px;
+}
+:where(.btn,.ghost,.pill,.iconbtn,.x,.menu button,.cal .d,.fcard,.branch .bh):focus-visible{outline-offset:2px}
+.field:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(201,169,106,.22)}
+:where(button,a,input,select,textarea):focus:not(:focus-visible){outline:none}
+
+/* ---------- type + rhythm: one scale across the pages ---------- */
+.eyebrow{font-size:var(--fs-2xs);letter-spacing:.26em}
+.stat .label,.count{font-size:var(--fs-2xs);letter-spacing:.18em}
+.pill{font-size:var(--fs-2xs);letter-spacing:.18em;padding:4px 10px}
+.panel-head{margin-bottom:var(--sp-5)}
+.page-head{margin-bottom:var(--sp-7)}
+.sect-tools{gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.panel-head .sub{font-size:var(--fs-sm)}
+.page-head p{font-size:var(--fs-md)}
+.legend{gap:var(--sp-5)}
+
+/* ---------- fields ---------- */
+.field{
+  min-height:var(--ctl-h);padding:8px 12px;border-radius:9px;
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.field:hover{border-color:var(--line)}
+.field:disabled,.field[readonly]{opacity:.55;cursor:not-allowed}
+.field:disabled:hover{border-color:var(--line-soft)}
+select.field{padding-right:30px;background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%}
+html[dir="rtl"] select.field{padding-right:12px;padding-left:30px;background-position:15px 52%,10px 52%}
+textarea.field{min-height:80px}
+.field::placeholder{opacity:.9}
+.sx input:focus-visible,.sx input.field:focus-visible{outline:none;box-shadow:none}
+input[type="date"].field,input[type="time"].field{min-width:0}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator{
+  opacity:.5;cursor:pointer;border-radius:4px;padding:2px;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover{opacity:.9;background:rgba(201,169,106,.14)}
+body[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+body[data-theme="nocturne"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-theme="nocturne"] input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(1)}
+body[data-theme="paper"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-theme="paper"] input[type="time"]::-webkit-calendar-picker-indicator,
+body[data-theme="signal"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-theme="signal"] input[type="time"]::-webkit-calendar-picker-indicator{filter:none}
+
+/* label, hint, error, success */
+label.lbl{font-size:var(--fs-2xs);letter-spacing:.18em;margin-bottom:var(--sp-2)}
+label.lbl[data-required]::after{content:" *";color:var(--gold);letter-spacing:0}
+.fhelp{font-size:var(--fs-sm);color:var(--muted-2);margin-top:6px;line-height:1.5}
+.ferr{
+  display:none;align-items:flex-start;gap:6px;
+  font-size:var(--fs-sm);color:#E2B4A9;margin-top:6px;line-height:1.5;
+}
+.ferr::before{content:"!";flex:0 0 auto;width:14px;height:14px;margin-top:1px;border-radius:50%;
+  display:grid;place-items:center;font-size:9px;font-weight:700;color:#141110;background:var(--red)}
+body[data-theme="paper"] .ferr,body[data-theme="signal"] .ferr{color:var(--red)}
+.field[aria-invalid="true"]{
+  border-color:rgba(196,121,107,.75)!important;
+  background:rgba(196,121,107,.07);
+  box-shadow:0 0 0 3px rgba(196,121,107,.12);
+}
+.field[aria-invalid="true"]:focus-visible{box-shadow:0 0 0 3px rgba(196,121,107,.2)}
+.field[aria-invalid="true"] + .ferr,.field[aria-invalid="true"] ~ .ferr{display:flex}
+.field.shake{animation:fieldShake .3s ease}
+@keyframes fieldShake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* ---------- buttons: variants, sizes, busy ---------- */
+.btn{
+  min-height:var(--ctl-h);padding:9px 18px;
+  transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s;
+}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.sm{min-height:var(--ctl-h-sm);padding:6px 12px;font-size:var(--fs-2xs);letter-spacing:.1em}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.4;cursor:not-allowed;transform:none!important;pointer-events:none}
+.btn.danger{color:#E8A79A;border-color:rgba(196,121,107,.45);background:rgba(196,121,107,.08)}
+.btn.danger:hover{color:#F2C0B4;border-color:rgba(196,121,107,.75);background:rgba(196,121,107,.16)}
+.btn.solid.danger{background:var(--red);border-color:var(--red);color:#FFF6F3}
+.btn.solid.danger:hover{background:#D18A7C;border-color:#D18A7C}
+body[data-theme="paper"] .btn.solid.danger{color:#FFF9F0}
+.btn[aria-busy="true"]{color:transparent!important;pointer-events:none;position:relative}
+.btn[aria-busy="true"]::after{
+  content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+  border-radius:50%;border:2px solid currentColor;border-color:var(--gold) var(--gold) transparent transparent;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn .ico{display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1}
+.ghost{min-height:var(--ctl-h-sm);padding:6px 12px;font-size:var(--fs-xs)}
+.ghost.icon,.fs-btn{padding:6px 9px}
+.iconbtn{width:30px;height:30px;flex:0 0 30px;border-radius:8px;transition:color .16s,border-color .16s,background .16s}
+.iconbtn:hover{background:rgba(201,169,106,.08)}
+.x{transition:color .16s,border-color .16s,background .16s}
+.x:hover{background:rgba(201,169,106,.08)}
+
+/* ---------- surfaces: cards and list rows ---------- */
+.panel,.stat,.fcard,.branch,.editor,.cat-row,.review{
+  transition:border-color .2s ease,background .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.fcard:hover{border-color:var(--line);box-shadow:var(--elev-1);transform:translateY(-1px)}
+.fcard:focus-within{border-color:var(--line);box-shadow:0 0 0 3px rgba(201,169,106,.1)}
+.branch:focus-within{border-color:var(--line)}
+.branch .bh:focus-visible{outline-offset:-3px;border-radius:10px}
+.cat-row:hover{border-color:var(--line);background:var(--panel-2)}
+.exam,.note,.rowitem,.task,.sess{transition:background .16s ease}
+.rowitem:hover,.note:hover{background:linear-gradient(90deg,rgba(201,169,106,.05),transparent 65%)}
+html[dir="rtl"] .rowitem:hover,html[dir="rtl"] .note:hover{background:linear-gradient(270deg,rgba(201,169,106,.05),transparent 65%)}
+.task .box:focus-visible{outline-offset:2px}
+.exam .tools,.note .tools{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.note .tools{margin-inline-start:auto}
+
+
+.exam .subj{transition:color .16s}
+.exam:hover .subj{color:var(--gold-bright)}
+.cal .d{transition:background .16s ease,box-shadow .16s ease}
+.cal .d:hover{background:rgba(201,169,106,.06)}
+.cal .d:focus-visible{outline-offset:-2px;box-shadow:inset 0 0 0 2px var(--gold-dim)}
+
+/* ---------- empty states ---------- */
+.empty{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:26px 8px 24px;text-align:center;color:var(--muted-2);font-size:var(--fs-sm);
+}
+.empty::before{
+  content:"✦";display:grid;place-items:center;
+  width:38px;height:38px;margin-bottom:10px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(201,169,106,.05);
+  color:var(--gold-dim);font-size:13px;line-height:1;
+}
+.empty b{font-size:var(--fs-base);color:var(--muted);margin-bottom:2px}
+.empty .btn{margin-top:14px}
+.empty .btn::before{content:none}
+
+/* ---------- callouts: info / warn / error / ok ---------- */
+.callout{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:11px 13px;border-radius:10px;font-size:var(--fs-sm);line-height:1.6;
+  border:1px solid var(--line-soft);background:var(--bg-2);color:var(--muted);
+}
+.callout .ci{flex:0 0 auto;font-size:12px;line-height:1.5;color:var(--gold)}
+.callout b{font-weight:500;color:var(--text)}
+.callout.warn{border-color:rgba(201,169,106,.42);background:rgba(201,169,106,.07)}
+.callout.err{border-color:rgba(196,121,107,.42);background:rgba(196,121,107,.07);color:#E2B4A9}
+.callout.err .ci{color:var(--red)}
+body[data-theme="paper"] .callout.err,body[data-theme="signal"] .callout.err{color:var(--red)}
+.callout.ok{border-color:rgba(143,176,138,.42);background:rgba(143,176,138,.08)}
+.callout.ok .ci{color:var(--green)}
+.imp-errors{border-radius:10px;font-size:var(--fs-sm)}
+
+/* ---------- menus: one shared look and feel ---------- */
+.theme-menu,.sfilter-menu{
+  border-radius:12px;padding:6px;box-shadow:var(--elev-3);
+  overscroll-behavior:contain;
+}
+.theme-menu{width:224px}
+.theme-menu button,.sfilter-menu button{
+  min-height:34px;padding:8px 10px;border-radius:8px;
+  transition:background .14s ease,color .14s ease;
+}
+.theme-menu button:focus-visible,.sfilter-menu button:focus-visible{
+  outline:none;background:rgba(201,169,106,.13);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.theme-menu .tick,.sfilter-menu .tk{color:var(--gold);font-size:11px}
+body[data-theme="nocturne"] .theme-menu button,body[data-theme="nocturne"] .sfilter-menu button{border-radius:4px}
+
+/* ---------- dialogs ---------- */
+.overlay{animation:ovIn .18s ease both}
+@keyframes ovIn{from{opacity:0}}
+.overlay .modal,.dlg{animation:dlgIn .22s cubic-bezier(.22,.9,.24,1) both}
+@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.overlay.closing{animation:ovOut .16s ease both}
+.overlay.closing .modal,.overlay.closing .dlg{animation:dlgOut .16s ease both}
+@keyframes ovOut{to{opacity:0}}
+@keyframes dlgOut{to{opacity:0;transform:translateY(6px) scale(.99)}}
+body.has-overlay{overflow:hidden}
+
+.dlg{
+  width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--elev-3);padding:22px 22px 18px;
+  max-height:calc(100vh - 48px);overflow:auto;
+}
+.dlg-head{display:flex;gap:13px;align-items:flex-start}
+.dlg-med{
+  flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--line);background:rgba(201,169,106,.07);color:var(--gold);font-size:14px;
+}
+.dlg.danger .dlg-med{border-color:rgba(196,121,107,.45);background:rgba(196,121,107,.1);color:#E8A79A}
+.dlg-copy{flex:1 1 auto;min-width:0}
+.dlg-copy h2{font-size:19px;line-height:1.3}
+.dlg-copy p{font-size:var(--fs-sm);color:var(--muted);line-height:1.65;margin-top:7px}
+.dlg .x{margin-left:auto}
+html[dir="rtl"] .dlg .x{margin-left:0;margin-right:auto}
+.dlg-body{margin-top:14px;font-size:var(--fs-sm);color:var(--muted);line-height:1.65}
+.dlg-foot{display:flex;gap:9px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+html[dir="rtl"] .dlg-foot{justify-content:flex-start}
+@media (max-width:640px){
+  .overlay .dlg{max-width:none;border-radius:18px 18px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+  .dlg-foot .btn{flex:1 1 auto;justify-content:center}
+  .overlay .modal{animation:sheetIn .24s cubic-bezier(.22,.9,.24,1) both}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(22px)}}
+}
+
+/* ---------- tooltips ---------- */
+.tip{
+  position:fixed;z-index:120;max-width:230px;pointer-events:none;
+  padding:7px 10px;border-radius:7px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--text);box-shadow:var(--elev-2);
+  font-family:var(--sans);font-size:var(--fs-sm);line-height:1.45;letter-spacing:.01em;
+  opacity:0;transform:translateY(-2px);transition:opacity .13s ease,transform .13s ease;
+}
+html[dir="rtl"] .tip{font-family:var(--ar);letter-spacing:0}
+.tip.on{opacity:1;transform:none}
+
+/* ---------- toast: status vs alert ---------- */
+.toast{
+  display:inline-flex;align-items:center;gap:9px;border-radius:12px;padding:11px 16px;
+  font-size:var(--fs-sm);box-shadow:var(--elev-2);
+}
+.toast .ti{font-size:12px;color:var(--gold);flex:0 0 auto}
+.toast.err{border-color:rgba(196,121,107,.55)}
+.toast.err .ti{color:var(--red)}
+.toast.ok{border-color:rgba(143,176,138,.5)}
+.toast.ok .ti{color:var(--green)}
+@media (max-width:640px){.toast{text-align:start}}
+
+/* ---------- busy ---------- */
+
+@media (max-width:650px){
+  /* keep the floating assistant button from sitting on the last card */
+  .page{padding-bottom:96px}
+}
+
+/* ---------- RTL for the new pieces ---------- */
+html[dir="rtl"] .callout{flex-direction:row}
+html[dir="rtl"] .ferr::before{order:1}
+html[dir="rtl"] .dlg-copy h2{letter-spacing:0}
+html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,107,.12)}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  .overlay,.overlay .modal,.dlg,.overlay.closing,.overlay.closing .modal,
+  .field.shake,.btn[aria-busy="true"]::after{
+    animation:none!important;transition:none!important;
+  }
+  .tip{transition:none!important}
+  .fcard:hover{transform:none}
+}
+
+</style>
+<style id="plannerCss">
+/* ---------- study planner + ready lessons ---------- */
+.plan-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.plan-bar .hint{font-size:11.5px;color:var(--muted);line-height:1.5}
+.dlg.plan{max-width:640px}
+.dlg.plan .dlg-body{color:var(--text)}
+.plan-grid{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.plan-field{flex:1 1 120px;min-width:0}
+.plan-field label{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.plan-field .field{width:100%}
+.plan-label{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.plan-subs{display:flex;flex-wrap:wrap;gap:6px}
+.plan-sub{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line-soft);background:transparent;color:var(--muted);
+  font-size:11.5px;line-height:1.2;cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease;
+}
+.plan-sub:hover{border-color:var(--line);color:var(--text)}
+.plan-sub[aria-pressed="true"]{border-color:var(--gold-dim);color:var(--text);background:rgba(201,169,106,.11)}
+.plan-sub .dot{width:6px;height:6px;border-radius:50%;background:var(--muted-2)}
+.plan-sub[aria-pressed="true"] .dot{background:var(--gold)}
+.plan-sub .n{color:var(--muted-2);font-size:10.5px}
+.plan-check{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:12px;color:var(--muted);cursor:pointer}
+.plan-check input{margin-top:2px;accent-color:#C9A96A}
+.plan-send{border:1px solid var(--line-soft);border-radius:11px;padding:11px 13px;background:rgba(201,169,106,.045);margin-top:14px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.plan-send b{color:var(--text);font-weight:600}
+.plan-send ul{margin:7px 0 0;padding-inline-start:16px}
+.plan-send li{margin-top:3px}
+.plan-send .never{color:var(--gold);margin-top:8px;display:block}
+.plan-day{border:1px solid var(--line-soft);border-radius:12px;padding:11px 12px;margin-top:9px;background:rgba(255,255,255,.012)}
+.plan-day-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--text)}
+.plan-day-h .tot{color:var(--muted);font-size:11px}
+.plan-block{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
+.plan-block .psub{flex:1 1 130px;min-width:0}
+.plan-block .plesson{flex:2 1 170px;min-width:0}
+.plan-block .pmins{flex:0 0 74px}
+.plan-block .field{padding:7px 9px;font-size:11.5px;border-radius:9px}
+.plan-block .x{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;color:var(--muted);border:1px solid transparent}
+.plan-block .x:hover{color:#E8A79A;border-color:rgba(196,121,107,.35)}
+.plan-note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+.plan-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.plan-wait{display:flex;align-items:center;gap:10px;padding:18px 2px;color:var(--muted);font-size:12.5px}
+.plan-wait .spinner{width:15px;height:15px;border-radius:50%;border:2px solid rgba(201,169,106,.25);border-top-color:var(--gold);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plan-err{color:#E8A79A;font-size:12px;line-height:1.6;margin-top:10px}
+.plan-empty{border:1px dashed var(--line);border-radius:12px;padding:14px;font-size:12px;color:var(--muted);line-height:1.65}
+.plan-empty .btn{margin-top:10px}
+.seed-panel{margin-top:14px}
+.seed-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.seed-note{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:8px}
+.seed-note b{color:var(--text);font-weight:600}
+.seed-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.seed-tag{font-size:10.5px;color:var(--muted);border:1px solid var(--line-soft);border-radius:999px;padding:3px 8px}
+.seed-tag.miss{color:var(--muted-2);border-style:dashed}
+.msg .plan-link{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){
+  .plan-block .psub{flex:1 1 100%}
+  .plan-block .plesson{flex:1 1 auto}
+  .plan-block .pmins{flex:0 0 66px}
+  .plan-block .x{order:3}
 }
 
 </style>
@@ -1567,6 +1906,22 @@ body[data-theme="paper"] .lang-sw #langBtn{color:#8A3418}
         </div>
       </div>
 
+      <div class="panel gold seed-panel" id="seedPanel">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="Lessons from the ministry books">Lessons from the ministry books</h2>
+            <div class="sub" id="seedSub"></div>
+          </div>
+          <span class="pill gold" id="seedPill">0 / 0</span>
+        </div>
+        <div class="seed-row">
+          <button class="btn solid sm" id="seedAdd" type="button">＋ <span data-i18n="Add Secondary 1 subjects with their lessons">Add Secondary 1 subjects with their lessons</span></button>
+          <button class="btn quiet sm" id="seedFill" type="button" data-i18n="Fill the lessons in my subjects">Fill the lessons in my subjects</button>
+        </div>
+        <div class="seed-note" id="seedNote" data-i18n="Every subject is filled the moment you add it. Books that are only scanned images are listed in dashes and stay empty, so nothing is made up.">Every subject is filled the moment you add it. Books that are only scanned images are listed in dashes and stay empty, so nothing is made up.</div>
+        <div class="seed-list" id="seedList"></div>
+      </div>
+
       <div class="sect-tools">
         <button class="btn solid sm" id="currNewSubj" type="button">＋ <span data-i18n="New subject">New subject</span></button>
         <button class="btn quiet sm" id="currFromTimetable" type="button" data-i18n="Pull from timetable">Pull from timetable</button>
@@ -1620,21 +1975,25 @@ body[data-theme="paper"] .lang-sw #langBtn{color:#8A3418}
           <button type="button">Plan my study day</button>
           <button type="button">Summarise a unit</button>
         </div>
+        <div class="plan-bar" id="planBar">
+          <button class="btn solid sm" id="planOpen" type="button">✦ <span data-i18n="Build a plan from my own lessons">Build a plan from my own lessons</span></button>
+          <span class="hint" data-i18n="The tutor plans around your real lessons, exams and free time. It shows you what will be sent first.">The tutor plans around your real lessons, exams and free time. It shows you what will be sent first.</span>
+        </div>
         <form class="chat-form" id="chatForm">
           <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask StudyDesk AI…" aria-label="Message"></textarea>
           <button class="btn solid" id="chatSend" type="submit">Send</button>
         </form>
-        <p class="chat-foot">Your message and the study data in this browser are sent to Gemini when you press Send. Nothing is saved on the server.</p>
+        <p class="chat-foot">An ordinary message sends your grade, your term and your subject names to Gemini, nothing else. Your notes, exams and timetable stay on this device unless you build a plan, and then you see the exact payload first. <button class="linkish" id="chatPeek" type="button" data-i18n="What gets sent?">What gets sent?</button></p>
       </div>
     </section>
 
     <!-- ================= IMPORT MODAL ================= -->
-    <div class="overlay" id="impOverlay" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <div class="overlay" id="impOverlay" hidden data-close-sel="#impClose">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle" aria-describedby="impHelp">
         <div class="modal-head">
           <div>
             <h2 id="impTitle">Import schedule</h2>
-            <p>Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.</p>
+            <p id="impHelp">Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.</p>
           </div>
           <button class="x" id="impClose" title="Close">✕</button>
         </div>
@@ -2673,6 +3032,23 @@ function initApp(){
   window.SD.bridge = {
     lessons: function(){ return lessons; },
     tasks: function(){ return tasks; },
+    chatContext: chatContext,
+    addLessons: function(rows){
+      var added = 0;
+      (rows || []).forEach(function(r){
+        if(!validLesson(r)) return;
+        var dup = false;
+        for(var i = 0; i < lessons.length; i++){
+          var l = lessons[i];
+          if(l.date === r.date && l.start === r.start && String(l.subject || '') === String(r.subject || '')){ dup = true; break; }
+        }
+        if(dup) return;
+        lessons.push({ date: r.date, start: r.start, mins: r.mins, subject: r.subject || '', title: r.title || '' });
+        added++;
+      });
+      if(added){ saveStore(); renderCalendar(); renderToday(); renderTasks(); }
+      return added;
+    },
     show: show,
     openImport: openImport
   };
@@ -3166,11 +3542,22 @@ initApp();
       var fr = new FileReader();
       fr.onload = function(){
         var obj = null;
-        try { obj = JSON.parse(String(fr.result || '')); } catch(e){ SD.toast(SD.T('That file is not a StudyDesk backup.')); return; }
-        if(!obj || !obj.data){ SD.toast(SD.T('That file is not a StudyDesk backup.')); return; }
-        Object.keys(obj.data).forEach(function(k){ if(k.indexOf('studydesk.') === 0) SD.write(k, obj.data[k]); });
-        SD.toast(SD.T('Backup restored. Reloading…'));
-        setTimeout(function(){ location.reload(); }, 900);
+        try { obj = JSON.parse(String(fr.result || '')); } catch(e){ SD.toast(SD.T('That file is not a StudyDesk backup.'), 'err'); return; }
+        if(!obj || !obj.data){ SD.toast(SD.T('That file is not a StudyDesk backup.'), 'err'); return; }
+        var apply = function(){
+          Object.keys(obj.data).forEach(function(k){ if(k.indexOf('studydesk.') === 0) SD.write(k, obj.data[k]); });
+          SD.toast(SD.T('Backup restored. Reloading…'), 'ok');
+          setTimeout(function(){ location.reload(); }, 900);
+        };
+        if(SD.dialog){
+          SD.dialog({
+            title: SD.T('Restore this backup?'),
+            message: SD.T('Everything saved in this browser is replaced by the backup. This cannot be undone.'),
+            confirm: SD.T('Restore'),
+            cancel: SD.T('Cancel'),
+            icon: '↥'
+          }).then(function(ok){ if(ok) apply(); });
+        } else { apply(); }
       };
       fr.readAsText(f);
     });
@@ -3416,7 +3803,7 @@ initApp();
         save(); render(); SD.fillSubjectLists();
         SD.toast(SD.T('Added {n} cards from the AI').replace('{n}', list.length));
       })
-      .catch(function(err){ SD.toast((err && err.message) || SD.T('The AI request failed.')); });
+      .catch(function(err){ SD.toast((err && err.message) || SD.T('The AI request failed.'), 'err'); });
   }
 
   SD.cards = { list: function(){ load(); return cards; }, render: render };
@@ -3635,7 +4022,7 @@ initApp();
       if(n.subject) head.appendChild(SD.el('span', 'tag', n.subject));
       var when = SD.el('span', 'count', n.updated ? new Date(n.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
       head.appendChild(when);
-      head.appendChild(SD.el('span', 'spacer'));
+      var tools = SD.el('span', 'tools');
       var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
       ed.addEventListener('click', function(){ openEditor(n); });
       var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
@@ -3643,7 +4030,8 @@ initApp();
         list = list.filter(function(x){ return x.id !== n.id; });
         save(); render(); SD.toast(SD.T('Note deleted'));
       });
-      head.appendChild(ed); head.appendChild(del);
+      tools.appendChild(ed); tools.appendChild(del);
+      head.appendChild(tools);
       row.appendChild(head);
       if(n.body) row.appendChild(SD.el('p', 'body body-preview', n.body));
       box.appendChild(row);
@@ -3739,9 +4127,20 @@ initApp();
       var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
       del.addEventListener('click', function(ev){
         ev.stopPropagation();
-        if(!window.confirm(SD.T('Delete this subject and everything in it?'))) return;
-        data.subjects = data.subjects.filter(function(x){ return x.id !== s.id; });
-        save(); render(); SD.toast(SD.T('Subject deleted'));
+        var go = function(){
+          data.subjects = data.subjects.filter(function(x){ return x.id !== s.id; });
+          save(); render(); SD.toast(SD.T('Subject deleted'));
+        };
+        if(SD.dialog){
+          SD.dialog({
+            title: SD.T('Delete this subject?'),
+            message: SD.T('This removes the subject, its units and every lesson inside it. This cannot be undone.'),
+            confirm: SD.T('Delete'),
+            cancel: SD.T('Cancel'),
+            danger: true,
+            icon: '⚠'
+          }).then(function(ok){ if(ok) go(); });
+        } else if(window.confirm(SD.T('Delete this subject and everything in it?'))){ go(); }
       });
       h.appendChild(ed); h.appendChild(del);
       h.addEventListener('click', function(){
@@ -3917,7 +4316,7 @@ initApp();
     ['catGrade','catSearch'].forEach(function(id){
       var el = SD.$(id);
       if(!el) return;
-      el.style.setProperty('background', c.bg, 'important');
+      el.style.setProperty('background-color', c.bg, 'important');
       el.style.setProperty('color', c.fg, 'important');
       el.style.setProperty('border-color', c.bd, 'important');
     });
@@ -4322,19 +4721,20 @@ initApp();
     try { fetch(api, { method: 'GET', cache: 'no-store' }).catch(function(){}); } catch(e){}
   };
 
+  /* what leaves the device on an ordinary turn: the profile only, never notes,
+     exam details, the timetable or the task list. Plan requests send their own
+     payload, after the student has seen it. */
   function trimContext(ctx){
     if(!ctx) return {};
-    var c = {
+    return {
       language: ctx.language,
       grade: ctx.grade,
       term: ctx.term,
-      timetableLessons: ctx.timetableLessons,
-      today: (ctx.today || []).slice(0, 6),
       subjects: (ctx.subjects || []).slice(0, 12),
-      tasks: (ctx.tasks || []).slice(0, 8)
+      todayLessonCount: (ctx.today || []).length
     };
-    return c;
   }
+  SD.chatContextSent = trimContext;
 
   function parseSSE(chunk, state){
     var parts = chunk.split('\n');
@@ -5281,6 +5681,1641 @@ initApp();
   } else {
     setTimeout(init, 0);
   }
+})();
+
+</script>
+<script>
+
+/* ================================================================
+   StudyDesk component layer — behaviour
+   Tooltips, dialogs, focus traps, field validation, toast kinds,
+   keyboard menus, keyboard calendar. Built on the page's own SD
+   helpers; no framework, no external requests.
+   ================================================================ */
+(function(){
+  var SD = window.SD;
+  if(!SD) return;
+  var doc = document;
+  var MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduce(){ return !!(MQ && MQ.matches); }
+  function $(id){ return doc.getElementById(id); }
+  function T(s){ return SD.T ? SD.T(s) : s; }
+  function el(tag, cls, text){ var n = doc.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+  function isAr(){ return doc.documentElement.getAttribute('dir') === 'rtl'; }
+
+  /* ---- new strings, Arabic included so a language flip covers them ---- */
+  var AR = {
+    'Write the question first.':'اكتب السؤال الأول.',
+    'Add the answer too.':'اكتب الإجابة كمان.',
+    'Pick or type a subject.':'اختار أو اكتب المادة.',
+    'Choose the exam date.':'اختار تاريخ الامتحان.',
+    'Add a title or some text.':'اكتب عنوان أو نص.',
+    'Give the subject a name.':'اكتب اسم المادة.',
+    'Type what you need to do.':'اكتب المهمة الأول.',
+    'Delete subject':'امسح المادة',
+    'Delete this subject?':'تمسح المادة دي؟',
+    'This removes the subject, its units and every lesson inside it. This cannot be undone.':'هيمسح المادة ووحداتها وكل الدروس اللي جواها. مش هينفع ترجع.',
+    'Delete':'امسح',
+    'Cancel':'إلغاء',
+    'Restore this backup?':'ترجّع النسخة دي؟',
+    'Everything saved in this browser is replaced by the backup. This cannot be undone.':'كل اللي محفوظ في المتصفح هيتستبدل بالنسخة دي. مش هينفع ترجع.',
+    'Restore':'رجّع',
+    'Close dialog':'اقفل',
+    'Search':'بحث',
+    'Filter by subject':'فلترة حسب المادة'
+  };
+  if(SD.i18n && SD.i18n.dict){ for(var k in AR){ if(!SD.i18n.dict[k]) SD.i18n.dict[k] = AR[k]; } }
+  if(SD.i18n && SD.i18n.rules){
+    SD.i18n.rules.push([/^(\d+) min$/, '$1 دقيقة']);
+    SD.i18n.rules.push([/^(\d+) min left$/, 'باقي $1 دقيقة']);
+  }
+
+  /* ================= tooltips ================= */
+  var tip = null, tipTimer = 0, tipTarget = null;
+  function tipText(t){
+    return t.getAttribute('aria-label') || t.getAttribute('data-tip') || t.getAttribute('title') || '';
+  }
+  function placeTip(t){
+    var r = t.getBoundingClientRect();
+    tip.style.left = '0px'; tip.style.top = '0px';
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = r.left + r.width / 2 - w / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    var top = r.bottom + 8;
+    if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+  function showTip(t){
+    var txt = tipText(t);
+    if(!txt) return;
+    if(!tip){
+      tip = el('div', 'tip');
+      tip.setAttribute('role', 'tooltip');
+      tip.id = 'sdTip';
+      doc.body.appendChild(tip);
+    }
+    tip.textContent = txt;
+    tipTarget = t;
+    t.__prevDesc = t.getAttribute('aria-describedby');
+    t.setAttribute('aria-describedby', 'sdTip');
+    placeTip(t);
+    tip.classList.add('on');
+  }
+  function hideTip(){
+    clearTimeout(tipTimer); tipTimer = 0;
+    if(tip) tip.classList.remove('on');
+    if(tipTarget){
+      if(tipTarget.__prevDesc) tipTarget.setAttribute('aria-describedby', tipTarget.__prevDesc);
+      else tipTarget.removeAttribute('aria-describedby');
+      tipTarget = null;
+    }
+  }
+  function tipCandidates(){
+    return 'button[aria-label],button[title],a[title],.iconbtn,.ghost.icon,.fs-btn,.x,.sx-btn';
+  }
+  function markTip(t){
+    if(!t || t.__tip) return;
+    t.__tip = true;
+    if(!t.getAttribute('aria-label') && t.getAttribute('title')) t.setAttribute('aria-label', t.getAttribute('title'));
+    if(t.hasAttribute('title')){ t.setAttribute('data-tip', ''); t.removeAttribute('title'); }
+    t.setAttribute('data-tippable', '');
+  }
+  function markAll(){
+    Array.prototype.forEach.call(doc.querySelectorAll(tipCandidates()), markTip);
+  }
+  function initTooltips(){
+    markAll();
+    var queued = false;
+    new MutationObserver(function(){
+      if(queued) return;
+      queued = true;
+      setTimeout(function(){ queued = false; markAll(); }, 120);
+    }).observe(doc.body, { childList: true, subtree: true });
+    doc.addEventListener('pointerover', function(e){
+      if(e.pointerType === 'touch') return;
+      var t = e.target && e.target.closest ? e.target.closest('[data-tippable]') : null;
+      if(!t) return;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function(){ showTip(t); }, 420);
+    }, true);
+    doc.addEventListener('pointerout', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-tippable]') : null;
+      if(t) hideTip();
+    }, true);
+    doc.addEventListener('focusin', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-tippable]') : null;
+      if(t && t.matches(':focus-visible')) showTip(t);
+    });
+    doc.addEventListener('focusout', hideTip);
+    doc.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideTip(); }, true);
+    window.addEventListener('scroll', hideTip, true);
+  }
+
+  /* ================= focus trap + overlay plumbing ================= */
+  function focusables(root){
+    var sel = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    return Array.prototype.filter.call(root.querySelectorAll(sel), function(n){
+      return n.offsetWidth || n.offsetHeight || n.getClientRects().length;
+    });
+  }
+  var openCount = 0;
+  function lockScroll(on){
+    openCount = Math.max(0, openCount + (on ? 1 : -1));
+    doc.body.classList.toggle('has-overlay', openCount > 0);
+  }
+  function trapOverlay(ov){
+    if(ov.__trap) return;
+    var prev = doc.activeElement;
+    var closeSel = ov.getAttribute('data-close-sel') || '#impClose, .x';
+    function onKey(e){
+      if(e.key === 'Escape'){
+        e.preventDefault();
+        var x = ov.querySelector(closeSel);
+        if(x){ x.click(); }
+        else { ov.hidden = true; }
+        return;
+      }
+      if(e.key !== 'Tab') return;
+      var f = focusables(ov);
+      if(!f.length){ e.preventDefault(); return; }
+      var first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && (doc.activeElement === first || doc.activeElement === ov)){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && doc.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
+    ov.__trap = { prev: prev, onKey: onKey };
+    ov.addEventListener('keydown', onKey);
+    lockScroll(true);
+    var box = ov.querySelector('.dlg, .modal') || ov;
+    if(!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+    setTimeout(function(){ if(!ov.hidden){ try { box.focus({ preventScroll: true }); } catch(e){} } }, 30);
+  }
+  function untrapOverlay(ov){
+    if(!ov.__trap) return;
+    ov.removeEventListener('keydown', ov.__trap.onKey);
+    var prev = ov.__trap.prev;
+    ov.__trap = null;
+    lockScroll(false);
+    if(prev && prev.focus && doc.contains(prev)){ try { prev.focus({ preventScroll: true }); } catch(e){} }
+  }
+  function watchOverlays(){
+    var queued = false;
+    function scan(){
+      queued = false;
+      Array.prototype.forEach.call(doc.querySelectorAll('.overlay'), function(ov){
+        if(!ov.hidden && !ov.__trap) trapOverlay(ov);
+        else if(ov.hidden && ov.__trap) untrapOverlay(ov);
+      });
+    }
+    var mo = new MutationObserver(function(){
+      if(queued) return;
+      queued = true;
+      requestAnimationFrame(scan);
+    });
+    mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    scan();
+  }
+
+  /* ================= dialogs ================= */
+  function dialog(opts){
+    opts = opts || {};
+    return new Promise(function(resolve){
+      var ov = el('div', 'overlay');
+      ov.setAttribute('data-close-sel', '.dlg-x');
+      var box = el('div', 'dlg' + (opts.danger ? ' danger' : ''));
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      var tid = 'dlgTitle' + Math.random().toString(36).slice(2, 8);
+      box.setAttribute('aria-labelledby', tid);
+
+      var head = el('div', 'dlg-head');
+      if(opts.icon !== null){
+        head.appendChild(el('span', 'dlg-med', opts.icon || (opts.danger ? '!' : '✦')));
+      }
+      var copy = el('div', 'dlg-copy');
+      var h = el('h2', '', opts.title || '');
+      h.id = tid;
+      copy.appendChild(h);
+      if(opts.message){
+        var msg = el('p', '', opts.message);
+        msg.id = tid + 'Msg';
+        box.setAttribute('aria-describedby', msg.id);
+        copy.appendChild(msg);
+      }
+      head.appendChild(copy);
+      var x = el('button', 'x dlg-x', '✕');
+      x.type = 'button';
+      x.setAttribute('aria-label', T('Close dialog'));
+      head.appendChild(x);
+      box.appendChild(head);
+
+      if(opts.body){
+        var body = el('div', 'dlg-body');
+        if(typeof opts.body === 'string') body.textContent = opts.body;
+        else body.appendChild(opts.body);
+        box.appendChild(body);
+      }
+
+      var foot = el('div', 'dlg-foot');
+      var cancel = el('button', 'btn quiet', opts.cancel || T('Cancel'));
+      cancel.type = 'button';
+      var ok = el('button', 'btn ' + (opts.danger ? 'solid danger' : 'solid'), opts.confirm || T('Delete'));
+      ok.type = 'button';
+      foot.appendChild(cancel);
+      foot.appendChild(ok);
+      box.appendChild(foot);
+      ov.appendChild(box);
+
+      var done = false;
+      function finish(v){
+        if(done) return;
+        done = true;
+        if(reduce()){ ov.remove(); untrapOverlay(ov); resolve(v); return; }
+        ov.classList.add('closing');
+        setTimeout(function(){ ov.remove(); untrapOverlay(ov); resolve(v); }, 160);
+      }
+      x.addEventListener('click', function(){ finish(false); });
+      cancel.addEventListener('click', function(){ finish(false); });
+      ok.addEventListener('click', function(){ finish(true); });
+      ov.addEventListener('click', function(e){ if(e.target === ov) finish(false); });
+
+      doc.body.appendChild(ov);
+      trapOverlay(ov);
+      setTimeout(function(){ ok.focus({ preventScroll: true }); }, 40);
+    });
+  }
+  SD.dialog = dialog;
+
+  /* ================= field validation ================= */
+  var GROUPS = [
+    { btn: 'taskAdd', fields: [{ id: 'taskTitle', msg: 'Type what you need to do.' }] },
+    { btn: 'cardSave', fields: [{ id: 'cardFront', msg: 'Write the question first.' }, { id: 'cardBack', msg: 'Add the answer too.' }] },
+    { btn: 'examSave', fields: [{ id: 'examSubject', msg: 'Pick or type a subject.' }, { id: 'examDate', msg: 'Choose the exam date.' }] },
+    { btn: 'noteSave', any: ['noteTitle', 'noteBody'], fields: [{ id: 'noteTitle', msg: 'Add a title or some text.' }] },
+    { btn: 'currSave', fields: [{ id: 'currName', msg: 'Give the subject a name.' }] }
+  ];
+  var byBtn = {};
+  function errNode(f){
+    var id = 'err-' + f.id;
+    var n = $(id);
+    if(!n){
+      n = el('p', 'ferr');
+      n.id = id;
+      n.setAttribute('role', 'alert');
+      f.insertAdjacentElement('afterend', n);
+    }
+    return n;
+  }
+  function mark(f, msg){
+    f.setAttribute('aria-invalid', 'true');
+    f.setAttribute('aria-required', 'true');
+    var n = errNode(f);
+    n.textContent = T(msg);
+    if(!f.getAttribute('aria-describedby')) f.setAttribute('aria-describedby', n.id);
+  }
+  function clear(f){
+    f.removeAttribute('aria-invalid');
+    var n = $('err-' + f.id);
+    if(n) n.textContent = '';
+  }
+  function fieldEmpty(f){
+    if(f.type === 'checkbox') return !f.checked;
+    return !String(f.value || '').trim();
+  }
+  function validate(group){
+    var bad = [];
+    (group.fields || []).forEach(function(rule){
+      var f = $(rule.id);
+      if(!f) return;
+      var empty = fieldEmpty(f);
+      if(group.any){
+        var filled = group.any.some(function(id){ var x = $(id); return x && !fieldEmpty(x); });
+        if(filled){ clear(f); return; }
+      }
+      if(empty){ mark(f, rule.msg); bad.push(f); } else clear(f);
+    });
+    return bad;
+  }
+  function initValidation(){
+    GROUPS.forEach(function(g){ byBtn[g.btn] = g; });
+    Array.prototype.forEach.call(doc.querySelectorAll('input,textarea,select'), function(f){
+      if(!f.id) return;
+      f.addEventListener('input', function(){ if(f.getAttribute('aria-invalid') === 'true') clear(f); });
+    });
+    /* required markers, driven by the rules above */
+    GROUPS.forEach(function(g){
+      (g.fields || []).forEach(function(rule){
+        var f = $(rule.id);
+        if(!f) return;
+        var lab = doc.querySelector('label[for="' + rule.id + '"]');
+        if(lab) lab.setAttribute('data-required', '');
+        if(!f.hasAttribute('aria-required')) f.setAttribute('aria-required', 'true');
+      });
+    });
+    /* one gate ahead of every save handler: window capture runs first */
+    window.addEventListener('click', function(e){
+      var t = e.target;
+      if(!t || !t.closest) return;
+      var b = t.closest('button, a');
+      if(!b || !b.id || !byBtn[b.id]) return;
+      var bad = validate(byBtn[b.id]);
+      if(!bad.length) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var f = bad[0];
+      if(!reduce()){ f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+      try { f.focus({ preventScroll: true }); } catch(err){ f.focus(); }
+      if(f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' });
+    }, true);
+    /* clearing on cancel so a reopened editor starts clean */
+    ['cardCancel', 'examCancel', 'noteCancel', 'currCancel'].forEach(function(id){
+      var b = $(id);
+      if(b) b.addEventListener('click', function(){
+        var g = { cardCancel: 'cardSave', examCancel: 'examSave', noteCancel: 'noteSave', currCancel: 'currSave' }[id];
+        var grp = byBtn[g];
+        if(!grp) return;
+        (grp.fields || []).forEach(function(r){ var f = $(r.id); if(f) clear(f); });
+      });
+    });
+  }
+
+  /* ================= toast kinds ================= */
+  function initToast(){
+    var t = $('toast');
+    if(!t) return;
+    t.setAttribute('role', 'status');
+    t.setAttribute('aria-live', 'polite');
+    SD.toast = function(msg, kind){
+      var k = kind === 'err' || kind === 'ok' ? kind : '';
+      t.className = 'toast' + (k ? ' ' + k : '');
+      t.innerHTML = '';
+      var i = el('span', 'ti', k === 'err' ? '!' : (k === 'ok' ? '✓' : '✦'));
+      i.setAttribute('aria-hidden', 'true');
+      t.appendChild(i);
+      t.appendChild(el('span', '', msg));
+      t.setAttribute('role', k === 'err' ? 'alert' : 'status');
+      t.classList.add('show');
+      clearTimeout(t._tm);
+      t._tm = setTimeout(function(){ t.classList.remove('show'); }, 4200);
+    };
+  }
+
+  /* ================= theme menu: keyboard + aria ================= */
+  function initThemeMenu(){
+    var btn = $('themeBtn');
+    if(!btn) return;
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    function menu(){ return $('themeMenu'); }
+    function items(){ var m = menu(); return m ? Array.prototype.slice.call(m.querySelectorAll('button')) : []; }
+    function openState(){
+      var m = menu();
+      var on = !!(m && !m.hidden);
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      return on;
+    }
+    function place(){
+      var m = menu();
+      if(!m || m.hidden) return;
+      var r = btn.getBoundingClientRect();
+      var w = m.offsetWidth || 224, h = m.offsetHeight || 0;
+      var left = isAr() ? r.left : r.right - w;
+      left = Math.max(10, Math.min(left, window.innerWidth - w - 10));
+      var top = r.bottom + 8;
+      if(h && top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 8);
+      m.style.position = 'fixed';
+      m.style.left = Math.round(left) + 'px';
+      m.style.right = 'auto';
+      m.style.top = Math.round(top) + 'px';
+      m.style.transformOrigin = isAr() ? 'top right' : 'top left';
+    }
+    new MutationObserver(function(){
+      openState();
+      place();
+    }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', place);
+    function focusItem(dir){
+      var list = items();
+      if(!list.length) return;
+      var cur = list.indexOf(doc.activeElement);
+      var i = cur < 0 ? (dir > 0 ? 0 : list.length - 1) : (cur + dir + list.length) % list.length;
+      list[i].focus();
+    }
+    btn.addEventListener('keydown', function(e){
+      if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      e.preventDefault();
+      if(!openState()) btn.click();
+      setTimeout(function(){
+        var list = items();
+        var checked = list.filter(function(b){ return b.getAttribute('aria-checked') === 'true'; })[0];
+        (e.key === 'ArrowUp' && list.length ? list[list.length - 1] : (checked || list[0]) || btn).focus();
+      }, 30);
+    });
+    doc.addEventListener('keydown', function(e){
+      var m = menu();
+      if(!m) return;
+      var inside = m.contains(doc.activeElement) || doc.activeElement === btn;
+      if(m.hidden && !inside) return;
+      var list = items();
+      var i = list.indexOf(doc.activeElement);
+      if(e.key === 'ArrowDown'){ e.preventDefault(); focusItem(1); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); focusItem(-1); }
+      else if(e.key === 'Home'){ e.preventDefault(); if(list[0]) list[0].focus(); }
+      else if(e.key === 'End'){ e.preventDefault(); if(list[list.length - 1]) list[list.length - 1].focus(); }
+      else if(e.key === 'Escape'){ e.preventDefault(); m.hidden = true; btn.focus(); }
+      else if(e.key === 'Tab'){ m.hidden = true; }
+    }, true);
+  }
+
+  /* ================= calendar: keyboard reachable days ================= */
+  function initCalendar(){
+    var grid = $('calGrid');
+    if(!grid) return;
+    function label(cell){
+      var key = cell.getAttribute('data-date');
+      var d = new Date(key + 'T00:00:00');
+      var loc = isAr() ? 'ar-EG' : 'en-GB';
+      var txt;
+      try { txt = d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+      catch(e){ txt = key; }
+      var n = cell.querySelectorAll('i.les').length;
+      if(n) txt += ' · ' + n + ' ' + T(n === 1 ? 'lesson' : 'lessons');
+      return txt;
+    }
+    function decorate(){
+      var cells = Array.prototype.slice.call(grid.querySelectorAll('.d'));
+      cells.forEach(function(c){
+        if(c.__kb) return;
+        c.__kb = true;
+        c.setAttribute('role', 'button');
+        c.setAttribute('tabindex', '-1');
+        c.setAttribute('aria-label', label(c));
+        if(c.classList.contains('today')) c.setAttribute('aria-current', 'date');
+        c.setAttribute('aria-pressed', c.classList.contains('sel') ? 'true' : 'false');
+        c.addEventListener('keydown', function(e){
+          var i = cells.indexOf(c), to = -1;
+          if(e.key === 'ArrowRight') to = i + 1;
+          else if(e.key === 'ArrowLeft') to = i - 1;
+          else if(e.key === 'ArrowDown') to = i + 7;
+          else if(e.key === 'ArrowUp') to = i - 7;
+          else if(e.key === 'Home') to = i - (i % 7);
+          else if(e.key === 'End') to = i - (i % 7) + 6;
+          else if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+            e.preventDefault(); c.click(); return;
+          }
+          if(to < 0 || to >= cells.length) return;
+          e.preventDefault();
+          grid.__focusNext = true;
+          cells[to].click();
+        });
+      });
+      var sel = grid.querySelector('.d.sel') || grid.querySelector('.d.today');
+      cells.forEach(function(c){ c.setAttribute('tabindex', c === sel ? '0' : '-1'); });
+      if(grid.__focusNext && sel){ grid.__focusNext = false; sel.focus(); }
+    }
+    new MutationObserver(decorate).observe(grid, { childList: true });
+    grid.addEventListener('click', function(){ grid.__focusNext = grid.__focusNext || false; });
+    decorate();
+  }
+
+  /* ================= busy: the AI draft button while it waits ================= */
+  function initAiBusy(){
+    var ai = $('cardAiBtn');
+    if(!ai || !SD.aiJSON || SD.aiJSON.__wrapped) return;
+    var orig = SD.aiJSON;
+    function wrap(){
+      var p = orig.apply(this, arguments);
+      ai.setAttribute('aria-busy', 'true');
+      var off = function(){ ai.removeAttribute('aria-busy'); };
+      if(p && p.then) p.then(off, off); else off();
+      return p;
+    }
+    wrap.__wrapped = true;
+    SD.aiJSON = wrap;
+  }
+
+  /* ================= init ================= */
+  function init(){
+    function safe(fn, name){ try { fn(); } catch(e){ if(window.console) console.warn('cmp:' + name, e); } }
+    safe(watchOverlays, 'overlays');
+    safe(initTooltips, 'tooltips');
+    safe(initValidation, 'validation');
+    safe(initToast, 'toast');
+    safe(initThemeMenu, 'themeMenu');
+    safe(initCalendar, 'calendar');
+    safe(initAiBusy, 'aiBusy');
+    /* after a language flip the tooltips and markers need a refresh */
+    var prev = SD.onLangChange;
+    SD.onLangChange = function(){
+      if(prev) prev();
+      setTimeout(function(){
+        hideTip();
+        Array.prototype.forEach.call(doc.querySelectorAll('[data-tippable]'), function(t){
+          if(t.hasAttribute('title')){ t.setAttribute('data-tip', ''); t.removeAttribute('title'); }
+        });
+      }, 60);
+    };
+  }
+  if(doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
+})();
+
+</script>
+<script type="application/json" id="lessonsSeed">{
+  "meta": {
+    "grade": "sec1",
+    "grade_en": "First Secondary",
+    "grade_ar": "الصف الأول الثانوي",
+    "term": "1",
+    "school_year": "2026/2027",
+    "generated": "2026-12-17",
+    "source": "Official Ministry of Education student books, 2026/2027 Term 1 (elearnningcontent.blob.core.windows.net), linked from the StudyDesk curriculum catalogue",
+    "method_en": "Each book's own table of contents was read from the PDF text layer. Math in English has no text layer, so its contents pages were read with English OCR at 300 dpi. Unit and lesson names are copied as printed; nothing is renamed or invented.",
+    "method_ar": "فهرس كل كتاب اتقرأ من طبقة النص في الـPDF. كتاب الرياضيات الإنجليزي مفيهوش نص، فاتقرأ بفهرس الصور (OCR إنجليزي 300 dpi). أسماء الوحدات والدروس منقولة زي ما هي في الكتاب، مفيش حاجة متألفة.",
+    "parsed_subjects": 12,
+    "catalogue_subjects": 24
+  },
+  "subjects": {
+    "programming-and-artificial-intelligence-in-english": {
+      "name_en": "Programming and Artificial Intelligence in English",
+      "name_ar": "البرمجة والذكاء الاصطناعي (إنجليزي)",
+      "book": "ICT_EN__Sec1_Tr1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_EN__Sec1_Tr1.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "Chapter 1: What is Information?", "lessons": ["1-1 Information and Media", "1-2 Information Ethics"] },
+        { "name": "Chapter 2: Regulations and Rights in the Information Society", "lessons": ["2-1 Personal Information", "2-2 Intellectual Property Rights", "2-3 Utilization and Disclosure of Information"] },
+        { "name": "Chapter 3: Information Security", "lessons": ["3-1 Threats and Countermeasures in Information Security [1]", "3-2 Threats and Countermeasures in Information Security [2]", "3-3 Threats and Countermeasures in Information Security [3]", "3-4 Information Technology for Safety [1]", "3-5 Information Technology for Safety [2]"] },
+        { "name": "Chapter 4: Information Technology and Society", "lessons": ["4-1 Development of Information Technology"] },
+        { "name": "Chapter 5: Communication", "lessons": ["5-1 Development of Communication Methods", "5-2 Communication and Its Forms", "5-3 Internet and Communication"] },
+        { "name": "Chapter 6: Information Design", "lessons": ["6-1 Analog and Digital", "6-2 Binary and Amount of Information", "6-3 Hexadecimal", "6-4 Digital Representation of Characters", "6-5 Numerical Calculations [1]", "6-6 Numerical Calculations [2]", "6-7 Digitalization of Sound", "6-8 Digitization of Images", "6-9 Digital Representation and Compression Technology for Videos", "6-10 Information Design"] },
+        { "name": "Chapter 7: Computers", "lessons": ["7-1 Computer Configuration", "7-2 Computer Software", "7-3 Logic Circuits"] },
+        { "name": "Chapter 8: Networks", "lessons": ["8-1 Computer Networks", "8-2 IP Addresses and Domain Names", "8-3 Communication Protocol", "8-4 Mechanism of Web Pages and Emails", "8-5 Network Transfer Speed"] },
+        { "name": "Chapter 9: Databases", "lessons": ["9-1 Database [1]", "9-2 Database [2]", "9-3 Various Information Systems"] },
+        { "name": "Chapter 10: Data Analysis", "lessons": ["10-1 Types of Data and Analysis", "10-2 Data Analysis [1]", "10-3 Data Analysis [2]", "10-4 Data Analysis [3]", "10-5 Data Analysis [4]", "10-6 Data Analysis [5]"] },
+        { "name": "Chapter 11: Simulations", "lessons": ["11-1 Modeling", "11-2 Simulations [1]", "11-3 Simulations [2]", "11-4 Queues"] },
+        { "name": "Chapter 12: Programming (Python)", "lessons": ["12-1 Algorithm", "12-2 Programming Basics [1] (Python)", "12-3 Programming Basics [2] (Python)", "12-4 Application of Programming [1] (Python)", "12-5 Application of Programming [2] (Python)"] },
+        { "name": "Chapter 13: AI Programming", "lessons": ["13-1 About Generative AI", "13-2 HTML, CSS", "13-3 HTML, JS", "13-4 Creating Static Web Pages", "13-5 Creating Dynamic Web Pages", "13-6 Presenting Your Website", "13-7 Developing a Quiz App", "13-8 Quiz App Review", "13-9 Developing a Block Breaker Game 1", "13-10 Developing a Block Breaker Game 2", "13-11 Block Breaker Summary", "13-12 Block Breaker Development Presentation"] }
+      ]
+    },
+    "programming-and-artificial-intelligence-in-arabic": {
+      "name_en": "Programming and Artificial Intelligence in Arabic",
+      "name_ar": "البرمجة والذكاء الاصطناعي (عربي)",
+      "book": "ICT_AR__Sec1_Tr1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_AR__Sec1_Tr1.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "الوحدة الأولى: المعلومات والوسائط", "lessons": ["المعلومات والوسائط", "أخلاقيات المعلومات"] },
+        { "name": "الوحدة الثانية: القوانين والحقوق في مجتمع المعلومات", "lessons": ["البيانات الشخصية", "حقوق الملكية الفكرية", "استخدام المعلومات والكشف عنها"] },
+        { "name": "الوحدة الثالثة: أمن المعلومات", "lessons": ["تهديدات وإجراءات مواجهة أمن المعلومات (1)", "تهديدات وإجراءات مواجهة أمن المعلومات (2)", "التهديدات والتدابير المضادة في أمن المعلومات (3)", "تقنيات المعلومات للسلامة (1)", "تقنيات المعلومات للسلامة (2)"] },
+        { "name": "الوحدة الرابعة: تكنولوجيا المعلومات والمجتمع", "lessons": ["تطور تكنولوجيا المعلومات"] },
+        { "name": "الوحدة الخامسة: الاتصالات", "lessons": ["تطوير وسائل الاتصال", "الاتصال وأشكاله", "الإنترنت والاتصالات"] },
+        { "name": "الوحدة السادسة: تصميم المعلومات", "lessons": ["التناظري والرقمي", "النظام الثنائي وكمية البيانات", "نظام السادس عشر (Hexadecimal)", "التمثيل الرقمي للأحرف", "العمليات الحسابية العددية [1]", "العمليات الحسابية العددية [2]", "رقمنة الصوت", "رقمنة الصور", "التمثيل الرقمي وضغط الفيديو", "تصميم البيانات"] },
+        { "name": "الوحدة السابعة: الكمبيوترات", "lessons": ["بنية الكمبيوتر", "برامج الكمبيوتر", "الدوائر المنطقية"] },
+        { "name": "الوحدة الثامنة: الشبكات", "lessons": ["شبكات الكمبيوتر", "عناوين IP وأسماء النطاقات", "بروتوكولات الاتصال", "آلية عمل صفحات الويب والبريد الإلكتروني", "سرعة نقل البيانات على الشبكات"] },
+        { "name": "الوحدة التاسعة: قواعد البيانات", "lessons": ["قواعد البيانات [1]", "قواعد البيانات [2]", "نظم المعلومات المختلفة"] },
+        { "name": "الوحدة العاشرة: تحليل البيانات", "lessons": ["أنواع البيانات والتحليل", "تحليل البيانات (1)", "تحليل البيانات (2)", "تحليل البيانات (3)", "تحليل البيانات (4)", "تحليل البيانات (5)"] },
+        { "name": "الوحدة الحادية عشر: المحاكاة", "lessons": ["النمذجة", "المحاكاة (1)", "المحاكاة (2)", "Queues"] },
+        { "name": "الوحدة الثانية عشر: البرمجة", "lessons": ["الخوارزميات", "أساسيات البرمجة (1)", "أساسيات البرمجة (2)", "البرمجة التطبيقية (1)", "البرمجة التطبيقية (2)"] },
+        { "name": "الوحدة الثالثة عشر: الذكاء الاصطناعي التوليدي", "lessons": ["الذكاء الاصطناعي التوليدي", "HTML, CSS", "HTML, JS", "إنشاء صفحة ويب ثابتة", "إنشاء صفحات ويب تفاعلية", "عرض تقديمي لموقع الويب", "تطوير تطبيق اختبارات", "مراجعة تطبيق الاختبارات", "تطوير لعبة تكسير القوالب 1", "تطوير لعبة تكسير القوالب 2", "ملخص لعبة تكسير القوالب", "عرض تقديمي للعبة تكسير القوالب المطورة"] }
+      ]
+    },
+    "math-in-english": {
+      "name_en": "Math in English",
+      "name_ar": "الرياضيات (إنجليزي)",
+      "book": "Mathematics_EN_Tr1_Secondary.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_EN_Tr1_Secondary.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "Unit 1: Algebra, relations and functions", "lessons": ["1-1 An Introduction in Complex Numbers", "1-2 Determining the Types of the two Roots of a Quadratic Equation", "1-3 The Relation Between the Two Roots of the Second Degree Equation and the Coefficients of its Terms", "1-4 Sign of a Function", "1-5 Quadratic Inequalities"] },
+        { "name": "Unit 2: Similarity", "lessons": ["2-1 Similarity of Polygons", "2-2 Similarity of Triangles", "2-3 The Relation Between the Area of two Similar Polygons", "2-4 Applications of Similarity in the circle"] },
+        { "name": "Unit 3: The triangle proportionality theorems", "lessons": ["3-1 Parallel Lines and Proportional Parts", "3-2 Angle of a triangle Bisectors and Proportional Parts"] },
+        { "name": "Unit 4: Trigonometry", "lessons": ["4-1 Directed Angle", "4-2 Systems of Measuring Angle (degree - radian)", "4-3 Trigonometric Functions", "4-4 Related Angles", "4-5 Graphing Trigonometric Functions", "4-6 Finding the Measure of an Angle in terms of the value of one of its trigonometric ratios"] }
+      ]
+    },
+    "integrated-sciences-in-english": {
+      "name_en": "Integrated Sciences in English",
+      "name_ar": "العلوم المتكاملة (إنجليزي)",
+      "book": "integratedscience_EN_1_Secondary_TR1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_EN_1_Secondary_TR1.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "Unit One: The Aquatic Ecosystem", "lessons": ["1-1 The Hydrosphere on Planet Earth", "1-2 Chemical Properties of Water", "1-3 Physical Properties of Water", "1-4 Aqueous Solutions and Their Properties", "1-5 Biological Importance of Water", "1-6 Biological Adaptations of Organisms in the Aquatic Environment", "1-7 Effect of Atmospheric Gases on Aquatic Environments", "1-8 Effect of Light and Solar Radiation on Aquatic Environments", "1-9 Effect of Water Pressure on Living Organisms", "1-10 Ecological Balance and the Role of Humans in the Sustainability of Aquatic Life"] },
+        { "name": "Unit Two: The Atmosphere", "lessons": ["2-1 Components and Layers of the Atmosphere", "2-2 Chemical Reactions in the Atmosphere", "2-3 Physical Factors and Their Effect on the Atmosphere", "2-4 The Atmosphere and the Role of Science in Its Sustainability"] }
+      ]
+    },
+    "integrated-sciences-in-arabic": {
+      "name_en": "Integrated Sciences in Arabic",
+      "name_ar": "العلوم المتكاملة (عربي)",
+      "book": "integratedscience_ARABIC_1_Secondary_TR1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_ARABIC_1_Secondary_TR1.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "الوحدة الأولى: النظام البيئي المائي", "lessons": ["1-1 الغلاف المائي على كوكب الأرض", "1-2 الخواص الكيميائية للماء", "1-3 الخواص الفيزيائية للماء", "1-4 المحاليل المائية وخواصها", "1-5 الأهمية البيولوجية للماء", "1-6 التكيفات البيولوجية للكائنات الحية في البيئة المائية", "1-7 تأثير غازات الهواء الجوي على البيئات المائية", "1-8 تأثير الضوء والإشعاع الشمسي على البيئات المائية", "1-9 تأثير الضغط المائي على الكائنات الحية", "1-10 التوازن البيئي ودور الإنسان في استدامة الحياة المائية"] },
+        { "name": "الوحدة الثانية: الغلاف الجوي", "lessons": ["2-1 مكونات وطبقات الغلاف الجوي", "2-2 التفاعلات الكيميائية في الغلاف الجوي", "2-3 العوامل الفيزيائية وتأثيرها في الغلاف الجوي", "2-4 الغلاف الجوي ودور العلم في استدامته"] }
+      ]
+    },
+    "integrated-sciences-in-french": {
+      "name_en": "Integrated Sciences in French",
+      "name_ar": "العلوم المتكاملة (فرنسي)",
+      "book": "integratedscience_FR_1_Secondary_TR1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_FR_1_Secondary_TR1.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "Unité 1 : Le système écologique aquatique", "lessons": ["1-1 La couverture aquatique sur la planète Terre", "1-2 Les propriétés chimiques de l'eau", "1-3 Les propriétés physiques de l'eau", "1-4 Les solutions aqueuses et leurs propriétés", "1-5 L'importance biologique de l'eau", "1-6 Les adaptations biologiques des êtres vivants dans le milieu aquatique", "1-7 L'effet des gaz atmosphériques sur les milieux aquatiques", "1-8 L'effet de la lumière et du rayonnement solaire sur les milieux aquatiques", "1-9 Effet de la pression de l'eau sur les êtres vivants", "1-10 L'équilibre écologique et le rôle de l'être humain dans la durabilité de la vie aquatique"] },
+        { "name": "Unité 2 : L'atmosphère", "lessons": ["2-1 Les composants et les couches de l'atmosphère", "2-2 Les réactions chimiques dans l'atmosphère", "2-3 Les facteurs physiques et leurs effets sur l'atmosphère", "2-4 L'atmosphère et le rôle de la science dans sa durabilité"] }
+      ]
+    },
+    "philosophy-and-logic": {
+      "name_en": "Philosophy and Logic",
+      "name_ar": "الفلسفة والمنطق",
+      "book": "Philosophy_and_Logic_Tr1_1sec.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Philosophy_and_Logic_Tr1_1sec.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "الوحدة الأولى: الفلسفة", "lessons": ["الفصل الأول: التفكير الإنساني", "الفصل الثاني: الفلسفة وطبيعة الموقف الفلسفي"] },
+        { "name": "الوحدة الثانية: المنطق", "lessons": ["الفصل الأول: مبادئ المنطق (الحدود - القضايا)", "الفصل الثاني: الاستدلال (تعريفه - أنواعه)"] }
+      ]
+    },
+    "english-first-foreign-language": {
+      "name_en": "English - first foreign language",
+      "name_ar": "الإنجليزية (لغة أولى)",
+      "book": "English_1sec_t1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf",
+      "coverage": "units",
+      "units": [
+        { "name": "Unit 1: Egypt's Heritage", "lessons": ["Unit 1: Egypt's Heritage"] },
+        { "name": "Unit 2: Hands Help, Hearts Care", "lessons": ["Unit 2: Hands Help, Hearts Care"] },
+        { "name": "Unit 3: Truth Vs. Lies", "lessons": ["Unit 3: Truth Vs. Lies"] },
+        { "name": "Review 1", "lessons": ["Review 1"] },
+        { "name": "Unit 4: Save and Shine", "lessons": ["Unit 4: Save and Shine"] },
+        { "name": "Unit 5: Using Technology at Schools", "lessons": ["Unit 5: Using Technology at Schools"] },
+        { "name": "Unit 6: Job Hunting", "lessons": ["Unit 6: Job Hunting"] },
+        { "name": "Review 2", "lessons": ["Review 2"] }
+      ]
+    },
+    "english-second-foreign-language": {
+      "name_en": "English - second foreign language",
+      "name_ar": "الإنجليزية (لغة تانية)",
+      "book": "English_second_language_secondary1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf",
+      "coverage": "units",
+      "units": [
+        { "name": "Unit 1: Back to School", "lessons": ["Unit 1: Back to School"] },
+        { "name": "Unit 2: Daily Routine and Healthy Life", "lessons": ["Unit 2: Daily Routine and Healthy Life"] },
+        { "name": "Unit 3: My Time at School", "lessons": ["Unit 3: My Time at School"] },
+        { "name": "Review 1", "lessons": ["Review 1"] }
+      ]
+    },
+    "french-first-foreign-language": {
+      "name_en": "French - first foreign language",
+      "name_ar": "الفرنسية (لغة أولى)",
+      "book": "Premiere_langue_francaise_Sec1_Tr1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_Sec1_Tr1.pdf.pdf",
+      "coverage": "lessons",
+      "units": [
+        { "name": "Unité 1 : Voyager autrement", "lessons": ["Leçon 1 : Voyager autrement, comment ?", "Leçon 2 : Le tourisme, chance ou danger ?", "Leçon 3 : Voyager sans détruire, c'est possible ?", "Leçon 4 : Le voyage de demain !", "Point culture : Écrivains d'hier et d'aujourd'hui - Voyage et découverte du monde"] },
+        { "name": "Unité 2 : Sport et alimentation", "lessons": ["Leçon 1 : Pratiquer un sport", "Leçon 2 : Alimentation et santé", "Leçon 3 : Sport et performance", "Leçon 4 : Équilibre de vie", "Point culture : Écrivains d'hier et d'aujourd'hui - Corps, santé et mode de vie"] },
+        { "name": "Unité 3 : Mode, identité et consommation", "lessons": ["Leçon 1 : Mode et image de soi", "Leçon 2 : Consommation et argent", "Leçon 3 : Consommer autrement", "Leçon 4 : Choisir son mode de vie", "Point culture : Écrivains d'hier et d'aujourd'hui - Identité, consommation et mode de vie"] },
+        { "name": "Unité 4 : Art moderne, cinéma et théâtre", "lessons": ["Leçon 1 : L'art moderne et contemporain", "Leçon 2 : Le cinéma", "Leçon 3 : Le théâtre", "Leçon 4 : Créer et diffuser son art", "Point culture : Écrivains d'hier et d'aujourd'hui - Théâtre et expression artistique"] }
+      ]
+    },
+    "french-second-foreign-language": {
+      "name_en": "French - second foreign language",
+      "name_ar": "الفرنسية (لغة تانية)",
+      "book": "Une_deuxieme_langue_francaise_Sec1_Tr1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Une_deuxieme_langue_francaise_Sec1_Tr1.pdf",
+      "coverage": "units",
+      "units": [
+        { "name": "Unité 1 : Le Club de ma classe", "lessons": ["Unité 1 : Le Club de ma classe"] },
+        { "name": "Unité 2 : Le Club des artistes", "lessons": ["Unité 2 : Le Club des artistes"] },
+        { "name": "Unité 3 : Le Club des lecteurs", "lessons": ["Unité 3 : Le Club des lecteurs"] },
+        { "name": "Unité 4 : Le Club des athlètes", "lessons": ["Unité 4 : Le Club des athlètes"] }
+      ]
+    },
+    "italian-second-foreign-language": {
+      "name_en": "Italian - second foreign language",
+      "name_ar": "الإيطالية (لغة تانية)",
+      "book": "Italiano_language_Sec1_Tr1.pdf",
+      "book_url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Italiano_language_Sec1_Tr1.pdf",
+      "coverage": "units",
+      "units": [
+        { "name": "Unità 1: Benvenuti!", "lessons": ["Unità 1: Benvenuti!"] },
+        { "name": "Unità 2: Il ragazzo o la ragazza?", "lessons": ["Unità 2: Il ragazzo o la ragazza?"] },
+        { "name": "Unità 3: A scuola", "lessons": ["Unità 3: A scuola"] },
+        { "name": "Unità 4: Di dove sei?", "lessons": ["Unità 4: Di dove sei?"] },
+        { "name": "Unità 5: Tempo libero", "lessons": ["Unità 5: Tempo libero"] },
+        { "name": "Unità 6: Perché non venite a casa mia?", "lessons": ["Unità 6: Perché non venite a casa mia?"] }
+      ]
+    }
+  },
+  "not_parsed": [
+    { "id": "arabic", "name_en": "Arabic", "name_ar": "اللغة العربية", "book": "arabic_1sec_t1.pdf", "reason_en": "The PDF is scanned images with a broken font encoding; there is no usable text and no Arabic OCR available.", "reason_ar": "الكتاب صور ممسوحة بترميز خط بايظ، مفيش نص مقروء ومفيش OCR عربي متاح." },
+    { "id": "arabic-the-story", "name_en": "Arabic - the story", "name_ar": "اللغة العربية - القصة", "book": "Arabic_language_STORY_Sec1_Tr1.pdf", "reason_en": "Text extracts with broken letter joins, so chapter titles could not be read reliably.", "reason_ar": "النص بيطلع حروفه متلخبطة، فمش قدرنا نقرا عناوين الفصول بشكل موثوق." },
+    { "id": "arabic-basic-grammar-and-morphology", "name_en": "Arabic - basic grammar and morphology", "name_ar": "اللغة العربية - النحو والصرف", "book": "naho_general_TR1_1sec.pdf", "reason_en": "Scanned images only, no text layer, and no Arabic OCR available.", "reason_ar": "صور بس من غير طبقة نص، ومفيش OCR عربي متاح." },
+    { "id": "history", "name_en": "History", "name_ar": "التاريخ", "book": "History_Sec1_Tr1.pdf", "reason_en": "Scanned images only, no text layer, and no Arabic OCR available.", "reason_ar": "صور بس من غير طبقة نص، ومفيش OCR عربي متاح." },
+    { "id": "islamic-religious-education", "name_en": "Islamic religious education", "name_ar": "التربية الدينية الإسلامية", "book": "deen_islamy_1sec_t1_t2.pdf", "reason_en": "Scanned images only, no text layer, and no Arabic OCR available.", "reason_ar": "صور بس من غير طبقة نص، ومفيش OCR عربي متاح." },
+    { "id": "christian-religious-education", "name_en": "Christian religious education", "name_ar": "التربية الدينية المسيحية", "book": "Christian_1sec_t1.pdf", "reason_en": "Scanned images only, no text layer, and no Arabic OCR available.", "reason_ar": "صور بس من غير طبقة نص، ومفيش OCR عربي متاح." },
+    { "id": "math-in-arabic", "name_en": "Math in Arabic", "name_ar": "الرياضيات (عربي)", "book": "Mathematics_AR_Tr1_Secondary.pdf", "reason_en": "Scanned images only, no text layer, and no Arabic OCR available.", "reason_ar": "صور بس من غير طبقة نص، ومفيش OCR عربي متاح." },
+    { "id": "math-in-french", "name_en": "Math in French", "name_ar": "الرياضيات (فرنسي)", "book": "Mathematics_FR_Tr1_Secondary.pdf", "reason_en": "Scanned images only, no text layer.", "reason_ar": "صور بس من غير طبقة نص." },
+    { "id": "german-second-foreign-language", "name_en": "German - second foreign language", "name_ar": "الألمانية (لغة تانية)", "book": "Deutschl_anguage_Sec1_Tr1.pdf", "reason_en": "Scanned images only, no text layer.", "reason_ar": "صور بس من غير طبقة نص." },
+    { "id": "spanish-second-foreign-language", "name_en": "Spanish - second foreign language", "name_ar": "الإسبانية (لغة تانية)", "book": "Espanol_language_Sec1_Tr1.pdf", "reason_en": "Scanned images only, no text layer.", "reason_ar": "صور بس من غير طبقة نص." },
+    { "id": "french-first-foreign-language-the-story", "name_en": "French - first foreign language - the story", "name_ar": "الفرنسية (لغة أولى) - القصة", "book": "Premiere_langue_francaise_STORY_Sec1_Tr1.pdf", "reason_en": "Not parsed yet: it is a reading story with a narrative table of contents.", "reason_ar": "لسه مش متقرأ: قصة قراءة وفهرسها سردي." },
+    { "id": "french-first-foreign-language-workbook", "name_en": "French - first foreign language - workbook", "name_ar": "الفرنسية (لغة أولى) - كتاب التدريبات", "book": "Premiere_langue_francaise_WB_Sec1_Tr1.pdf", "reason_en": "Not parsed yet: it is an exercise book that follows the student book's units.", "reason_ar": "لسه مش متقرأ: كتاب تدريبات بيتبع وحدات كتاب الطالب." }
+  ]
+}
+</script>
+<script>
+/* ---- features-lessons-seed.js ---- */
+/* ================= ready-made lessons from the ministry books ================= */
+(function(){
+  var SD = window.SD;
+  var DATA = null, INDEX = null;
+
+  function data(){
+    if(DATA) return DATA;
+    var n = document.getElementById('lessonsSeed');
+    try { DATA = JSON.parse(n.textContent); } catch(e){ DATA = { meta:{}, subjects:{}, not_parsed:[] }; }
+    return DATA;
+  }
+  function norm(s){
+    return String(s || '').toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[ؤئ]/g, 'ء').replace(/ـ/g, '')
+      .replace(/[^\u0600-\u06ffa-z0-9]+/g, ' ').trim();
+  }
+  function index(){
+    if(INDEX) return INDEX;
+    INDEX = {};
+    var d = data();
+    Object.keys(d.subjects || {}).forEach(function(id){
+      var s = d.subjects[id];
+      [id, s.name_en, s.name_ar].forEach(function(k){ if(k) INDEX[norm(k)] = id; });
+    });
+    return INDEX;
+  }
+  function match(name){ var i = index(); return i[norm(name)] || null; }
+  function countLessons(s){
+    var n = 0;
+    (s.units || []).forEach(function(u){ n += (u.lessons || []).length; });
+    return n;
+  }
+  function unitsFor(id){
+    var s = data().subjects[id];
+    if(!s) return null;
+    return (s.units || []).map(function(u){
+      return {
+        id: SD.uid(),
+        name: u.name,
+        lessons: (u.lessons || []).map(function(t){ return { id: SD.uid(), title: t, done: false }; })
+      };
+    });
+  }
+  function store(){
+    var s = SD.read('studydesk.curriculum.v1', { subjects: [] });
+    if(!s || !Array.isArray(s.subjects)) s = { subjects: [] };
+    return s;
+  }
+  /* fill every subject of his that has no lessons yet and that we have a book for */
+  function fill(quiet){
+    var s = store(), n = 0;
+    s.subjects.forEach(function(sub){
+      if(sub.seedSource) return;
+      if(countLessons(sub) > 0) return;
+      var id = match(sub.name);
+      if(!id) return;
+      var units = unitsFor(id);
+      if(!units || !units.length) return;
+      sub.units = units;
+      sub.seedSource = 'sec1-t1';
+      n++;
+    });
+    if(n){
+      SD.write('studydesk.curriculum.v1', s);
+      if(SD.curriculum) SD.curriculum.render();
+      if(SD.fillSubjectLists) SD.fillSubjectLists();
+      paint();
+      if(!quiet) SD.toast(SD.T('Filled the lessons for {n} subjects').replace('{n}', n));
+    }
+    return n;
+  }
+  /* add every Secondary 1 subject of the ministry catalogue, then fill what we parsed */
+  function addGrade(){
+    var node = document.getElementById('catalogueData');
+    var cat = null;
+    try { cat = JSON.parse(node.textContent); } catch(e){ cat = null; }
+    if(!cat) return 0;
+    var g = null;
+    (cat.grades || []).forEach(function(x){ if(x.id === 'sec1') g = x; });
+    if(!g) return 0;
+    var ar = SD.lang && SD.lang() === 'ar';
+    var s = store();
+    var have = {};
+    s.subjects.forEach(function(x){ have[norm(x.name)] = true; });
+    var added = 0;
+    (g.subjects || []).forEach(function(sub){
+      var name = ar ? sub.ar : sub.en;
+      if(have[norm(name)]) return;
+      s.subjects.push({ id: SD.uid(), name: name, units: [] });
+      have[norm(name)] = true;
+      added++;
+    });
+    if(added) SD.write('studydesk.curriculum.v1', s);
+    var filled = fill(true);
+    if(SD.curriculum) SD.curriculum.render();
+    if(SD.fillSubjectLists) SD.fillSubjectLists();
+    paint();
+    SD.toast(SD.T('Added {n} subjects, {m} with their lessons').replace('{n}', added).replace('{m}', filled));
+    return added;
+  }
+  function stats(){
+    var d = data();
+    var parsed = Object.keys(d.subjects || {}).length;
+    var total = (d.meta && d.meta.catalogue_subjects) || parsed;
+    return { parsed: parsed, total: total, missing: (d.not_parsed || []).length };
+  }
+
+  /* ---------- panel on the curriculum page ---------- */
+  function paint(){
+    var host = document.getElementById('seedPanel');
+    if(!host) return;
+    var d = data(), st = stats();
+    var ar = SD.lang && SD.lang() === 'ar';
+    var sub = document.getElementById('seedSub');
+    if(sub) sub.textContent = SD.T('{p} of {t} subjects come with their lessons already filled, read from the ministry book of that subject.')
+      .replace('{p}', st.parsed).replace('{t}', st.total);
+    var pill = document.getElementById('seedPill');
+    if(pill) pill.textContent = st.parsed + ' / ' + st.total;
+
+    var list = document.getElementById('seedList');
+    if(!list) return;
+    list.innerHTML = '';
+    Object.keys(d.subjects || {}).forEach(function(id){
+      var s = d.subjects[id];
+      var n = 0;
+      (s.units || []).forEach(function(u){ n += (u.lessons || []).length; });
+      var t = SD.el('span', 'seed-tag', (ar ? s.name_ar : s.name_en) + ' · ' + n);
+      t.title = SD.T('Read from') + ' ' + s.book;
+      list.appendChild(t);
+    });
+    (d.not_parsed || []).forEach(function(s){
+      var t = SD.el('span', 'seed-tag miss', (ar ? s.name_ar : s.name_en));
+      t.title = ar ? s.reason_ar : s.reason_en;
+      list.appendChild(t);
+    });
+  }
+
+  SD.seed = { data: data, fill: fill, addGrade: addGrade, match: match, unitsFor: unitsFor, paint: paint, stats: stats };
+
+  function boot(){
+    paint();
+    var add = document.getElementById('seedAdd');
+    if(add) add.addEventListener('click', addGrade);
+    var f = document.getElementById('seedFill');
+    if(f) f.addEventListener('click', function(){
+      var n = fill(false);
+      if(!n) SD.toast(SD.T('Nothing to fill: add a subject first, or its book is not parsed yet.'));
+    });
+    /* the catalogue's own button adds empty subjects: fill them right after it runs */
+    var catAdd = document.getElementById('catAdd');
+    if(catAdd) catAdd.addEventListener('click', function(){ setTimeout(function(){ fill(true); }, 0); });
+    var currSave = document.getElementById('currSave');
+    if(currSave) currSave.addEventListener('click', function(){ setTimeout(function(){ fill(true); }, 0); });
+    fill(true);
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){
+      if(prevShow) prevShow(id);
+      if(id === 'curriculum'){ fill(true); paint(); }
+    };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){
+      if(prevLang) prevLang();
+      paint();
+    };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 0); });
+  else setTimeout(boot, 0);
+})();
+
+/* ---- features-planner.js ---- */
+/* ================= study planner: local data, consent, preview, apply ================= */
+(function(){
+  var SD = window.SD;
+  var API = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
+  var S = null, ov = null, busy = false;
+
+  function T(k){ return SD.T(k); }
+  function el(t, c, x){ return SD.el(t, c, x); }
+  function $(id){ return document.getElementById(id); }
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+  function num(v, d){ var n = parseInt(String(v == null ? '' : v).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? d : n; }
+  function addDays(iso, n){ var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return SD.iso(d); }
+  function hhmm(mins){ var h = Math.floor(mins / 60), m = mins % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
+  function dayName(iso){
+    var d = new Date(iso + 'T00:00:00');
+    try { return d.toLocaleDateString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); }
+    catch(e){ return iso; }
+  }
+
+  /* ---------- local data ---------- */
+  function lessonsOf(sub){
+    var out = [];
+    (sub.units || []).forEach(function(u){
+      (u.lessons || []).forEach(function(l){ if(!l.done && l.title) out.push(l.title); });
+    });
+    return out;
+  }
+  function mySubjects(){
+    var subs = (SD.curriculum && SD.curriculum.list()) || [];
+    var out = [];
+    subs.forEach(function(s){
+      var ls = lessonsOf(s);
+      if(ls.length) out.push({ name: s.name, lessons: ls });
+    });
+    return out;
+  }
+  function futureExams(){
+    var list = (SD.exams && SD.exams.list()) || [];
+    var today = SD.iso(new Date());
+    return list.filter(function(e){ return e && e.date && e.date >= today; })
+      .map(function(e){ return { subject: e.subject || T('Exam'), date: e.date }; })
+      .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  }
+  function busyMap(){
+    var map = {}, lessons = (SD.lessons && SD.lessons()) || [], today = SD.iso(new Date());
+    lessons.forEach(function(l){ if(l.date && l.date >= today) map[l.date] = (map[l.date] || 0) + (l.mins || 0); });
+    return map;
+  }
+
+  /* ---------- overlay ---------- */
+  function open(opts){
+    opts = opts || {};
+    var subs = mySubjects();
+    S = {
+      step: 'setup',
+      days: clamp(opts.days || 10, 1, 30),
+      mins: 90,
+      start: SD.iso(new Date()),
+      subjects: subs,
+      selected: subs.map(function(s){ return s.name; }),
+      exams: futureExams(),
+      includeExams: true,
+      busy: busyMap(),
+      plan: null,
+      source: '',
+      note: '',
+      error: ''
+    };
+    S.end = addDays(S.start, S.days - 1);
+    if(!ov) build();
+    paint();
+    return S;
+  }
+  function build(){
+    ov = el('div', 'overlay');
+    ov.setAttribute('data-close-sel', '.dlg-x');
+    var box = el('div', 'dlg plan');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'planTitle');
+    ov.appendChild(box);
+    ov.addEventListener('click', function(e){ if(e.target === ov) close(); });
+    document.body.appendChild(ov);
+  }
+  function close(){
+    if(ov){ ov.remove(); ov = null; }
+    S = null; busy = false;
+  }
+  function head(box, title, sub){
+    var h = el('div', 'dlg-head');
+    h.appendChild(el('span', 'dlg-med', '✦'));
+    var c = el('div', 'dlg-copy');
+    var t = el('h2', '', title); t.id = 'planTitle';
+    c.appendChild(t);
+    if(sub) c.appendChild(el('p', '', sub));
+    h.appendChild(c);
+    var x = el('button', 'x dlg-x', '✕');
+    x.type = 'button';
+    x.setAttribute('aria-label', T('Close'));
+    x.addEventListener('click', close);
+    h.appendChild(x);
+    box.appendChild(h);
+  }
+  function foot(box, buttons){
+    var f = el('div', 'dlg-foot');
+    buttons.forEach(function(b){
+      var n = el('button', 'btn ' + (b.kind || 'quiet'), b.label);
+      n.type = 'button';
+      if(b.id) n.id = b.id;
+      if(b.disabled) n.disabled = true;
+      n.addEventListener('click', b.fn);
+      f.appendChild(n);
+    });
+    box.appendChild(f);
+  }
+
+  function paint(){
+    if(!ov || !S) return;
+    var box = ov.querySelector('.dlg');
+    box.innerHTML = '';
+    if(S.step === 'setup') paintSetup(box);
+    else if(S.step === 'waiting') paintWaiting(box);
+    else paintPreview(box);
+  }
+
+  /* ---------- step 1: what to plan and what leaves the device ---------- */
+  function paintSetup(box){
+    head(box, T('Build a study plan'),
+      T('You choose the window and how much time you have. The app gathers your own data, shows you exactly what will be sent, and only then asks for a plan.'));
+
+    var body = el('div', 'dlg-body');
+
+    if(!S.subjects.length){
+      var empty = el('div', 'plan-empty');
+      empty.appendChild(el('b', '', T('No lessons to plan yet.')));
+      empty.appendChild(document.createTextNode(' ' + T('Add your subjects with their lessons first: every Secondary 1 subject already comes with its lesson list from the ministry book.')));
+      var go = el('button', 'btn solid sm', T('Add my grade subjects'));
+      go.type = 'button';
+      go.addEventListener('click', function(){
+        if(SD.seed) SD.seed.addGrade();
+        S.subjects = mySubjects();
+        S.selected = S.subjects.map(function(s){ return s.name; });
+        paint();
+      });
+      empty.appendChild(go);
+      body.appendChild(empty);
+      box.appendChild(body);
+      foot(box, [{ label: T('Close'), fn: close }]);
+      return;
+    }
+
+    var grid = el('div', 'plan-grid');
+    grid.appendChild(field(T('Days'), 'planDays', S.days, 1, 30));
+    grid.appendChild(field(T('Minutes a day'), 'planMins', S.mins, 15, 480));
+    body.appendChild(grid);
+
+    body.appendChild(el('div', 'plan-label', T('Subjects in the plan')));
+    var subs = el('div', 'plan-subs');
+    S.subjects.forEach(function(s){
+      var on = S.selected.indexOf(s.name) >= 0;
+      var b = el('button', 'plan-sub');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.appendChild(el('span', 'dot', ''));
+      b.appendChild(el('span', '', s.name));
+      b.appendChild(el('span', 'n', String(s.lessons.length)));
+      b.addEventListener('click', function(){
+        var i = S.selected.indexOf(s.name);
+        if(i >= 0) S.selected.splice(i, 1); else S.selected.push(s.name);
+        b.setAttribute('aria-pressed', S.selected.indexOf(s.name) >= 0 ? 'true' : 'false');
+        summary();
+      });
+      subs.appendChild(b);
+    });
+    body.appendChild(subs);
+
+    if(S.exams.length){
+      var lab = el('label', 'plan-check');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = S.includeExams;
+      cb.addEventListener('change', function(){ S.includeExams = cb.checked; summary(); });
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' ' + T('Send my exam dates too, so the plan studies each subject before its exam.')));
+      body.appendChild(lab);
+    }
+
+    var send = el('div', 'plan-send');
+    send.id = 'planSend';
+    body.appendChild(send);
+    box.appendChild(body);
+    summary();
+
+    foot(box, [
+      { label: T('Cancel'), fn: close },
+      { label: T('Build the plan'), kind: 'solid', fn: start }
+    ]);
+  }
+  function field(label, id, value, min, max){
+    var w = el('div', 'plan-field');
+    var l = el('label', '', label);
+    l.setAttribute('for', id);
+    var i = document.createElement('input');
+    i.className = 'field';
+    i.id = id;
+    i.type = 'number';
+    i.min = String(min); i.max = String(max);
+    i.value = String(value);
+    i.addEventListener('input', function(){
+      if(id === 'planDays'){ S.days = clamp(num(i.value, S.days), 1, 30); S.end = addDays(S.start, S.days - 1); }
+      else { S.mins = clamp(num(i.value, S.mins), 15, 480); }
+      summary();
+    });
+    w.appendChild(l); w.appendChild(i);
+    return w;
+  }
+  function chosen(){
+    return S.subjects.filter(function(s){ return S.selected.indexOf(s.name) >= 0; });
+  }
+  function payload(){
+    var list = chosen();
+    var per = Math.max(4, Math.min(15, Math.floor(120 / Math.max(1, list.length))));
+    var subs = list.map(function(s){
+      return { name: s.name, lessons: s.lessons.slice(0, per) };
+    }).filter(function(s){ return s.lessons.length; });
+    var exams = S.includeExams ? S.exams.slice(0, 12) : [];
+    var busy = [];
+    Object.keys(S.busy).forEach(function(d){
+      if(d >= S.start && d <= S.end) busy.push({ date: d, minutes: S.busy[d] });
+    });
+    return { subjects: subs, exams: exams, busy: busy };
+  }
+  function summary(){
+    var host = $('planSend');
+    if(!host) return;
+    var p = payload();
+    var lessons = 0;
+    p.subjects.forEach(function(s){ lessons += s.lessons.length; });
+    host.innerHTML = '';
+    host.appendChild(el('b', '', T('This is what will be sent:')));
+    var ul = document.createElement('ul');
+    var li1 = document.createElement('li');
+    li1.textContent = p.subjects.length + ' ' + T('subjects, {n} lesson titles').replace('{n}', lessons) + ' · ' + S.start + ' → ' + S.end + ' · ' + S.mins + ' ' + T('minutes a day');
+    ul.appendChild(li1);
+    var li2 = document.createElement('li');
+    li2.textContent = p.exams.length
+      ? T('{n} exam dates:').replace('{n}', p.exams.length) + ' ' + p.exams.map(function(e){ return e.subject + ' ' + e.date; }).join(' · ')
+      : T('No exam dates are sent.');
+    ul.appendChild(li2);
+    var li3 = document.createElement('li');
+    li3.textContent = T('{n} days that already have lessons in your timetable (minutes only).').replace('{n}', p.busy.length);
+    ul.appendChild(li3);
+    host.appendChild(ul);
+    host.appendChild(el('span', 'never', T('Your notes, your grades and the rest of your timetable never leave this device.')));
+
+    var det = document.createElement('details');
+    det.style.marginTop = '9px';
+    var sum = document.createElement('summary');
+    sum.style.cursor = 'pointer';
+    sum.textContent = T('Show the exact request');
+    det.appendChild(sum);
+    var pre = document.createElement('pre');
+    pre.style.cssText = 'margin:8px 0 0;max-height:150px;overflow:auto;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--muted)';
+    pre.textContent = JSON.stringify(p, null, 1);
+    det.appendChild(pre);
+    host.appendChild(det);
+  }
+
+  /* ---------- step 2: ask for the plan ---------- */
+  function start(){
+    if(busy || !S) return;
+    if(!chosen().length){ SD.toast(T('Pick at least one subject.')); return; }
+    busy = true;
+    S.step = 'waiting';
+    S.error = '';
+    paint();
+    var started = Date.now();
+    var tick = setInterval(function(){
+      var n = $('planWaitTime');
+      if(n) n.textContent = Math.round((Date.now() - started) / 1000) + 's';
+    }, 400);
+    request().then(function(plan){
+      clearInterval(tick);
+      busy = false;
+      if(!S) return;
+      S.plan = plan; S.source = 'ai'; S.step = 'preview';
+      paint();
+    }).catch(function(err){
+      clearInterval(tick);
+      busy = false;
+      if(!S) return;
+      S.plan = localPlan();
+      S.source = 'device';
+      var msg = (err && err.message) ? err.message : '';
+      if(err && err.name === 'AbortError') msg = T('The service did not answer in time.');
+      S.error = msg;
+      S.step = 'preview';
+      paint();
+    });
+  }
+  function promptText(){
+    var p = payload();
+    return [
+      'Make me a study plan for the next ' + S.days + ' days, from ' + S.start + ' to ' + S.end + '.',
+      'I can study about ' + S.mins + ' minutes a day, after school.',
+      'Return ONLY one JSON object, no markdown and no extra words, in exactly this shape:',
+      '{"days":[{"date":"YYYY-MM-DD","blocks":[{"start":"HH:MM","mins":45,"subject":"...","lesson":"..."}]}],"note":"one short sentence"}',
+      'Rules:',
+      '- Use only the subjects and the lesson titles given in the context; copy the titles exactly.',
+      '- Every date must be between ' + S.start + ' and ' + S.end + '.',
+      '- Total minutes per day must not exceed ' + S.mins + '.',
+      '- Start blocks between 15:00 and 21:00, 30 to 60 minutes each.',
+      '- Subjects with the nearest exam come first. Do not repeat a lesson.',
+      '- Use every subject in the context: no subject may take more than half of the sessions, and at most 2 sessions of the same subject in one day. Rotate between subjects instead of finishing one first.',
+      '- Leave out a day entirely if it already has more than 3 hours of lessons in the timetable.'
+    ].join('\n');
+  }
+  function request(){
+    return attempt(0);
+  }
+  function attempt(n){
+    var p = payload();
+    var ctx = {
+      quizGeneration: true,
+      planner: true,
+      language: 'answer in the language the student writes in',
+      grade: 'Secondary 1',
+      term: 'Term 1, 2026-2027',
+      timezone: 'Africa/Cairo',
+      startDate: S.start,
+      endDate: S.end,
+      days: S.days,
+      minutesPerDay: S.mins,
+      subjects: p.subjects,
+      exams: p.exams,
+      busy: p.busy
+    };
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var killer = setTimeout(function(){ if(ctrl) ctrl.abort(); }, 45000);
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: promptText(), history: [], context: ctx }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      return r.text().then(function(raw){
+        var d = {};
+        try { d = JSON.parse(raw); } catch(e){}
+        if(!r.ok) throw new Error(d.error || ('Request failed (' + r.status + ')'));
+        return String(d.reply || '');
+      });
+    }).then(function(text){
+      clearTimeout(killer);
+      var t = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      var a = t.indexOf('{'), b = t.lastIndexOf('}');
+      if(a < 0 || b <= a) throw new Error(T('The planner reply was not JSON.'));
+      var obj;
+      try { obj = JSON.parse(t.slice(a, b + 1)); } catch(e){ throw new Error(T('The planner reply was not JSON.')); }
+      var plan = sanitize(obj);
+      if(!plan.days.length) throw new Error(T('The plan came back empty.'));
+      return balance(plan);
+    }).catch(function(err){
+      /* the model is sometimes busy for a few seconds: one quiet retry */
+      var busyNow = err && /busy|demand|429|503|502|overload/i.test(String(err.message || ''));
+      if(n < 1 && busyNow) return new Promise(function(r){ setTimeout(r, 1800); }).then(function(){ return attempt(n + 1); });
+      throw err;
+    });
+  }
+  function sanitize(obj){
+    var days = (obj && obj.days) || [];
+    var map = {};
+    S.subjects.forEach(function(s){ map[s.name.toLowerCase()] = s; });
+    var out = [];
+    days.forEach(function(d){
+      if(!d || !d.date) return;
+      var date = String(d.date).slice(0, 10);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      if(date < S.start || date > S.end) return;
+      var blocks = [];
+      (d.blocks || []).forEach(function(b){
+        if(!b) return;
+        var subject = String(b.subject || '').trim();
+        var hit = map[subject.toLowerCase()];
+        if(!hit){
+          var keys = Object.keys(map);
+          for(var i = 0; i < keys.length; i++){
+            if(keys[i].indexOf(subject.toLowerCase()) >= 0 || subject.toLowerCase().indexOf(keys[i]) >= 0){ hit = map[keys[i]]; break; }
+          }
+        }
+        if(!hit) hit = chosen()[0];
+        if(!hit) return;
+        var lesson = String(b.lesson || '').trim() || hit.lessons[0] || T('Review');
+        blocks.push({
+          start: /^\d{1,2}:\d{2}$/.test(String(b.start || '')) ? padTime(String(b.start)) : '',
+          mins: clamp(num(b.mins, 45), 15, 180),
+          subject: hit.name,
+          lesson: lesson
+        });
+      });
+      if(blocks.length) out.push({ date: date, blocks: blocks });
+    });
+    /* give every block a start time, back to back, when the model left one out */
+    out.forEach(function(d){
+      var t = 16 * 60;
+      d.blocks.forEach(function(b){
+        if(!b.start) b.start = hhmm(t);
+        var p = b.start.split(':');
+        t = Math.max(t, parseInt(p[0], 10) * 60 + parseInt(p[1], 10)) + b.mins + 10;
+      });
+    });
+    return { days: out, note: String((obj && obj.note) || '') };
+  }
+  function padTime(s){
+    var p = s.split(':');
+    return (p[0].length < 2 ? '0' + p[0] : p[0]) + ':' + p[1];
+  }
+
+  /* keep a single subject from swallowing the whole plan */
+  function balance(plan){
+    var names = chosen().map(function(s){ return s.name; });
+    if(names.length < 2) return plan;
+    var pools = {};
+    chosen().forEach(function(s){ pools[s.name] = s.lessons.slice(); });
+    var counts = {}, total = 0;
+    plan.days.forEach(function(d){ d.blocks.forEach(function(b){ counts[b.subject] = (counts[b.subject] || 0) + 1; total++; }); });
+    if(total < 4) return plan;
+    var cap = Math.max(1, Math.ceil(total * 0.6));
+    plan.days.forEach(function(d){
+      d.blocks.forEach(function(b){
+        if((counts[b.subject] || 0) <= cap) return;
+        var order = names.slice().sort(function(x, y){ return (counts[x] || 0) - (counts[y] || 0); });
+        for(var i = 0; i < order.length; i++){
+          var nm = order[i];
+          if(nm === b.subject || !pools[nm] || !pools[nm].length) continue;
+          counts[b.subject]--;
+          counts[nm] = (counts[nm] || 0) + 1;
+          b.subject = nm;
+          b.lesson = pools[nm].shift();
+          break;
+        }
+      });
+    });
+    return plan;
+  }
+
+  /* ---------- the on-device plan used when the service does not answer ---------- */
+  function examFor(name){
+    var best = null;
+    S.exams.forEach(function(e){
+      if(e.subject && name && e.subject.toLowerCase().indexOf(name.toLowerCase()) < 0 && name.toLowerCase().indexOf(e.subject.toLowerCase()) < 0) return;
+      if(!best || e.date < best) best = e.date;
+    });
+    return best;
+  }
+  function localPlan(){
+    var order = chosen().slice().sort(function(a, b){
+      var ea = examFor(a.name) || '9999-99-99', eb = examFor(b.name) || '9999-99-99';
+      return ea < eb ? -1 : (ea > eb ? 1 : 0);
+    });
+    var queue = [], i = 0;
+    while(i < 200){
+      var pushed = false;
+      order.forEach(function(s){ if(s.lessons[i]){ queue.push({ subject: s.name, lesson: s.lessons[i] }); pushed = true; } });
+      if(!pushed) break;
+      i++;
+    }
+    var days = [], cursor = 0;
+    for(var d = 0; d < S.days && cursor < queue.length; d++){
+      var date = addDays(S.start, d);
+      if((S.busy[date] || 0) > 180) continue;
+      var left = S.mins, t = 16 * 60, blocks = [];
+      while(left >= 30 && cursor < queue.length){
+        var blk = Math.min(45, left);
+        blocks.push({ start: hhmm(t), mins: blk, subject: queue[cursor].subject, lesson: queue[cursor].lesson });
+        cursor++; left -= blk; t += blk + 10;
+      }
+      if(blocks.length) days.push({ date: date, blocks: blocks });
+    }
+    return { days: days, note: T('Built on this device from the same data, without sending anything.') };
+  }
+
+  /* ---------- step 3: preview, edit, apply ---------- */
+  function paintWaiting(box){
+    head(box, T('Building your plan'), T('Only the fields you saw on the last screen were sent.'));
+    var body = el('div', 'dlg-body');
+    var w = el('div', 'plan-wait');
+    w.appendChild(el('span', 'spinner', ''));
+    var t = el('span', '', T('Working out the days') + ' ');
+    var time = el('span', '', '0s');
+    time.id = 'planWaitTime';
+    t.appendChild(time);
+    w.appendChild(t);
+    body.appendChild(w);
+    body.appendChild(el('p', 'plan-note', T('If the service does not answer, StudyDesk builds the plan here on your device instead.')));
+    box.appendChild(body);
+    foot(box, [{ label: T('Cancel'), fn: close }]);
+  }
+  function paintPreview(box){
+    head(box, T('Your plan, before it touches your calendar'),
+      T('Check it, change anything, then apply. Nothing is written to your timetable until you press apply.'));
+    var body = el('div', 'dlg-body');
+
+    var badge = el('span', 'plan-badge', S.source === 'ai' ? T('From the tutor') : T('Built on this device'));
+    body.appendChild(badge);
+    if(S.note) body.appendChild(el('p', 'plan-note', S.note));
+    if(S.source !== 'ai' && S.error){
+      body.appendChild(el('p', 'plan-err', T('The tutor did not answer:') + ' ' + S.error));
+    }
+
+    var total = 0;
+    S.plan.days.forEach(function(d){
+      var wrap = el('div', 'plan-day');
+      var h = el('div', 'plan-day-h');
+      h.appendChild(el('span', '', dayName(d.date)));
+      var sum = 0;
+      d.blocks.forEach(function(b){ sum += b.mins; });
+      total += sum;
+      h.appendChild(el('span', 'tot', sum + ' ' + T('min')));
+      wrap.appendChild(h);
+      d.blocks.forEach(function(b, i){ wrap.appendChild(blockRow(d, b, i)); });
+      body.appendChild(wrap);
+    });
+    body.appendChild(el('p', 'plan-note', T('{n} sessions · {m} minutes in total.').replace('{n}', countBlocks()).replace('{m}', total)));
+
+    box.appendChild(body);
+    foot(box, [
+      { label: T('Back'), fn: function(){ S.step = 'setup'; S.plan = null; paint(); } },
+      { label: T('Discard'), fn: close },
+      { label: T('Apply to my calendar'), kind: 'solid', fn: apply }
+    ]);
+  }
+  function countBlocks(){
+    var n = 0;
+    S.plan.days.forEach(function(d){ n += d.blocks.length; });
+    return n;
+  }
+  function blockRow(day, b, index){
+    var row = el('div', 'plan-block');
+    var sub = document.createElement('select');
+    sub.className = 'field psub';
+    sub.setAttribute('aria-label', T('Subject'));
+    chosen().forEach(function(s){
+      var o = document.createElement('option');
+      o.value = s.name; o.textContent = s.name;
+      if(s.name === b.subject) o.selected = true;
+      sub.appendChild(o);
+    });
+    sub.addEventListener('change', function(){ b.subject = sub.value; });
+
+    var les = document.createElement('input');
+    les.className = 'field plesson';
+    les.value = b.lesson;
+    les.setAttribute('aria-label', T('Lesson'));
+    les.setAttribute('list', 'planLessons');
+    les.addEventListener('input', function(){ b.lesson = les.value; });
+
+    var mins = document.createElement('input');
+    mins.className = 'field pmins';
+    mins.type = 'number';
+    mins.min = '15'; mins.max = '180';
+    mins.value = String(b.mins);
+    mins.setAttribute('aria-label', T('Minutes'));
+    mins.addEventListener('input', function(){ b.mins = clamp(num(mins.value, b.mins), 15, 180); });
+
+    var x = el('button', 'x', '✕');
+    x.type = 'button';
+    x.setAttribute('aria-label', T('Remove this session'));
+    x.addEventListener('click', function(){
+      day.blocks.splice(index, 1);
+      paint();
+    });
+
+    row.appendChild(sub); row.appendChild(les); row.appendChild(mins); row.appendChild(x);
+    return row;
+  }
+  function apply(){
+    if(!S || !S.plan) return;
+    var rows = [];
+    S.plan.days.forEach(function(d){
+      d.blocks.forEach(function(b){
+        rows.push({ date: d.date, start: b.start || '16:00', mins: b.mins, subject: b.subject, title: b.lesson });
+      });
+    });
+    var added = 0;
+    try {
+      added = (SD.bridge && SD.bridge.addLessons) ? SD.bridge.addLessons(rows) : 0;
+    } catch(e){ added = 0; }
+    close();
+    SD.toast(T('Added {n} study sessions to your calendar').replace('{n}', added));
+    if(SD.bridge && SD.bridge.show) SD.bridge.show('calendar');
+  }
+
+  /* ---------- open from the chat ---------- */
+  function parseDays(text){
+    var t = String(text || '');
+    var ar = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' };
+    t = t.replace(/[٠-٩]/g, function(c){ return ar[c]; });
+    var m = t.match(/(\d{1,2})\s*(?:days?|يوم|أيام|ايام|يومًا|يوما)/i);
+    if(m) return clamp(parseInt(m[1], 10), 1, 30);
+    if(/(أسبوع|اسبوع|week)/i.test(t)) return 7;
+    if(/(عشر|ten days)/i.test(t)) return 10;
+    return 10;
+  }
+  function isPlanRequest(text){
+    var t = String(text || '').toLowerCase();
+    if(!t) return false;
+    var planWord = /(خطة|خطه|خطط|جدول|رتب|نظم|برنامج مذاكرة)/.test(t) || /\b(plan|schedule)\b/.test(t);
+    var studyWord = /(مذاكرة|مذاكره|مراجعة|مراجعه|دراسة|دراسه|يوم|أيام|ايام|study|revision)/.test(t) || /\bdays?\b/.test(t);
+    return planWord && studyWord;
+  }
+
+  SD.planner = { open: open, isPlanRequest: isPlanRequest, parseDays: parseDays, state: function(){ return S; } };
+
+  function boot(){
+    var bar = $('planOpen');
+    if(bar) bar.addEventListener('click', function(){ open(); });
+
+    /* typed plan requests go to the planner instead of the plain chat */
+    var prev = SD.sendChat;
+    SD.sendChat = function(b){
+      try {
+        var input = b && b.$ ? b.$('chatInput') : null;
+        var text = input ? String(input.value || '').trim() : '';
+        if(text && isPlanRequest(text)){
+          if(input) input.value = '';
+          open({ days: parseDays(text) });
+          return;
+        }
+      } catch(e){}
+      return prev.apply(this, arguments);
+    };
+
+    /* "what is sent" from the chat page */
+    var peek = $('chatPeek');
+    if(peek) peek.addEventListener('click', function(){
+      var ctx = (SD.bridge && SD.bridge.chatContext) ? SD.bridge.chatContext() : {};
+      var trimmed = SD.chatContextSent ? SD.chatContextSent(ctx) : ctx;
+      SD.dialog({
+        title: T('What a normal chat message sends'),
+        message: T('This is the whole payload that leaves your device when you ask the tutor something ordinary.'),
+        body: JSON.stringify(trimmed, null, 1),
+        confirm: T('Got it'),
+        cancel: T('Close'),
+        icon: '👁'
+      });
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 0); });
+  else setTimeout(boot, 0);
+})();
+
+/* ---- i18n for the planner and the ready lessons ---- */
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.i18n) return;
+  var ar = {
+    'Build a study plan': 'اعمل خطة مذاكرة',
+    'You choose the window and how much time you have. The app gathers your own data, shows you exactly what will be sent, and only then asks for a plan.': 'إنت تختار المدة والوقت اللي عندك. التطبيق بيجمع بياناتك، وبيوريك بالظبط إيه اللي هيتبعت، وبعد كده بس يطلب الخطة.',
+    'No lessons to plan yet.': 'مفيش دروس تتخطط لسه.',
+    'Add your subjects with their lessons first: every Secondary 1 subject already comes with its lesson list from the ministry book.': 'ضيف موادك بدروسها الأول: كل مواد الصف الأول الثانوي بتيجي بدروسها من كتاب الوزارة.',
+    'Add my grade subjects': 'ضيف مواد صفي',
+    'Days': 'أيام',
+    'Minutes a day': 'دقايق في اليوم',
+    'Subjects in the plan': 'المواد اللي في الخطة',
+    'Send my exam dates too, so the plan studies each subject before its exam.': 'ابعت تواريخ امتحاناتي كمان، عشان الخطة تذاكر كل مادة قبل امتحانها.',
+    'This is what will be sent:': 'ده اللي هيتبعت:',
+    'subjects, {n} lesson titles': 'مواد، و{n} عنوان درس',
+    'minutes a day': 'دقيقة في اليوم',
+    '{n} exam dates:': '{n} مواعيد امتحانات:',
+    'No exam dates are sent.': 'مفيش تواريخ امتحانات هتتبعت.',
+    '{n} days that already have lessons in your timetable (minutes only).': '{n} يوم فيه دروس في جدولك (الدقايق بس).',
+    'Your notes, your grades and the rest of your timetable never leave this device.': 'النوتس ودرجاتك وباقي جدولك مش بيخرجوا من جهازك أبداً.',
+    'Show the exact request': 'شوف الطلب بالظبط',
+    'Build the plan': 'اعمل الخطة',
+    'Pick at least one subject.': 'اختار مادة واحدة على الأقل.',
+    'Building your plan': 'بنجهز خطتك',
+    'Only the fields you saw on the last screen were sent.': 'اللي اتبعت هو الحقول اللي شفتها في الشاشة اللي فاتت بس.',
+    'Working out the days': 'بترتب الأيام',
+    'If the service does not answer, StudyDesk builds the plan here on your device instead.': 'لو الخدمة مردتش، ستادي ديسك هيعمل الخطة على جهازك بدالها.',
+    'Your plan, before it touches your calendar': 'خطتك، قبل ما تلمس الكالندر',
+    'Check it, change anything, then apply. Nothing is written to your timetable until you press apply.': 'راجعها، غيّر أي حاجة، وبعدين طبقها. مفيش حاجة بتتكتب في جدولك غير لما تدوس تطبيق.',
+    'From the tutor': 'من المساعد',
+    'Built on this device': 'اتعملت على جهازك',
+    'The tutor did not answer:': 'المساعد مردش:',
+    'min': 'دقيقة',
+    '{n} sessions · {m} minutes in total.': '{n} حصة · {m} دقيقة في الإجمالي.',
+    'Back': 'رجوع',
+    'Discard': 'الغاء',
+    'Apply to my calendar': 'طبقها على الكالندر',
+    'Subject': 'المادة',
+    'Lesson': 'الدرس',
+    'Minutes': 'الدقايق',
+    'Remove this session': 'شيل الحصة دي',
+    'Added {n} study sessions to your calendar': 'اتضافت {n} حصة مذاكرة في الكالندر',
+    'The planner reply was not JSON.': 'رد المساعد مكنش JSON.',
+    'The plan came back empty.': 'الخطة رجعت فاضية.',
+    'The service did not answer in time.': 'الخدمة مردتش في الوقت.',
+    'Built on this device from the same data, without sending anything.': 'اتعملت على جهازك من نفس البيانات، من غير ما يتبعت حاجة.',
+    'Review': 'مراجعة',
+    'Close': 'اقفل',
+    'Cancel': 'الغاء',
+    'What a normal chat message sends': 'اللي بيتبعت في رسالة شات عادية',
+    'This is the whole payload that leaves your device when you ask the tutor something ordinary.': 'ده كل اللي بيخرج من جهازك لما تسأل المساعد سؤال عادي.',
+    'Got it': 'تمام',
+    'Filled the lessons for {n} subjects': 'اتمليت دروس {n} مواد',
+    'Added {n} subjects, {m} with their lessons': 'اتضافت {n} مادة، منهم {m} بدروسهم',
+    'Nothing to fill: add a subject first, or its book is not parsed yet.': 'مفيش حاجة تتملي: ضيف مادة الأول، أو كتابها لسه مش متقرأ.',
+    '{p} of {t} subjects come with their lessons already filled, read from the ministry book of that subject.': '{p} من {t} مادة بتيجي بدروسها متسللة من كتاب الوزارة بتاعها.',
+    'Read from': 'متقرأ من',
+    'Lessons from the ministry books': 'دروس من كتب الوزارة',
+    'Add Secondary 1 subjects with their lessons': 'ضيف مواد أولى ثانوي بدروسها',
+    'Fill the lessons in my subjects': 'املأ دروس موادي',
+    'Study plan': 'خطة مذاكرة',
+    'Plan my study day': 'خطط يوم المذاكرة',
+    'Build a plan from my own lessons': 'اعمل خطة من دروسي',
+    'The tutor plans around your real lessons, exams and free time. It shows you what will be sent first.': 'المساعد بيخطط على دروسك وامتحاناتك ووقتك الفاضي الحقيقي. وبيوريك اللي هيتبعت الأول.'
+  };
+  Object.keys(ar).forEach(function(k){ if(!SD.i18n.dict[k]) SD.i18n.dict[k] = ar[k]; });
 })();
 
 </script>
