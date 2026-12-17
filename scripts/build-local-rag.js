@@ -2,10 +2,13 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const books = require('../rag-books.json');
 
 const output = path.join(__dirname, '..', 'data', 'curriculum-index.json');
+const cacheDir = path.join(__dirname, '..', 'data', 'rag-books');
+const PARSER_VERSION = 2;
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'studydesk-rag-'));
 const MAX_CHARS = 1400;
 const OVERLAP = 180;
@@ -65,8 +68,25 @@ function makeChunks(pageText) {
 
 (async () => {
   const chunks = [];
+  fs.mkdirSync(cacheDir, { recursive: true });
   for (let i = 0; i < books.length; i++) {
     const book = books[i];
+    const bookKey = [book.grade, book.term, book.subject, book.language].join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const cachePath = path.join(cacheDir, bookKey + '.json');
+    const fingerprint = crypto.createHash('sha256').update(JSON.stringify({ ...book, parserVersion: PARSER_VERSION })).digest('hex');
+    if (fs.existsSync(cachePath)) {
+      try {
+        const cached = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+        if (cached.fingerprint === fingerprint && Array.isArray(cached.chunks)) {
+          chunks.push(...cached.chunks);
+          console.log('[' + (i + 1) + '/' + books.length + '] Reusing cached ' + book.subject + ': ' + cached.chunks.length + ' chunks.');
+          continue;
+        }
+      } catch (error) {
+        console.warn('Ignoring invalid cache for ' + book.subject + ': ' + error.message);
+      }
+    }
+    const bookChunks = [];
     const pdfPath = path.join(temp, 'book-' + i + '.pdf');
     const txtPath = path.join(temp, 'book-' + i + '.txt');
     console.log('[' + (i + 1) + '/' + books.length + '] Downloading ' + book.subject);
@@ -119,7 +139,7 @@ function makeChunks(pageText) {
       }
       for (const text of makeChunks(pageText)) {
         if (text.length < 40) continue;
-        chunks.push({
+        bookChunks.push({
           id: book.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-p' + (pageIndex + 1) + '-c' + added,
           subject: book.subject,
           language: book.language,
@@ -132,7 +152,22 @@ function makeChunks(pageText) {
         added++;
       }
     }
-    console.log('Extracted ' + pageCount + ' pages; added ' + added + ' chunks.' + (usedOcr ? ' (OCR fallback used)' : ''));
+    const bookPayload = {
+      fingerprint,
+      parserVersion: PARSER_VERSION,
+      subject: book.subject,
+      grade: book.grade,
+      term: book.term,
+      language: book.language,
+      pageCount,
+      chunkCount: bookChunks.length,
+      chunks: bookChunks
+    };
+    const cacheTemp = cachePath + '.tmp';
+    fs.writeFileSync(cacheTemp, JSON.stringify(bookPayload));
+    fs.renameSync(cacheTemp, cachePath);
+    chunks.push(...bookChunks);
+    console.log('Extracted ' + pageCount + ' pages; added ' + added + ' chunks.' + (usedOcr ? ' (OCR fallback used)' : '') + ' Saved cache: ' + bookKey);
   }
 
   fs.mkdirSync(path.dirname(output), { recursive: true });
