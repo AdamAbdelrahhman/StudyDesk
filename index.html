@@ -9116,7 +9116,7 @@ initApp();
   function toast(m){ try { if(SD.toast) SD.toast(m, 'ok'); } catch(e){} }
   function $(id){ return document.getElementById(id); }
 
-  var el = {}, built = false, open = false, timers = [];
+  var el = {}, built = false, open = false, closing = false, timers = [];
 
   /* the top-bar avatar's label, so the i18n pass and this script agree */
   try {
@@ -9141,9 +9141,9 @@ initApp();
             '<h2 class="gl-title" id="glTitle"></h2>' +
             '<p class="gl-sub" id="glSub"></p>' +
             '<form id="glForm" novalidate autocomplete="off">' +
-              '<div class="gl-f" id="glNameF"><input id="glName" type="text" autocomplete="name" spellcheck="false"><label id="glNameL" for="glName"></label></div>' +
-              '<div class="gl-f" id="glMailF"><input id="glMail" type="email" autocomplete="email" spellcheck="false"><label id="glMailL" for="glMail"></label></div>' +
-              '<div class="gl-f has-eye" id="glPassF"><input id="glPass" type="password" autocomplete="current-password"><label id="glPassL" for="glPass"></label>' +
+              '<div class="gl-f" id="glNameF"><input id="glName" type="text" autocomplete="off" spellcheck="false"><label id="glNameL" for="glName"></label></div>' +
+              '<div class="gl-f" id="glMailF"><input id="glMail" type="email" autocomplete="off" spellcheck="false"><label id="glMailL" for="glMail"></label></div>' +
+              '<div class="gl-f has-eye" id="glPassF"><input id="glPass" type="password" autocomplete="new-password"><label id="glPassL" for="glPass"></label>' +
                 '<button class="gl-eye" id="glEye" type="button" aria-pressed="false">' + ICON_EYE + '<span class="sr" id="glEyeLbl"></span></button></div>' +
               '<div class="gl-strength" id="glStr"><span class="tr"><i class="fi" id="glFi"></i></span><span class="lb" id="glLb"></span></div>' +
               '<p class="gl-err" id="glErr" role="alert" hidden></p>' +
@@ -9205,7 +9205,7 @@ initApp();
     el.xl.textContent = L('Close', 'إغلاق');
     el.eyeLbl.textContent = el.eye.getAttribute('aria-pressed') === 'true' ? L('Hide password', 'إخفاء كلمة السر') : L('Show password', 'إظهار كلمة السر');
     el.hiSub.textContent = L('Your desk is ready.', 'مكتبك جاهز.');
-    el.enterLbl.textContent = L('Open StudyDesk', 'افتح StudyDesk');
+    el.enterLbl.textContent = L('Save and open settings', 'حفظ وفتح الإعدادات');
     mark(el.nameF); mark(el.mailF); mark(el.passF);
     paintStrength();
     paintGreeting();
@@ -9310,10 +9310,10 @@ initApp();
   }
 
   function openLogin(){
-    if(!build() || open) return;
+    if(!build() || open || closing) return;
     var p = read(PK, null) || {};
-    if(p.name) el.name.value = p.name;
-    if(p.email) el.mail.value = p.email;
+    el.name.value = p.name || '';
+    el.mail.value = p.email || '';
     el.pass.value = '';
     resetFaces();
     write(SK, 1);
@@ -9330,9 +9330,10 @@ initApp();
     });
   }
 
-  function closeLogin(msg){
+  function closeLogin(msg, onClose){
     if(!built || !open) return;
     open = false;
+    closing = true;
     clearTimers();
     el.overlay.classList.add('gl-out');
     setTimeout(function(){
@@ -9343,8 +9344,11 @@ initApp();
       el.pass.type = 'password';
       document.body.style.overflow = document.body.getAttribute('data-gl-lock') || '';
       document.body.removeAttribute('data-gl-lock');
+      closing = false;
       if(msg) toast(msg);
-    }, 380);
+      if(onClose) onClose();
+      else if($('profileBtn')) $('profileBtn').focus({ preventScroll: true });
+    }, reduce() ? 0 : 380);
   }
 
   function skip(){
@@ -9378,6 +9382,7 @@ initApp();
     if(el.go.classList.contains('busy') || el.go.classList.contains('done')) return;
     var name = (el.name.value || '').trim();
     if(!name){ fail('nameF', L('Type your name first.', 'اكتب اسمك الأول.')); return; }
+    if(el.mail.validity.typeMismatch){ fail('mailF', L('Type a valid email address.', 'اكتب إيميل صحيح.')); return; }
     if(!el.pass.value){ fail('passF', L('Type a password.', 'اكتب كلمة سر.')); return; }
     clearErr();
     var fast = reduce();
@@ -9396,9 +9401,12 @@ initApp();
     if(!guest){
       if(!name){ fail('nameF', L('Type your name first.', 'اكتب اسمك الأول.')); return; }
       if(!el.pass.value){ fail('passF', L('Type a password.', 'اكتب كلمة سر.')); return; }
-      write(PK, { name: name, email: (el.mail.value || '').trim(), at: new Date().toISOString() });
-      paintAvatar();
-      closeLogin(L('Signed in as ', 'دخلت باسم ') + name);
+      if(!SD.profileUI.save(name, (el.mail.value || '').trim())){
+        resetFaces();
+        fail('nameF', L('Could not save the profile in this browser.', 'مقدرناش نحفظ الحساب في المتصفح ده.'));
+        return;
+      }
+      closeLogin('', SD.openStudySettings);
     } else {
       closeLogin(L('Continuing without an account', 'كمّلت بدون حساب'));
     }
@@ -9431,11 +9439,36 @@ initApp();
     document.addEventListener('click', function(e){
       var t = e.target;
       while(t && t !== document.body){
-        if(t.id === 'profileBtn'){ e.preventDefault(); openLogin(); return; }
+        if(t.id === 'profileBtn'){
+          e.preventDefault();
+          if(open || closing) return;
+          if(read(PK, null) && SD.openStudySettings) SD.openStudySettings();
+          else openLogin();
+          return;
+        }
         t = t.parentNode;
       }
     }, true);
   }
+
+  SD.profileUI = {
+    read: function(){ return read(PK, null); },
+    openLogin: openLogin,
+    save: function(name, email){
+      if(!write(PK, { name: name, email: email, at: new Date().toISOString() })) return false;
+      paintAvatar();
+      return true;
+    },
+    clear: function(){
+      try { localStorage.removeItem(PK); } catch(e){ return false; }
+      if(built){
+        el.name.value = el.mail.value = el.pass.value = '';
+        resetFaces();
+        paint();
+      }
+      return true;
+    }
+  };
 
   /* ---------- start ---------- */
   function boot(){
@@ -9443,7 +9476,7 @@ initApp();
     paintAvatar();
     var prevLang = SD.onLangChange;
     SD.onLangChange = function(){ try { if(prevLang) prevLang(); } catch(e){} if(built) paint(); };
-    if(!read(SK, 0)){
+    if(!read(PK, null) && !read(SK, 0)){
       after(700, openLogin);
     }
   }
@@ -9474,6 +9507,196 @@ initApp();
   for(var k in add){ if(Object.prototype.hasOwnProperty.call(add, k) && !D[k]) D[k] = add[k]; }
   R.push([/^(\d+) sessions?$/, '$1 حصة']);
   R.push([/^Show all (\d+) sessions?$/, 'اعرض كل الحصص ($1)']);
+})();
+</script>
+
+<style id="sdSettingsCss">
+#sdSettings[open]{--set-accent:var(--gold-bright);position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 36px));max-width:none;height:auto;max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--line);border-radius:24px;color:var(--text);background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--gold) 13%,transparent),transparent 52%),var(--bg-2);box-shadow:0 24px 80px #0008;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#sdSettings::backdrop{background:#070605b0;backdrop-filter:blur(7px)}
+body:has(#sdSettings[open]){overflow:hidden}
+#sdSettings .set-shell{padding:25px 28px 29px;min-width:0}
+#sdSettings .set-head{display:flex;align-items:center;gap:12px;margin-block-end:21px}
+#sdSettings .set-head h2{font:600 clamp(25px,4vw,34px)/1.35 var(--serif);margin:2px 0 0;overflow-wrap:anywhere}
+[dir="rtl"] #sdSettings .set-head h2{font-family:var(--ar);font-weight:700}
+#sdSettings .set-head-text{flex:1;min-width:0}
+#sdSettings .set-kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--set-accent);font-weight:750}
+#sdSettings .set-ctl{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+#sdSettings .set-icon{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] #sdSettings .set-chevron{transform:scaleX(-1)}
+#sdSettings .set-group{margin:0 0 17px}
+#sdSettings .set-group:last-child{margin-bottom:0}
+#sdSettings .set-group h3{font-size:12px;font-weight:700;line-height:1.5;margin:0 0 6px;padding-inline:3px;color:var(--set-accent)}
+#sdSettings .set-stack{border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--panel-2) 84%,transparent);overflow:hidden}
+#sdSettings .set-row,#sdSettings .set-account{display:flex;align-items:center;gap:11px;width:100%;min-width:0;text-align:start;padding:10px 13px;border:0;background:none;color:var(--text);font:inherit;min-height:44px}
+#sdSettings .set-row{cursor:pointer}
+#sdSettings .set-row + .set-row,#sdSettings .set-account + .set-row{border-block-start:1px solid var(--line-soft)}
+#sdSettings .set-row:hover,#sdSettings .set-ctl:hover{background:color-mix(in srgb,var(--gold) 10%,var(--panel-2))}
+#sdSettings button:focus-visible,#sdSettings input:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#sdSettings .set-account{padding-block:13px}
+#sdSettings .set-avatar{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:var(--bg);font-size:22px;font-weight:750;overflow:hidden}
+body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSettings .set-avatar{color:#fff}
+#sdSettings .set-leading{width:19px;color:var(--set-accent);flex:0 0 19px}
+#sdSettings .set-label{flex:1;min-width:0;font-weight:630;overflow-wrap:anywhere}
+#sdSettings .set-identity{min-width:0;overflow-wrap:anywhere}
+#sdSettings .set-identity b{display:block;font-size:16px}
+#sdSettings .set-detail,#sdSettings .set-identity small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#sdSettings .set-detail{text-align:end;max-width:42%}
+#sdSettings .set-right{flex:0 0 15px;color:var(--muted)}
+#sdSettings .set-right .set-icon{width:15px;height:15px}
+#sdSettings .set-danger,#sdSettings .set-danger .set-leading{color:var(--red)}
+#sdSettings .set-danger .set-label{color:var(--red)}
+#sdSettings .set-note{color:var(--muted);margin:0 0 16px}
+#sdSettings .set-form{display:grid;gap:13px}
+#sdSettings .set-form label{display:grid;gap:5px;font-weight:650}
+#sdSettings .set-input{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 13px;color:var(--text);background:var(--panel);font:inherit}
+#sdSettings .set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:7px}
+#sdSettings .set-actions .btn{min-height:43px}
+#sdSettings .set-error{color:var(--red);margin:0}
+@media(max-width:530px){#sdSettings[open]{width:100%;margin:auto 0 0;max-height:calc(100dvh - 14px);border-radius:23px 23px 0 0;border-bottom:0}#sdSettings .set-shell{padding:18px 17px max(20px,env(safe-area-inset-bottom))}#sdSettings .set-head{margin-block-end:15px}#sdSettings .set-group{margin-block-end:14px}}
+</style>
+<script id="sdSettingsJs">
+(function(){
+  var SD = window.SD;
+  var dlg, box;
+  var paths = {
+    back:'<path d="m15 18-6-6 6-6"/>',next:'<path d="m9 18 6-6-6-6"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',
+    edit:'<path d="M12 20H4V4h9m-4 11 1-4 7-7a2 2 0 0 1 3 3l-7 7-4 1Z"/>',
+    theme:'<path d="M20.9 13.5A9 9 0 1 1 10.5 3.1a7 7 0 0 0 10.4 10.4Z"/>',
+    lang:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21c-2.3-2.5-3.5-5.5-3.5-9S9.7 5.5 12 3Z"/>',
+    text:'<path d="M3 18 8 6l5 12m-8.5-4h7m2.5 4 3.5-8h1L22 18m-6.5-2h5"/>',
+    study:'<path d="M3 5h5a4 4 0 0 1 4 4v11a4 4 0 0 0-4-4H3V5Zm18 0h-5a4 4 0 0 0-4 4v11a4 4 0 0 1 4-4h5V5Z"/>',
+    cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/>',
+    goal:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    data:'<path d="M5 13v6h14v-6m-7-9v10m-4-4 4 4 4-4"/>',
+    reset:'<path d="M4 11a8 8 0 1 1 3 7M4 5v6h6"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+    tick:'<path d="m5 12 4 4L19 6"/>'
+  };
+  function L(en,ar){return SD.lang() === 'ar' ? ar : en;}
+  function mk(tag, cls, text){return SD.el(tag, cls, text);}
+  function icon(name){
+    var n = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');
+    n.setAttribute('class','set-icon' + (name === 'next' || name === 'back' ? ' set-chevron' : ''));
+    n.innerHTML = paths[name];return n;
+  }
+  function btn(cls, fn){var b=mk('button',cls);b.type='button';if(fn)b.addEventListener('click',fn);return b;}
+  function tool(name, label, fn){var b=btn('set-ctl',fn);b.setAttribute('aria-label',label);b.appendChild(icon(name));return b;}
+  function add(node, nodes){nodes.forEach(function(n){if(n)node.appendChild(n);});return node;}
+  function group(label){
+    var g=mk('section','set-group');var stack=mk('div','set-stack');
+    add(g,[label && mk('h3','',label),stack]);box.appendChild(g);return stack;
+  }
+  function row(stack, glyph, label, detail, fn, tail, extra){
+    var b=btn('set-row'+(extra?' '+extra:''),fn);
+    var lead=add(mk('span','set-leading'),[icon(glyph)]);
+    var trail=tail === false ? null : add(mk('span','set-right'),[icon(tail||'next')]);
+    add(b,[lead,mk('span','set-label',label),detail && mk('span','set-detail',detail),trail]);stack.appendChild(b);return b;
+  }
+  function focus(n){if(n)try{n.focus({preventScroll:true});}catch(e){n.focus();}}
+  var titles={home:['Settings','الإعدادات'],edit:['Edit profile','تعديل الحساب'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Reset profile','إعادة ضبط الحساب'],about:['About StudyDesk','عن StudyDesk']};
+  var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
+  var sizes=['90%','95%','100%','108%','116%'];
+  function prefs(){return SD.prefs.get();}
+  function themeNow(){var t=themes.find(function(x){return x[0]===prefs().theme;})||themes[0];return L(t[1],t[2]);}
+  function fsNow(){var i=prefs().fs;return Number.isInteger(i)&&sizes[i]?i:2;}
+  function gradeNow(){var g=SD.$('catGrade');return g&&g.selectedOptions[0]?g.selectedOptions[0].textContent:'';}
+  function terms(){return Array.from(document.querySelectorAll('#catTerm button[data-term]'));}
+  function termNow(){var active=terms().find(function(x){return x.getAttribute('aria-pressed')==='true';});return active?active.textContent.trim():'';}
+  function go(page){return function(){render(page,true);};}
+  function close(){if(dlg&&dlg.open)dlg.close();}
+  function show(){
+    if(!dlg){
+      dlg=mk('dialog','');dlg.id='sdSettings';dlg.setAttribute('data-own','1');dlg.setAttribute('aria-labelledby','sdSettingsTitle');
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click',function(e){if(e.target===dlg)close();});
+      dlg.addEventListener('close',function(){if(!dlg.open&&SD.$('glOverlay').hidden&&!document.querySelector('#sdBackup:not([hidden])'))focus(SD.$('profileBtn'));});
+    }
+    render('home');if(!dlg.open)dlg.showModal();focus(SD.$('sdSettingsTitle'));
+  }
+  function header(page){
+    var head=mk('header','set-head');
+    var h=mk('h2','',L.apply(null,titles[page]));h.id='sdSettingsTitle';h.tabIndex=-1;
+    var lead=add(mk('div','set-head-text'),[mk('div','set-kicker','StudyDesk'),h]);
+    box.appendChild(add(head,[page!=='home'&&tool('back',L('Back to settings','رجوع للإعدادات'),go('home')),lead,tool('x',L('Close settings','إغلاق الإعدادات'),close)]));
+    return h;
+  }
+  function home(){
+    var p=SD.profileUI.read();
+    var account=group(L('Account','الحساب'));
+    var initial=p&&p.name ? Array.from(String(p.name))[0].toUpperCase() : '✦';
+    var label=mk('b','',p&&p.name ? p.name : L('Guest','ضيف'));label.dir='auto';
+    var email=mk('small','',p&&p.email ? p.email : p ? L('No email saved','مفيش إيميل محفوظ') : L('No local profile saved','مفيش حساب محفوظ على المتصفح'));email.dir='auto';
+    var accountRow=btn('set-row set-account',p?go('edit'):function(){close();SD.profileUI.openLogin();});
+    accountRow.setAttribute('aria-label',p?L('Edit profile','تعديل الاسم والإيميل'):L('Set up a local profile','اعمل حساب على المتصفح'));
+    add(account,[add(accountRow,[mk('span','set-avatar',initial),add(mk('div','set-identity set-label'),[label,email]),add(mk('span','set-right'),[icon('next')])])]);
+    var appearance=group(L('Appearance','المظهر'));
+    row(appearance,'theme',L('Theme','الثيم'),themeNow(),go('theme'));
+    row(appearance,'lang',L('Language','اللغة'),L('English','العربية'),go('lang'));
+    row(appearance,'text',L('Text size','حجم الخط'),sizes[fsNow()],go('size'));
+    var study=group(L('Study preferences','تفضيلات المذاكرة'));
+    if(SD.$('catGrade')&&SD.$('catGrade').options.length)row(study,'study',L('School grade','الصف الدراسي'),gradeNow(),go('grade'));
+    if(terms().length)row(study,'cal',L('School term','الترم'),termNow(),go('term'));
+    var focusLink=document.querySelector('#nav a[href="#focus"]');
+    var goal=SD.$('goalTarget');
+    if(focusLink&&goal)row(study,'goal',L('Daily focus goal','هدف التركيز اليومي'),goal.textContent+' '+L('min','دقيقة'),function(){close();focusLink.click();focus(document.querySelector('#startBtn'));});
+    if(SD.openBackup)row(group(L('Data','البيانات')),'data',L('Backup and restore','النسخ الاحتياطي والاسترجاع'),null,function(){close();SD.openBackup();var modal=SD.$('sdBackup');if(modal)focus(modal.querySelector('button'));});
+    if(p)row(group(L('Security and sign-in','الدخول والأمان')),'reset',L('Reset profile and sign out','إعادة ضبط الحساب وتسجيل الخروج'),null,go('reset'),'next','set-danger');
+    row(group(L('About','عن التطبيق')),'info',L('About StudyDesk','عن StudyDesk'),null,go('about'));
+  }
+  function option(stack, glyph, label, selected, apply){
+    var b=row(stack,glyph,label,null,function(){apply();render('home',true);},selected?'tick':false);
+    b.setAttribute('aria-pressed',selected?'true':'false');
+  }
+  function actions(a,b){return add(mk('div','set-actions'),[a,b]);}
+  function edit(){
+    var p=SD.profileUI.read();if(!p){render('home',true);return;}
+    var form=mk('form','set-form');
+    var name=mk('input','set-input');name.required=true;name.type='text';name.autocomplete='name';name.dir='auto';name.value=p.name||'';
+    var mail=mk('input','set-input');mail.type='email';mail.autocomplete='email';mail.dir='auto';mail.value=p.email||'';
+    var err=mk('p','set-error');err.setAttribute('role','alert');err.hidden=true;
+    var save=mk('button','btn solid',L('Save changes','حفظ التعديلات'));save.type='submit';
+    var cancel=btn('btn quiet',go('home'));cancel.textContent=L('Cancel','إلغاء');
+    add(form,[add(mk('label','',L('Name','الاسم')),[name]),add(mk('label','',L('Email','الإيميل')),[mail]),err,actions(save,cancel)]);
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var value=name.value.trim();
+      if(!value){err.textContent=L('Type your name first.','اكتب اسمك الأول.');err.hidden=false;focus(name);return;}
+      if(SD.profileUI.save(value,mail.value.trim()))render('home',true);
+      else{err.textContent=L('Could not save the profile in this browser.','مقدرناش نحفظ الحساب في المتصفح ده.');err.hidden=false;}
+    });box.appendChild(form);
+  }
+  function render(page, move){
+    dlg.replaceChildren();box=mk('div','set-shell');dlg.appendChild(box);var h=header(page);
+    if(page==='home')home();
+    else if(page==='edit')edit();
+    else if(page==='theme'){
+      var t=group('');themes.forEach(function(x){option(t,'theme',L(x[1],x[2]),prefs().theme===x[0],function(){
+        var existing=document.querySelector('#themeMenu [data-theme-key="'+x[0]+'"]');
+        if(!existing){SD.$('themeBtn').click();existing=document.querySelector('#themeMenu [data-theme-key="'+x[0]+'"]');}
+        if(existing)existing.click();else{var p=prefs();p.theme=x[0];SD.prefs.set(p);SD.applyPrefs();}
+      });});
+    }else if(page==='lang'){
+      var l=group('');[['ar','العربية'],['en','English']].forEach(function(x){option(l,'lang',x[1],SD.lang()===x[0],function(){SD.setLang(x[0]);});});
+    }else if(page==='size'){
+      var s=group('');sizes.forEach(function(x,i){option(s,'text',x,fsNow()===i,function(){var p=prefs();p.fs=i;SD.prefs.set(p);SD.applyPrefs();});});
+    }else if(page==='grade'){
+      var g=group(''), sel=SD.$('catGrade');Array.from(sel.options).forEach(function(x){option(g,'study',x.textContent,sel.value===x.value,function(){sel.value=x.value;sel.dispatchEvent(new Event('change',{bubbles:true}));});});
+    }else if(page==='term'){
+      var tr=group('');terms().forEach(function(x){option(tr,'cal',x.textContent.trim(),x.getAttribute('aria-pressed')==='true',function(){x.click();});});
+    }else if(page==='reset'){
+      var msg=mk('p','set-note',L('This removes the name and email saved in this browser. Your tasks, timetable, lessons, and other study data will stay as they are.','ده هيمسح الاسم والإيميل المحفوظين في المتصفح ده بس. التاسكس والجدول والدروس وباقي بيانات المذاكرة هتفضل زي ما هي.'));
+      var err=mk('p','set-error');err.hidden=true;err.setAttribute('role','alert');
+      var reset=btn('btn solid',function(){
+        if(SD.profileUI.clear()){close();SD.profileUI.openLogin();}
+        else{err.textContent=L('Could not reset the profile in this browser.','مقدرناش نمسح الحساب من المتصفح ده.');err.hidden=false;}
+      });reset.textContent=L('Reset profile','إعادة ضبط الحساب');
+      var cancel=btn('btn quiet',go('home'));cancel.textContent=L('Cancel','إلغاء');
+      add(box,[msg,err,actions(reset,cancel)]);
+    }else if(page==='about')box.appendChild(mk('p','set-note',L('StudyDesk is your space to plan, focus, and track what you finish. The StudyDesk profile stays in this browser and is separate from your study data.','StudyDesk مكان ترتّب فيه مذاكرتك وتركّز وتتابع اللي خلّصته. حساب StudyDesk محفوظ في المتصفح ده ومنفصل عن بيانات مذاكرتك.')));
+    dlg.scrollTop=0;if(move)focus(h);
+  }
+  SD.openStudySettings=show;
 })();
 </script>
 
