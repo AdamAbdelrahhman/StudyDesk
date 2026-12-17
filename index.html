@@ -695,6 +695,7 @@ label.lbl{display:block;font-size:9px;letter-spacing:.18em;text-transform:upperc
 .thinking .stop:hover{color:var(--red);border-color:rgba(196,121,107,.45)}
 .msg-meta{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin-top:8px;display:block}
 .msg.streaming::after{content:"▍";color:var(--gold);animation:blink 1s infinite}
+.msg strong{font-weight:700;color:var(--text)}
 .chat-log .msg.bot{max-width:92%}
 
 /* top bar controls */
@@ -1571,7 +1572,7 @@ body[data-theme="signal"] .deck .txt{background:#FFF;border-color:#0B0B0B;border
 }
 .srcfan .cnt{
   font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
 }
 .srcfan .cnt::after{content:"›";font-size:13px;line-height:1;transition:transform .3s ease}
 .srcfan.on .cnt::after{transform:rotate(90deg)}
@@ -1655,7 +1656,8 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
 @keyframes drawMark{to{stroke-dashoffset:0}}
 
 /* ---- 10. flip digits on the focus clock ---- */
-#clock.fc-clock{display:inline-flex;align-items:baseline;justify-content:center}
+#clock{direction:ltr;unicode-bidi:isolate}
+#clock.fc-clock{display:inline-flex;align-items:baseline;justify-content:center;direction:ltr}
 #clock .fc{position:relative;display:inline-block;width:1ch;height:1em;line-height:1em;text-align:center;perspective:340px}
 #clock .fcs{display:inline-block;line-height:1em}
 #clock .fcc{
@@ -1703,7 +1705,7 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
     rgba(5,4,3,.66);
   -webkit-backdrop-filter:blur(16px) saturate(118%);backdrop-filter:blur(16px) saturate(118%);
   opacity:1;transition:opacity .36s ease;
-  overflow:auto;
+  overflow-y:auto;overflow-x:hidden;
 }
 .gl[hidden]{display:none}
 .gl.gl-out{opacity:0;pointer-events:none}
@@ -1751,7 +1753,7 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
 .gl-card>*{position:relative;z-index:1}
 
 .gl-x{
-  position:absolute;top:14px;inset-inline-end:14px;width:28px;height:28px;border-radius:50%;
+  position:absolute;z-index:3;top:14px;inset-inline-end:14px;width:28px;height:28px;border-radius:50%;
   display:grid;place-items:center;font-size:11px;color:var(--muted);
   border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);
   transition:color .18s,border-color .18s,background .18s;
@@ -3062,7 +3064,12 @@ function initApp(){
   var ring = $('bigRing');
   var startBtn = $('startBtn');
   var resetBtn = $('resetBtn');
-  var total = 25 * 60, left = total, timer = null;
+  var total = 25 * 60, left = total, timer = null, runState = 'idle';
+  function label(){
+    if(!startBtn) return;
+    startBtn.textContent = SD.T(runState === 'running' ? 'Pause' : (runState === 'paused' ? 'Resume' : 'Start session'));
+  }
+  SD.refreshFocusLabel = label;
   function paint(){
     if(!clock) return;
     var m = Math.floor(left / 60), s = left % 60;
@@ -3071,16 +3078,17 @@ function initApp(){
   }
   function tick(){
     if(left > 0){ left -= 1; paint(); }
-    else if(timer){ clearInterval(timer); timer = null; if(startBtn) startBtn.textContent = 'Start session'; }
+    else if(timer){ clearInterval(timer); timer = null; runState = 'idle'; label(); }
   }
   if(startBtn && clock){
     startBtn.addEventListener('click', function(){
-      if(timer){ clearInterval(timer); timer = null; startBtn.textContent = 'Resume'; }
-      else { timer = setInterval(tick, 1000); startBtn.textContent = 'Pause'; }
+      if(timer){ clearInterval(timer); timer = null; runState = 'paused'; }
+      else { timer = setInterval(tick, 1000); runState = 'running'; }
+      label();
     });
     if(resetBtn) resetBtn.addEventListener('click', function(){
-      clearInterval(timer); timer = null; left = total;
-      startBtn.textContent = 'Start session'; paint();
+      clearInterval(timer); timer = null; left = total; runState = 'idle';
+      label(); paint();
     });
     paint();
   }
@@ -3765,15 +3773,29 @@ function initApp(){
     catch(e){ /* nothing to do: the conversation just will not survive a reload */ }
   }
 
+  /* the model writes **bold**; show it as bold instead of two stars */
+  function richText(parent, text){
+    var s = String(text === undefined || text === null ? '' : text);
+    var re = /\*\*([^*]+)\*\*/g, last = 0, m;
+    while((m = re.exec(s))){
+      if(m.index > last) parent.appendChild(doc.createTextNode(s.slice(last, m.index)));
+      var b = doc.createElement('strong');
+      b.textContent = m[1];
+      parent.appendChild(b);
+      last = m.index + m[0].length;
+    }
+    if(last < s.length) parent.appendChild(doc.createTextNode(s.slice(last)));
+  }
+
   function bubble(role, text, sources){
     var log = $('chatLog');
     if(!log) return null;
     var n = el('div', 'msg ' + (role === 'user' ? 'me' : 'bot'));
-    n.appendChild(doc.createTextNode(text));
+    richText(n, text);
     if(sources && sources.length){
       var s = el('div', 'src');
       var lines = sources.map(function(x, i){
-        return (i + 1) + '. ' + String(x.title || 'Curriculum book') + (x.page ? (' — page ' + x.page) : '');
+        return (i + 1) + '. ' + String(x.title || SD.T('Curriculum book')) + (x.page ? (' — ' + SD.T('page') + ' ' + x.page) : '');
       });
       s.appendChild(doc.createTextNode('Sources: ' + lines.join('  ·  ')));
       n.appendChild(s);
@@ -4082,9 +4104,22 @@ initApp();
     if(!quiet && SD.toast) SD.toast(LANG === 'ar' ? 'اللغة اتغيرت للعربي' : 'Language switched to English');
   };
 
+  function storedPrefs(){
+    try {
+      var raw = (SD.studyStore && SD.studyStore.raw) ? SD.studyStore.raw(store) : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch(e){ return null; }
+  }
+
   SD.initI18n = function(){
     var p = SD.prefs ? SD.prefs.get() : null;
     if(p && p.lang === 'ar'){ LANG = 'ar'; }
+    else if(!storedPrefs()){
+      /* nothing chosen yet: follow the phone, so an Arabic device never lands on English */
+      var dev = '';
+      try { dev = (navigator.languages && navigator.languages[0]) || navigator.language || ''; } catch(e){}
+      if(/^ar\b/i.test(dev)) LANG = 'ar';
+    }
     var h = document.documentElement;
     h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
     h.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
@@ -4739,7 +4774,10 @@ initApp();
         save(); render(); SD.fillSubjectLists();
         SD.toast(SD.T('Added {n} cards from the AI').replace('{n}', list.length));
       })
-      .catch(function(err){ SD.toast((err && err.message) || SD.T('The AI request failed.'), 'err'); });
+      .catch(function(err){
+        if(err && err.prose){ SD.toast(err.prose); return; }
+        SD.toast((err && err.message) || SD.T('The AI request failed.'), 'err');
+      });
   }
 
   SD.cards = { list: function(){ load(); return cards; }, render: render };
@@ -4807,7 +4845,7 @@ initApp();
 
     var when = SD.el('div', 'date');
     var dt = new Date(e.date + 'T' + (e.time || '00:00') + ':00');
-    when.textContent = isNaN(dt.getTime()) ? e.date : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (e.time ? ' · ' + e.time : '');
+    when.textContent = isNaN(dt.getTime()) ? e.date : dt.toLocaleDateString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }) + (e.time ? ' · ' + e.time : '');
     row.appendChild(when);
 
     var tools = SD.el('div', 'tools');
@@ -4956,7 +4994,7 @@ initApp();
       var head = SD.el('div', 'head');
       head.appendChild(SD.el('h4', '', n.title || SD.T('Untitled note')));
       if(n.subject) head.appendChild(SD.el('span', 'tag', n.subject));
-      var when = SD.el('span', 'count', n.updated ? new Date(n.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '');
+      var when = SD.el('span', 'count', n.updated ? new Date(n.updated).toLocaleDateString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }) : '');
       head.appendChild(when);
       var tools = SD.el('span', 'tools');
       var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
@@ -6232,6 +6270,16 @@ initApp();
   SD.aiJSON = function(prompt, extra){
     var api = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
     var ctx = { quizGeneration: true, language: 'answer in the language the student writes in' };
+    try {
+      if(SD.catalogue && SD.catalogue.context){
+        var cur = SD.catalogue.context() || {};
+        if(cur.grade) ctx.grade = cur.grade;
+        if(cur.term) ctx.term = cur.term;
+        if(cur.schoolYear) ctx.schoolYear = cur.schoolYear;
+      }
+    } catch(e){}
+    if(!ctx.grade) ctx.grade = 'Secondary 1';
+    if(!ctx.term) ctx.term = 'Term 1';
     if(extra) Object.keys(extra).forEach(function(k){ ctx[k] = extra[k]; });
     return fetch(api, {
       method: 'POST',
@@ -6246,7 +6294,17 @@ initApp();
         var first = text.indexOf('{'), last = text.lastIndexOf('}');
         if(first >= 0 && last > first) text = text.slice(first, last + 1);
         try { return JSON.parse(text); }
-        catch(e){ throw new Error(SD.T('The AI reply was not valid JSON.')); }
+        catch(e){
+          /* a sentence is an answer, not a crash: hand it back as prose */
+          var prose = String(data.reply || '').trim();
+          if(prose && !/^[\[{]/.test(prose)){
+            var pe = new Error(prose);
+            pe.prose = prose;
+            pe.notice = data.notice || '';
+            throw pe;
+          }
+          throw new Error(SD.T('The AI reply was not valid JSON.'));
+        }
       });
     });
   };
@@ -6271,6 +6329,7 @@ initApp();
     if(id === 'calendar' || id === 'overview') SD.fillSubjectLists();
   };
   SD.onLangChange = function(){
+    if(SD.refreshFocusLabel) SD.refreshFocusLabel();
     SD.cards.render(); SD.exams.render(); SD.notes.render(); SD.curriculum.render();
     if(SD.catalogue) SD.catalogue.render();
     SD.fillSubjectLists();
@@ -9311,7 +9370,7 @@ initApp();
 <style>
 .gl-auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:13px 0 2px}
 .gl-auth-links button,.gl-lang{color:var(--gold-bright);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:12px;min-height:30px}
-.gl-lang{position:absolute;inset-inline-end:48px;top:12px}
+.gl-lang{position:absolute;z-index:3;inset-inline-end:48px;top:12px}
 .gl-google{display:flex;justify-content:center;align-items:center;gap:9px;border-color:var(--gold-dim);color:var(--text)}
 .gl-google svg{width:18px;height:18px;flex:none}
 .gl [hidden]{display:none!important}
@@ -11093,6 +11152,99 @@ else (async()=>{
   };
 })();
 
+</script>
+
+<!-- ---- polish pass: Arabic for the strings the smoke test found still in
+     English, plus the phone-width tab-strip scroll hint ---- -->
+<style>
+.nav-hint{display:none}
+@media (max-width:900px){
+  .topbar-row{position:relative}
+  body.nav-can-scroll .nav-hint{
+    display:grid;position:absolute;inset-inline-end:6px;bottom:8px;width:22px;height:22px;
+    border-radius:50%;place-items:center;font-size:13px;line-height:1;padding:0 0 1px;
+    color:var(--gold-bright);background:rgba(11,10,9,.88);
+    border:1px solid var(--line);pointer-events:none;z-index:6;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
+  }
+  html[dir="rtl"] body.nav-can-scroll .nav-hint{transform:scaleX(-1)}
+}
+</style>
+<script>
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.i18n) return;
+  var D = SD.i18n.dict, R = SD.i18n.rules;
+  var add = {
+    'Pause':'إيقاف مؤقت',
+    'Resume':'كمّل',
+    'source':'مصدر',
+    'sources':'مصادر',
+    'Curriculum book':'كتاب المنهج',
+    'page':'صفحة',
+    'What gets sent?':'إيه اللي بيتبعت؟',
+    'An ordinary message sends your grade, your term and your subject names to Gemini, nothing else. Your notes, exams and timetable stay on this device unless you build a plan, and then you see the exact payload first.':'الرسالة العادية بتبعت لـ Gemini صفك، وترمك، وأسماء موادك، ومفيش حاجة تانية. النوتس والامتحانات والجدول بيفضلوا على الجهاز، إلا لو عملت خطة، وساعتها بتشوف اللي هيتبعت بالظبط الأول.',
+    'Ask StudyDesk AI…':'اسأل StudyDesk AI…',
+    'Message':'رسالة',
+    'Exam name (optional), like Mid-term':'اسم الامتحان (اختياري)، زي نص الترم',
+    'Room (optional)':'قاعة (اختياري)',
+    'What to revise (optional)':'تراجع إيه (اختياري)',
+    'Title':'العنوان',
+    'Subject (optional)':'المادة (اختياري)',
+    'Search notes':'دوّر في النوتس',
+    'Write your note…':'اكتب نوتتك…',
+    'What do you want to be asked?':'عايز تتسأل إيه؟',
+    'The answer you want to remember.':'الإجابة اللي عايز تفتكرها.',
+    'Name':'الاسم',
+    'Grade':'الصف',
+    'Settings':'الإعدادات',
+    'Profile':'الملف الشخصي',
+    'Show password':'أظهر كلمة السر',
+    'Hide password':'اخفي كلمة السر',
+    'Every subject is filled the moment you add it. Books that are only scanned images are listed in dashes and stay empty, so nothing is made up.':'كل مادة بتتملى أول ما تضيفها. الكتب اللي صور بس بتظهر بشرطات وبتفضل فاضية، فمفيش حاجة بتتألف.',
+    'Not parsed yet: it is a reading story with a narrative table of contents.':'لسه ما اتقريش: ده كتاب قصة بفهرس سردي.',
+    "Not parsed yet: it is an exercise book that follows the student book's units.":'لسه ما اتقريش: ده كتاب تمارين ماشي على وحدات كتاب الطالب.',
+    'Scanned images only, no text layer.':'صور بس من غير طبقة نص.',
+    'Scanned images only, no text layer, and no Arabic OCR available.':'صور بس من غير طبقة نص، ومفيش OCR عربي متاح.',
+    'Text extracts with broken letter joins, so chapter titles could not be read reliably.':'النص المستخرج حروفه متلزقة، فصعب يتقري عنوان الفصل.',
+    'The PDF is scanned images with a broken font encoding; there is no usable text and no Arabic OCR available.':'الـPDF صور ممسوحة بترميز خط بايظ، مفيش نص مقروء ومفيش OCR عربي متاح.'
+  };
+  for(var k in add){ if(Object.prototype.hasOwnProperty.call(add, k) && !D[k]) D[k] = add[k]; }
+  R.push([/^Filter by subject: (.+)$/, 'فلترة حسب المادة: $1']);
+  R.push([/^Read from (.+)$/, 'متقرأ من $1']);
+  R.push([/^(\d+) sources$/, '$1 مصادر']);
+  R.push([/^(\d+) source$/, 'مصدر واحد']);
+
+  /* the tab strip scrolls at phone width: say so with a small chevron
+     that disappears once the last tab is in reach */
+  function navHint(){
+    var nav = document.getElementById('nav');
+    if(!nav || !nav.parentNode || nav.parentNode.querySelector('.nav-hint')) return;
+    var hint = document.createElement('span');
+    hint.className = 'nav-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.textContent = '›';
+    nav.parentNode.appendChild(hint);
+    function upd(){
+      var max = nav.scrollWidth - nav.clientWidth;
+      var pos = Math.abs(nav.scrollLeft);
+      var can = max > 8 && pos < max - 8;
+      if(can) document.body.classList.add('nav-can-scroll');
+      else document.body.classList.remove('nav-can-scroll');
+    }
+    nav.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    upd();
+    setTimeout(upd, 500);
+    var prev = SD.onLangChange;
+    SD.onLangChange = function(){
+      if(typeof prev === 'function') prev();
+      setTimeout(upd, 200);
+    };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', navHint);
+  else navHint();
+})();
 </script>
 </body>
  </html>
