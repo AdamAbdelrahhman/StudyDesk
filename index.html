@@ -1963,22 +1963,6 @@ body[data-theme="nocturne"] .gl-card{border-radius:6px}
   animation:glGoSheen 3.4s cubic-bezier(.4,0,.2,1) infinite;
 }
 @keyframes glGoSheen{0%,58%{transform:translate3d(-120%,0,0)}100%{transform:translate3d(120%,0,0)}}
-.gl-go.dodging{
-  z-index:3;will-change:transform;
-  width:auto;min-width:150px;padding:0 34px;margin-inline:auto;
-  box-shadow:0 22px 44px rgba(0,0,0,.42),0 0 0 1px rgba(201,169,106,.20) inset;
-  transition:transform .46s cubic-bezier(.18,1.32,.32,1),background .2s ease,border-color .2s ease,box-shadow .25s ease,width .46s var(--ease-out,cubic-bezier(.22,.9,.24,1));
-}
-.gl-leash{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:130;opacity:0;transition:opacity .16s ease}
-.gl-leash.on{opacity:1}
-.gl-leash-line{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;opacity:.66}
-.gl-leash-slot{fill:rgba(201,169,106,.045);stroke:var(--gold-dim);stroke-width:1;stroke-dasharray:4 5;opacity:.55}
-.gl-leash-dot{fill:var(--gold-bright);opacity:.75}
-.gl-leash-ring{fill:none;stroke:var(--gold-dim);stroke-width:1;opacity:.5}
-body[data-theme="signal"] .gl-leash-line{stroke:#2B44FF;opacity:.7}
-body[data-theme="signal"] .gl-leash-dot{fill:#2B44FF}
-body[data-theme="signal"] .gl-leash-slot{fill:rgba(43,68,255,.05);stroke:#2B44FF;opacity:.4}
-body[data-theme="signal"] .gl-leash-ring{stroke:#2B44FF;opacity:.35}
 body[data-theme="paper"] .gl-flip.back .gl-front{pointer-events:none}
 .gl-go.lit{box-shadow:0 16px 40px rgba(193,80,46,.24),0 0 0 4px rgba(193,80,46,.08)}
 
@@ -1998,8 +1982,6 @@ body[data-theme="paper"] .gl-flip.back .gl-front{pointer-events:none}
   .gl-orb{animation:none}
   .gl-flip{transition:none}
   .gl-go.lit::after{display:none}
-  .gl-go.dodging{transition:none}
-  .gl-leash{display:none!important}
   .gl-card::before{display:none}
   .gl-go .sp i{animation:none;border-top-color:rgba(20,17,16,.22);border-inline-end-color:#141110}
   .gl-go.done .tk path,.gl-hi .big path,.gl-flip.back .gl-hi .big path{stroke-dashoffset:0!important;animation:none!important}
@@ -9397,126 +9379,26 @@ initApp();
   function mark(){['mail','pass'].forEach(function(k){ui[k].parentElement.classList.toggle('on',!!ui[k].value);});syncGo();}
 
   /* ================================================================
-     The button you have to earn.
-     Empty form: it bolts from the pointer and stays tied to its spot by a
-     stretchy line, then settles back. One field filled: it only shuffles.
-     Both fields valid: it snaps home and lights up, and the press that
-     follows runs the same submit, spinner and greeting it always ran.
-     Pointer only. Keyboard, touch and reduced motion always submit.
+     The sign-in button sits still.
+     It used to bolt away from the pointer on an empty form and drag a
+     dashed ghost of its home spot behind it. On the real card that read
+     as a broken button: the ghost landed away from the pill and the pill
+     resized and tilted on the way. The travel, the leash and the click
+     dodge are gone. What is left is the lit state: with both fields
+     valid the button brightens, and a press runs the spinner, the tick
+     and the greeting it always ran.
      ================================================================ */
-  var go={hx:0,hy:0,dx:0,dy:0,hw:0,hh:0,live:false,raf:0,rest:0,wait:0},leash=null,nudge=false;
-  var calmMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null,lastPointer='';
+  var calmMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
   function calm(){return !!(calmMQ && calmMQ.matches);}
-  /* A finger cannot chase a button, so only a mouse or a pen may be dodged.
-     The event's own pointerType is the reliable test: media queries report
-     "pointer: none" in some environments that still have a real mouse. */
-  function isFine(e){return !e || !e.pointerType || e.pointerType==='mouse' || e.pointerType==='pen';}
-  function typed(){var n=0;if(ui.mail.value.trim())n++;if(view!=='reset'&&ui.pass.value)n++;return n;}
   function earned(){
     var mail=ui.mail.value.trim();
     if(!mail || ui.mail.validity.typeMismatch) return false;
     if(view==='reset') return true;
     return view==='signup' ? ui.pass.value.length>=6 : !!ui.pass.value;
   }
-  function goState(){return earned()?'ready':(typed()===1?'half':'away');}
-  function rest(){
-    if(!ui.go) return;
-    var r=ui.go.getBoundingClientRect();
-    go.hx=r.left+r.width/2;go.hy=r.top+r.height/2;go.hw=r.width;go.hh=r.height;
-  }
-  function hideLeash(){if(leash) leash.classList.remove('on');}
-  function leashNode(){
-    if(leash && leash.isConnected) return leash;
-    leash=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    leash.setAttribute('class','gl-leash');leash.setAttribute('aria-hidden','true');leash.setAttribute('focusable','false');
-    leash.innerHTML='<rect class="gl-leash-slot" rx="27" ry="27"></rect><circle class="gl-leash-ring" r="7"></circle><path class="gl-leash-line"></path><circle class="gl-leash-dot" r="3"></circle>';
-    document.body.appendChild(leash);
-    return leash;
-  }
-  function paintLeash(){
-    if(!go.live || !ui.go) return hideLeash();
-    var r=ui.go.getBoundingClientRect();
-    var cx=r.left+r.width/2, cy=r.top+r.height/2;
-    var dx=cx-go.hx, dy=cy-go.hy, d=Math.sqrt(dx*dx+dy*dy);
-    if(d<1.5) return hideLeash();
-    var l=leashNode();
-    var ex=Math.min(Math.max(go.hx,r.left+1),r.right-1), ey=Math.min(Math.max(go.hy,r.top+1),r.bottom-1);
-    var nx=-dy/d, ny=dx/d, bow=Math.min(d*.34,22);
-    l.querySelector('.gl-leash-line').setAttribute('d','M'+go.hx.toFixed(1)+' '+go.hy.toFixed(1)+'Q'+(go.hx+dx/2+nx*bow).toFixed(1)+' '+(go.hy+dy/2+ny*bow).toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1));
-    var dot=l.querySelector('.gl-leash-dot');dot.setAttribute('cx',go.hx.toFixed(1));dot.setAttribute('cy',go.hy.toFixed(1));
-    var ring=l.querySelector('.gl-leash-ring');ring.setAttribute('cx',go.hx.toFixed(1));ring.setAttribute('cy',go.hy.toFixed(1));
-    var slot=l.querySelector('.gl-leash-slot');
-    if(slot){
-      slot.setAttribute('x',(go.hx-go.hw/2).toFixed(1));slot.setAttribute('y',(go.hy-go.hh/2).toFixed(1));
-      slot.setAttribute('width',go.hw.toFixed(1));slot.setAttribute('height',go.hh.toFixed(1));
-    }
-    l.classList.add('on');
-  }
-  function follow(){
-    if(go.raf) return;
-    var step=function(){go.raf=0;paintLeash();if(go.live) go.raf=requestAnimationFrame(step);};
-    go.raf=requestAnimationFrame(step);
-  }
-  function settle(){
-    clearTimeout(go.wait);clearTimeout(go.rest);
-    if(go.raf){cancelAnimationFrame(go.raf);go.raf=0;}
-    if(!go.live && !go.dx && !go.dy){hideLeash();if(ui.go) ui.go.classList.remove('dodging');return;}
-    go.dx=0;go.dy=0;go.live=true;
-    if(ui.go) ui.go.style.transform='';
-    follow();
-    go.rest=setTimeout(function(){
-      go.live=false;
-      if(go.raf){cancelAnimationFrame(go.raf);go.raf=0;}
-      hideLeash();
-      if(ui.go){ui.go.classList.remove('dodging');rest();}
-    },640);
-  }
-  function apply(tx,ty){
-    if(!ui.go) return;
-    if(!go.live) rest();
-    go.dx=tx;go.dy=ty;go.live=true;
-    if(!ui.go.classList.contains('dodging')){ui.go.classList.add('dodging');void ui.go.offsetWidth;}
-    ui.go.style.transform='translate3d('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px,0) rotate('+(tx/34+ty/30).toFixed(2)+'deg)';
-    follow();
-  }
-  function bolt(px,py,reach){
-    if(!ui.go || !ui.overlay || ui.overlay.hidden || busy || ui.go.disabled) return;
-    if(!go.live) rest();
-    var hx=go.hx, hy=go.hy, top=hy-go.hh/2;
-    // It leaves upwards, over the form it belongs to: down is the Google
-    // button, and a button hiding another button reads as a mistake.
-    var lean=(px<hx?1:-1)*Math.min(14,reach*.3);
-    var rise=reach;
-    // and it lifts far enough to leave the pointer behind, not under it
-    if(reach>30 && py<top && Math.abs(px-hx)<96) rise=Math.max(reach,(top-py)+go.hh+10);
-    if(ui.form){
-      var room=top-(ui.form.getBoundingClientRect().top+6);
-      if(room>reach*.6) rise=Math.min(rise,room);
-      if(reach<=30) rise=Math.min(rise,reach);
-    }
-    apply(lean,-rise);
-  }
   function syncGo(){
     if(!ui.go) return;
-    var ok=earned();
-    ui.go.classList.toggle('lit',ok);
-    if(ok){settle();if(nudge){nudge=false;if(ui.msg && !ui.msg.hidden) message();}}
-  }
-  function nearGo(px,py,slack){
-    if(!ui.go) return false;
-    var r=ui.go.getBoundingClientRect();
-    return px>r.left-slack && px<r.right+slack && py>r.top-slack && py<r.bottom+slack;
-  }
-  function onGoMove(e){
-    if(!ui.go || !ui.overlay || ui.overlay.hidden || busy || ui.go.disabled) return;
-    if(!isFine(e) || calm()) return;
-    if(e.pointerType) lastPointer=e.pointerType;
-    var st=goState();
-    if(st==='ready'){settle();return;}
-    if(!nearGo(e.clientX,e.clientY,go.live?76:14)){settle();return;}
-    bolt(e.clientX,e.clientY,st==='half'?13:58);
-    clearTimeout(go.wait);
-    go.wait=setTimeout(settle,1100);
+    ui.go.classList.toggle('lit',earned());
   }
   function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
   function greetName(){
@@ -9553,18 +9435,6 @@ initApp();
     if(ui.enter){try{ui.enter.focus({preventScroll:true});}catch(e){}}
     await wait(calm()?320:1500);
   }
-  function onGoClick(e){
-    if(!ui.go || busy) return;
-    if(!e.detail) return;
-    if(calm()) return;
-    if(lastPointer && lastPointer!=='mouse' && lastPointer!=='pen') return;
-    if(e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
-    if(goState()!=='away') return;
-    e.preventDefault();e.stopPropagation();
-    bolt(e.clientX||go.hx,e.clientY||go.hy,58);
-    nudge=true;
-    message(L('Not yet. Fill the form and it stays put.','لسه. كمّل البيانات والزرار هيثبت مكانه.'));
-  }
   function paint(){
     var p=user(), phase=auth()?auth().ready():'loading';
     var one=$('profileBtn'); if(one){one.textContent=p?Array.from(p.name||p.email||'✦')[0].toUpperCase():'✦';one.title=L('Settings','الإعدادات');one.setAttribute('aria-label',one.title);}
@@ -9593,7 +9463,7 @@ initApp();
     ui.overlay.setAttribute('aria-busy',String(busy));
     mark();
   }
-  function mode(next){view=next;message();ui.pass.value='';ui.pass.type='password';ui.eye.setAttribute('aria-pressed','false');settle();paint();}
+  function mode(next){view=next;message();ui.pass.value='';ui.pass.type='password';ui.eye.setAttribute('aria-pressed','false');paint();}
   function openLogin(){
     if(!ui.overlay || !ui.overlay.hidden) return;
     resetGo();
@@ -9606,7 +9476,6 @@ initApp();
   }
   function closeLogin(toSettings){
     if(!ui.overlay || ui.overlay.hidden) return;
-    settle();
     ui.pass.value='';ui.mail.value='';message();
     ui.overlay.hidden=true;document.body.style.overflow=ui.prevOverflow||'';
     inertNodes.forEach(function(n){n.inert=false;});inertNodes=[];
@@ -9681,13 +9550,6 @@ initApp();
     if(ui.enter) ui.enter.addEventListener('click',function(){closeLogin(true);});
     ui.lang.addEventListener('click',function(){SD.setLang(SD.lang()==='ar'?'en':'ar');});
     ui.mail.addEventListener('input',mark);ui.pass.addEventListener('input',mark);
-    ui.go.addEventListener('click',onGoClick);
-    ui.go.addEventListener('focus',function(){if(goState()==='ready') settle();});
-    n.addEventListener('pointermove',onGoMove,{passive:true});
-    n.addEventListener('pointerdown',function(e){if(e.pointerType) lastPointer=e.pointerType;},{passive:true});
-    n.addEventListener('scroll',function(){if(!go.live) rest();},true);
-    window.addEventListener('resize',function(){if(!ui.overlay.hidden){settle();rest();}});
-    ui.form.addEventListener('submit',function(){settle();});
     ui.eye.addEventListener('click',function(){ui.pass.type=ui.pass.type==='password'?'text':'password';ui.eye.setAttribute('aria-pressed',ui.pass.type==='text');paint();ui.pass.focus();});
     n.addEventListener('keydown',function(e){
       if(e.key==='Escape'){e.preventDefault();guest();}
