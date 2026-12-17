@@ -1,0 +1,194 @@
+// Vercel serverless endpoint for StudyDesk: read a timetable from a photo.
+// Same conventions as api/chat.js: ALLOWED_ORIGIN, GEMINI_API_KEY from the environment,
+// strict CORS preflight, and a JSON-only answer the app can trust.
+//
+// POST { image: "<base64, no data: prefix>", mimeType: "image/jpeg",
+//        month: "2026-12", hint: "..." }
+// -> { lessons: [ { date, start, end, subject, lesson, weight } ], model, ms }
+
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
+const MAX_BYTES = 6 * 1024 * 1024;
+const MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+
+const buckets = new Map();
+function send(res, status, payload) {
+  res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8').end(JSON.stringify(payload));
+}
+function allowedOrigin(origin) {
+  return !origin || origin === ALLOWED_ORIGIN || origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000';
+}
+function rateLimited(key) {
+  const now = Date.now();
+  let bucket = buckets.get(key);
+  if (!bucket || now - bucket.start > 60000) { bucket = { start: now, count: 0 }; buckets.set(key, bucket); }
+  bucket.count++;
+  return bucket.count > 12;
+}
+
+const INSTRUCTIONS = [
+  'You read a photograph of a school timetable and turn it into machine-readable lessons.',
+  'Return ONLY one valid JSON object, no Markdown fences and no prose, in exactly this shape:',
+  '{"lessons":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","subject":"...","lesson":"...","weight":"heavy|medium|light"}]}',
+  'How to read the page:',
+  '- The photo may be rotated by any quarter turn. Read it the right way up.',
+  '- The plan is usually a grid. Days may run down the page or across it, and session columns or rows carry their times in a header such as 4:00-4:40.',
+  '- For every filled cell, emit one lesson: the day gives the date, the column gives start and end, the cell gives the subject and the lesson line.',
+  '- Arabic-Indic digits (٤:٠٠) are times too: convert them to 24-hour HH:MM.',
+  '- Times printed as a range are start and end. A single printed start means 40 minutes unless the page says otherwise.',
+  '- If a day shows a weekday name and no date, use the matching date of the month given below.',
+  '- Keep Arabic exactly as printed, including the lesson line. Do not translate.',
+  '- weight: heavy for the main subjects, light for short review or reserve sessions, otherwise medium.',
+  '- Never invent a subject, a lesson or a time that is not on the page. If a cell is empty, emit nothing for it.',
+  '- If the photo is too blurry or is not a timetable, return {"lessons":[]}.'
+].join('\n');
+
+function pickJson(text) {
+  let body = String(text || '').trim();
+  body = body.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const first = body.indexOf('{');
+  const last = body.lastIndexOf('}');
+  if (first >= 0 && last > first) body = body.slice(first, last + 1);
+  return JSON.parse(body);
+}
+
+function cleanLessons(raw) {
+  const out = [];
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const iso = v => {
+    const s = String(v || '').trim();
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+    m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})$/.exec(s);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return y + '-' + pad(+m[2]) + '-' + pad(+m[1]); }
+    return '';
+  };
+  const hhmm = v => {
+    const m = /(\d{1,2})\s*[:.]\s*(\d{2})/.exec(String(v || ''));
+    if (!m) return '';
+    const h = +m[1], mi = +m[2];
+    if (h > 23 || mi > 59) return '';
+    return pad(h) + ':' + pad(mi);
+  };
+  const weight = v => {
+    const s = String(v || '').toLowerCase();
+    if (/heavy|تقيل|ثقيل/.test(s)) return 'heavy';
+    if (/light|خفيف/.test(s)) return 'light';
+    return 'medium';
+  };
+  (Array.isArray(raw) ? raw : []).forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const date = iso(item.date);
+    const subject = String(item.subject || '').trim().slice(0, 80);
+    const start = hhmm(item.start || item.time);
+    const end = hhmm(item.end || item.to);
+    if (!date || !subject || !start) return;
+    let mins = 40;
+    if (end) {
+      const a = (+start.slice(0, 2)) * 60 + (+start.slice(3));
+      const b = (+end.slice(0, 2)) * 60 + (+end.slice(3));
+      if (b > a && b - a <= 600) mins = b - a;
+    }
+    out.push({
+      date,
+      start,
+      end: end || '',
+      minutes: mins,
+      subject,
+      lesson: String(item.lesson || item.title || '').trim().slice(0, 160),
+      weight: weight(item.weight)
+    });
+  });
+  const seen = new Set();
+  return out.filter(l => {
+    const k = l.date + '|' + l.start + '|' + l.subject;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+async function askModel(apiKey, model, prompt, mimeType, data) {
+  const body = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: prompt },
+        { inline_data: { mime_type: mimeType, data } }
+      ]
+    }],
+    generation_config: { temperature: 0.15, maxOutputTokens: 4096, responseMimeType: 'application/json' }
+  };
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify(body)
+  });
+  const json = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, json };
+}
+
+function textOf(json) {
+  const cands = (json && json.candidates) || [];
+  for (const c of cands) {
+    const parts = (c && c.content && c.content.parts) || [];
+    const text = parts.map(p => p && p.text ? p.text : '').join('');
+    if (text) return text;
+  }
+  return '';
+}
+
+module.exports = async function handler(req, res) {
+  const origin = req.headers.origin || '';
+  if (!allowedOrigin(origin)) return send(res, 403, { error: 'Origin not allowed.' });
+  res.setHeader('Access-Control-Allow-Origin', origin || ALLOWED_ORIGIN);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
+
+  const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  if (rateLimited(ip)) return send(res, 429, { error: 'استنى شوية وجرب تاني بعد دقيقة.' });
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return send(res, 503, { error: 'قارئ الصور لسه مش متظبط. جرب تاني بعد شوية.' });
+
+  try {
+    const t0 = Date.now();
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    let image = String(body.image || '').replace(/^data:[^,]*,/, '');
+    const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase();
+    if (!image) return send(res, 400, { error: 'مفيش صورة في الطلب.' });
+    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/.test(mimeType)) return send(res, 400, { error: 'نوع الصورة مش مدعوم.' });
+    if (image.length * 0.75 > MAX_BYTES) return send(res, 413, { error: 'الصورة كبيرة أوي. جرب صورة أصغر.' });
+
+    const month = String(body.month || '').slice(0, 7);
+    const hint = String(body.hint || '').slice(0, 300);
+    const prompt = INSTRUCTIONS +
+      '\nThe month this timetable covers: ' + (month || 'the month printed on the page') + '.' +
+      (hint ? '\nExtra context from the student: ' + hint : '');
+
+    let lastStatus = 0;
+    for (const model of MODELS) {
+      const r = await askModel(apiKey, model, prompt, mimeType, image);
+      lastStatus = r.status;
+      if (!r.ok) {
+        if (r.status === 429 || r.status >= 500) continue;
+        if (r.status === 404 || r.status === 400) continue;
+        break;
+      }
+      const text = textOf(r.json);
+      if (!text) continue;
+      let parsed;
+      try { parsed = pickJson(text); } catch (e) { continue; }
+      const lessons = cleanLessons(parsed && parsed.lessons);
+      if (!lessons.length) {
+        return send(res, 200, { lessons: [], model, notice: 'no_lessons', ms: Date.now() - t0 });
+      }
+      return send(res, 200, { lessons, model, count: lessons.length, ms: Date.now() - t0 });
+    }
+    return send(res, 200, { lessons: [], notice: 'provider_busy', retryable: true, status: lastStatus, ms: Date.now() - t0 });
+  } catch (err) {
+    return send(res, 200, { lessons: [], notice: 'internal_error', retryable: true });
+  }
+};
