@@ -33,7 +33,7 @@ const STARTS_PER_IP = 12;          // start calls per IP per hour
 const COMPLETES_PER_HOUR = 10;     // complete calls per address per hour
 const MIN_START_MS = 700;          // floor on start latency, so timing cannot tell
 const HOUR = 60 * 60 * 1000;
-const BUILD = 'reset-2';          // stamped on GET so a deploy can be confirmed live
+const BUILD = 'reset-3';          // stamped on GET so a deploy can be confirmed live
 
 const COL_CODES = 'sdResetCodes';
 const COL_TOKENS = 'sdResetTokens';
@@ -93,6 +93,9 @@ function sameHash(a, b) {
   const x = Buffer.from(a, 'utf8'), y = Buffer.from(b, 'utf8');
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
+// TTL policies need a real Timestamp field; numeric expiry stays for the logic.
+function tsVal(ms) { return { ts: new Date(ms).toISOString() }; }
+const PURGE_MARGIN = 2 * 24 * 60 * 60 * 1000;
 function newCode() { return String(crypto.randomInt(0, 1000000)).padStart(6, '0'); }
 function validEmail(value) {
   const s = String(value || '').trim().toLowerCase();
@@ -113,6 +116,7 @@ function docName(col, id) {
 function docUrl(name) { return 'https://firestore.googleapis.com/v1/' + name; }
 function enc(v) {
   if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'object' && v.ts) return { timestampValue: v.ts };
   if (typeof v === 'boolean') return { booleanValue: v };
   if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   return { stringValue: String(v) };
@@ -124,7 +128,7 @@ function dec(v) {
   if ('doubleValue' in v) return Number(v.doubleValue);
   if ('booleanValue' in v) return v.booleanValue;
   if ('nullValue' in v) return null;
-  if ('timestampValue' in v) return v.timestampValue;
+  if ('timestampValue' in v) return { ts: v.timestampValue };
   return null;
 }
 function toFields(obj) { const f = {}; for (const k in obj) f[k] = enc(obj[k]); return f; }
@@ -178,10 +182,10 @@ async function underLimit(key, max, windowMs) {
   const res = await docTx(name, (cur) => {
     const t = Date.now();
     if (!cur || typeof cur.windowStart !== 'number' || t - cur.windowStart >= windowMs) {
-      return { data: { windowStart: t, count: 1 } };
+      return { data: { windowStart: t, count: 1, purgeAt: tsVal(t + HOUR + PURGE_MARGIN) } };
     }
     if (Number(cur.count || 0) >= max) return { skip: true, blocked: true };
-    return { data: { windowStart: cur.windowStart, count: Number(cur.count || 0) + 1 } };
+    return { data: { windowStart: cur.windowStart, count: Number(cur.count || 0) + 1, purgeAt: cur.purgeAt || tsVal(t + HOUR + PURGE_MARGIN) } };
   });
   return !(res.out && res.out.blocked);
 }
@@ -346,6 +350,7 @@ async function startStep(email, ip) {
         sentAt: t,
         sendWindow: fresh ? t : windowStart,
         sends,
+        purgeAt: tsVal(exp * 1000 + PURGE_MARGIN),
         failWindow: Number(c.failWindow || 0),
         fails: Number(c.fails || 0),
         createdAt: Number(c.createdAt || t)
@@ -396,6 +401,7 @@ async function verifyStep(ticket, rawCode) {
       sendWindow: cur.sendWindow, sends: cur.sends, createdAt: cur.createdAt,
       tries: tries + 1,
       used: hit ? true : false,
+      purgeAt: cur.purgeAt || tsVal(Number(cur.exp || now()) * 1000 + PURGE_MARGIN),
       failWindow: fresh ? t2 : windowStart,
       fails: hit ? fails : fails + 1
     };
@@ -414,7 +420,7 @@ async function verifyStep(ticket, rawCode) {
   }
 
   await docTx(docName(COL_TOKENS, tokenId), () => ({
-    data: { exp: now() + RESET_TTL, used: false, eh: emailKey(email), createdAt: Date.now() }
+    data: { exp: now() + RESET_TTL, used: false, eh: emailKey(email), createdAt: Date.now(), purgeAt: tsVal((now() + RESET_TTL) * 1000 + PURGE_MARGIN) }
   }));
   return { status: 200, body: { ok: true, reset: sign({ k: 'reset', e: email, j: tokenId, exp: now() + RESET_TTL }), ttl: RESET_TTL } };
 }
@@ -481,7 +487,8 @@ module.exports = async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   body = body || {};
   const action = String(body.action || '');
-  const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  const hops = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
+  const ip = String(req.headers['x-real-ip'] || hops[hops.length - 1] || 'unknown').trim();
 
   try {
     if (action === 'start') {
