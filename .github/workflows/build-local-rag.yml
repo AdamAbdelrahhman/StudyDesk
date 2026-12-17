@@ -29,14 +29,15 @@ jobs:
           sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng tesseract-ocr-fra tesseract-ocr-spa tesseract-ocr-deu tesseract-ocr-ita
       - name: Build local curriculum index
         run: node scripts/build-local-rag.js
-      - name: Commit generated index
+      - name: Commit generated index and per-book cache
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/curriculum-index.json
+          git add data/curriculum-index.json data/rag-books/ || true
           if git diff --cached --quiet; then
-            echo "Curriculum index is unchanged."
+            echo "No curriculum index or cache changes to commit."
           else
-            git commit -m "Build local curriculum RAG index"
+            git commit -m "Save curriculum RAG index and resumable book cache"
             git push
           fi
