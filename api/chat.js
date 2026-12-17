@@ -29,7 +29,7 @@ function retrieveCurriculum(query, context, limit = 6) {
  let docs = CURRICULUM_DOCS;
  const grade = context && typeof context.grade === 'string' ? normalizeTerm(context.grade) : '';
  const termText = context && typeof context.term === 'string' ? context.term : '';
- const termMatch = termText.match(/(?:term|semester)?\\s*([12])\\b/i);
+ const termMatch = termText.match(/(?:term|semester)?\s*([12])\b/i);
  const term = termMatch ? termMatch[1] : '';
  const subject = context && typeof context.subject === 'string' ? normalizeTerm(context.subject) : '';
  if (grade) {
