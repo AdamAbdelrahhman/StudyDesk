@@ -3540,6 +3540,8 @@ function initApp(){
       }
     }
 
+    if(SD.decoratePreview) SD.decoratePreview(prev, parsed.lessons);
+
     okBtn.disabled = !n;
     okBtn.textContent = n
       ? (appendMode() ? 'Add ' : 'Replace with ') + n + (n === 1 ? ' lesson' : ' lessons')
@@ -3617,6 +3619,7 @@ function initApp(){
   /* one path for a picked file and a dropped file */
   function handleImportFile(f){
     if(!f) return;
+    if(SD.importAny){ SD.importAny(f); return; }
     fileName = f.name || '';
     if($('impFileName')) $('impFileName').textContent = fileName;
     if(/\.pdf$/i.test(fileName) || f.type === 'application/pdf'){
@@ -5742,6 +5745,7 @@ initApp();
     prog.hidden = false;
     var bar = prog.querySelector('i');
     if(bar) bar.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+    if(pct >= 100) prog.hidden = true;
   }
   function progressRow(){
     var prog = document.getElementById('impProg');
@@ -5757,6 +5761,8 @@ initApp();
     if(st && st.parentNode) st.parentNode.insertBefore(prog, st);
     return prog;
   }
+
+  SD.parseLines = function(lines, opts){ return parseRows(lines, opts || {}); };
 
   SD.pdfImport = function(file){
     var ta = document.getElementById('impText');
@@ -5815,7 +5821,12 @@ initApp();
       return;
     }
 
-    /* nothing recognised: do not pour the raw text into the row box */
+    /* nothing recognised: let the import chain try harder before giving up */
+    var nameEl = document.getElementById('impFileName');
+    if(SD.lastResort){
+      SD.lastResort({ name: (nameEl && nameEl.textContent) || 'PDF', lines: lines });
+      return;
+    }
     ta.value = '';
     var prev = document.getElementById('impPreview');
     if(prev){ prev.innerHTML = ''; prev.hidden = true; }
@@ -10036,5 +10047,716 @@ else (async()=>{
 })();
 </script>
 
+<script>
+/* ================= import chain: photo OCR, AI structuring, honest fallbacks ================= */
+(function(){
+  var SD = window.SD;
+  if(!SD) return;
+  var BUILD_PHOTO = false; /* BUILD_FLAG */
+  function T(s){ return SD.T ? SD.T(s) : s; }
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- strings ---------- */
+  if(SD.i18n && SD.i18n.dict){
+    var D = SD.i18n.dict;
+    var add = {
+      'PDF, CSV, JSON or a photo':'PDF أو CSV أو JSON أو صورة',
+      'Take a photo of your timetable and StudyDesk reads the lessons out of it.':'صوّر جدولك وStudyDesk هيقرأ الحصص منه.',
+      'Photo':'صورة','Take photo':'صوّر الجدول','No photo chosen':'مفيش صورة مختارة',
+      'Reading your photo':'بقرأ الصورة','Preparing the photo':'بجهّز الصورة','Loading the reader':'بحمّل قارئ الصور',
+      'Reading the text in the photo':'بقرأ النص اللي في الصورة',
+      'Found {n} lessons in the photo. Check every row, especially the times, then import.':'لقيت {n} حصة في الصورة. راجع كل سطر، وخصوصًا المواعيد، وبعدين استورد.',
+      'The photo reader could not load. Check your connection and try again, or pick a PDF.':'قارئ الصور مفتحش. اتأكد من النت وجرب تاني، أو اختار PDF.',
+      'That photo could not be opened. Try another one.':'الصورة دي مفتحش. جرّب صورة تانية.',
+      'The photo was too hard to read. Check the rows below and fix them, or paste the rows instead.':'الصورة كانت صعبة في القراءة. راجع السطور اللي تحت وصلّحها، أو الصق السطور بنفسك.',
+      'Asking the AI to lay the rows out':'بسأل الـAI يرتب السطور',
+      'The AI laid out {n} lessons from this file. Check every row before importing.':'الـAI رتّب {n} حصة من الملف ده. راجع كل سطر قبل ما تستورد.',
+      'I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:':'مقدرتش أطلع حصص من {name}. ده اللي قريته منه، عشان تصلّح السطور أو تلصقها بنفسك:',
+      'Nothing came out of {name}. Paste the rows below and the calendar fills from them.':'مفيش حاجة طلعت من {name}. الصق السطور اللي تحت والكالندر هيتعبأ منها.',
+      'Check':'راجع',
+      'Time guessed':'وقت تخميني',
+      'The times in the photo could not be read. {n} lessons were read without a time.':'المواعيد في الصورة مقدرتش أقراها. اتقرأ {n} حصة من غير وقت.',
+      'Fill the missing times from':'املا المواعيد الناقصة بداية من',
+      'every':'كل',
+      'minutes':'دقيقة',
+      'Fill times':'املا المواعيد',
+      'These lessons have no time yet:':'الحصص دي لسه من غير وقت:',
+      'Read from a photo. Check the times before importing.':'مقروء من صورة. راجع المواعيد قبل ما تستورد.',
+      'Read by the AI. Check every row before importing.':'مرتّب بالـAI. راجع كل سطر قبل ما تستورد.',
+      'That file could not be read. Try another file, or paste the rows below.':'الملف ده مقدرش يتقرأ. جرّب ملف تاني، أو الصق السطور اللي تحت.',
+      'Reading a photo is not in this version yet. Pick a PDF, or paste the rows below.':'قراءة الصور لسه مش في النسخة دي. اختار PDF، أو الصق السطور اللي تحت.'
+    };
+    Object.keys(add).forEach(function(k){ D[k] = add[k]; });
+  }
+
+  /* ---------- styles ---------- */
+  var css = ''
+    + '.imp-photo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}'
+    + '.imp-photo .name{font-size:11.5px;color:var(--muted-2)}'
+    + '.imp-shot{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line-soft);display:none}'
+    + '.imp-shot.on{display:block}'
+    + '.imp-chip{display:inline-block;margin-inline-start:8px;padding:1px 7px;border-radius:999px;border:1px solid rgba(201,168,106,.45);color:var(--gold);font-size:9.5px;letter-spacing:.04em;vertical-align:middle}'
+    + '.imp-fix{margin-top:10px;padding:10px 12px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.02);font-size:11.5px;color:var(--muted)}'
+    + '.imp-fix .row2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}'
+    + '.imp-fix input{width:74px;padding:6px 8px;border:1px solid var(--line-soft);border-radius:8px;background:transparent;color:inherit;font:inherit}'
+    + '.imp-fix ul{margin:8px 0 0;padding-inline-start:16px;max-height:110px;overflow:auto}'
+    + '.imp-fix li{padding:1px 0}';
+  var style = document.createElement('style');
+  style.id = 'impPhotoCss';
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  /* ---------- small helpers ---------- */
+  function status(msg){
+    var el = $('impStatus');
+    if(el && msg) el.textContent = msg;
+  }
+  function prog(label, pct){
+    var box = $('impProg');
+    if(!box){
+      box = document.createElement('div');
+      box.className = 'imp-prog';
+      box.id = 'impProg';
+      var bar = document.createElement('div'); bar.className = 'bar2';
+      bar.appendChild(document.createElement('i'));
+      var txt = document.createElement('span'); txt.className = 'imp-prog-label';
+      box.appendChild(txt); box.appendChild(bar);
+      var st = $('impStatus');
+      if(st && st.parentNode) st.parentNode.insertBefore(box, st);
+    }
+    var lab = box.querySelector('.imp-prog-label');
+    if(lab && label) lab.textContent = label + '…';
+    var b = box.querySelector('.bar2 i');
+    if(b) b.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+    box.hidden = false;
+  }
+  function progDone(){
+    var box = $('impProg');
+    if(box) box.hidden = true;
+  }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function csvCell(v){
+    v = String(v === undefined || v === null ? '' : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function toCSV(rows){
+    return rows.map(function(r){
+      var endMin = (+r.start.slice(0, 2)) * 60 + (+r.start.slice(3)) + (r.mins || 40);
+      var end = pad2(Math.floor(endMin / 60) % 24) + ':' + pad2(endMin % 60);
+      return [r.date, r.start, end, r.subject, r.title || '', r.w || ''].map(csvCell).join(',');
+    }).join('\n');
+  }
+  function sortRows(rows){
+    rows.sort(function(a, b){
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : (a.start < b.start ? -1 : (a.start > b.start ? 1 : 0)));
+    });
+    return rows;
+  }
+  function dedupeRows(rows){
+    var seen = {}, out = [];
+    rows.forEach(function(r){
+      var k = r.date + '|' + r.start + '|' + r.subject;
+      if(seen[k]) return;
+      seen[k] = 1; out.push(r);
+    });
+    return out;
+  }
+  function defaultMins(){
+    var d = $('impDur');
+    var n = d ? +d.value : 0;
+    return (n >= 5 && n <= 600) ? n : 40;
+  }
+
+  function sampleBox(title, text){
+    var box = $('impErrors');
+    if(!box) return;
+    box.innerHTML = '';
+    box.hidden = false;
+    var b = document.createElement('b');
+    b.textContent = title;
+    box.appendChild(b);
+    String(text || '').split(/\r?\n/).filter(function(s){ return s.trim(); }).slice(0, 8).forEach(function(s){
+      var d = document.createElement('div');
+      d.className = 'imp-sample';
+      d.textContent = s.slice(0, 200);
+      box.appendChild(d);
+    });
+  }
+  /* ---------- rows the student must check ---------- */
+  var uncertain = {};
+  function keyOf(r){ return r.date + '|' + r.start + '|' + (r.subject || ''); }
+  function markUncertain(rows, why){
+    rows.forEach(function(r){ uncertain[keyOf(r)] = why || 'time'; });
+  }
+  function clearUncertain(){ uncertain = {}; }
+
+  function fillRows(rows, note){
+    var ta = $('impText');
+    if(!ta || !rows.length) return;
+    ta.value = 'date,start,end,subject,lesson,weight\n' + toCSV(rows);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    if(note) setTimeout(function(){ status(note); }, 320);
+  }
+
+  /* the app calls this at the end of its own preview render */
+  SD.decoratePreview = function(prev, list){
+    if(!prev || !list || !list.length) return;
+    var nodes = prev.children;
+    for(var i = 0; i < list.length && i < nodes.length; i++){
+      var l = list[i];
+      if(!l) continue;
+      var k = l.date + '|' + l.start + '|' + (l.subject || '');
+      if(uncertain[k] && !nodes[i].querySelector('.imp-chip')){
+        var chip = document.createElement('span');
+        chip.className = 'imp-chip';
+        chip.textContent = T('Check');
+        chip.title = T('Time guessed');
+        nodes[i].appendChild(chip);
+      }
+    }
+  };
+
+  /* ---------- tesseract, loaded the same lazy way pdf.js is ---------- */
+  var CDNS = [
+    'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+    'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'
+  ];
+  var loading = null, workerP = null;
+
+  function loadTesseract(){
+    if(window.Tesseract) return Promise.resolve(window.Tesseract);
+    if(loading) return loading;
+    loading = new Promise(function(resolve, reject){
+      var i = 0;
+      function next(){
+        if(i >= CDNS.length){ reject(new Error('tesseract-load')); return; }
+        var s = document.createElement('script');
+        s.src = CDNS[i++];
+        s.onload = function(){ window.Tesseract ? resolve(window.Tesseract) : next(); };
+        s.onerror = next;
+        document.head.appendChild(s);
+      }
+      next();
+    });
+    return loading;
+  }
+
+  function getWorker(){
+    if(workerP) return workerP;
+    workerP = loadTesseract().then(function(TT){
+      prog(T('Loading the reader'), 4);
+      return TT.createWorker('ara+fas+eng', 1, {
+        logger: function(m){
+          if(!m || !m.status) return;
+          if(/loading|initializ|download/i.test(m.status)){
+            prog(T('Loading the reader'), 4 + Math.round((m.progress || 0) * 20));
+          }
+        }
+      });
+    });
+    workerP.catch(function(){ workerP = null; });
+    return workerP;
+  }
+
+  /* scale, greyscale and stretch the contrast so the reader sees crisp dark text */
+  function prepare(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if(!w || !h) throw new Error('image');
+          var longest = Math.max(w, h);
+          var scale = longest < 1400 ? 2 : (longest > 2400 ? 2400 / longest : 1);
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var g = c.getContext('2d');
+          g.drawImage(img, 0, 0, cw, ch);
+          var d = g.getImageData(0, 0, cw, ch), a = d.data;
+          var lo = 255, hi = 0, i, v;
+          for(i = 0; i < a.length; i += 4){
+            v = (a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114) | 0;
+            a[i] = a[i + 1] = a[i + 2] = v;
+            if(v < lo) lo = v;
+            if(v > hi) hi = v;
+          }
+          var span = Math.max(1, hi - lo), k = 255 / span;
+          for(i = 0; i < a.length; i += 4){
+            var x = ((a[i] - lo) * k) | 0;
+            a[i] = a[i + 1] = a[i + 2] = x < 0 ? 0 : (x > 255 ? 255 : x);
+          }
+          g.putImageData(d, 0, 0);
+          URL.revokeObjectURL(url);
+          resolve(c);
+        }catch(e){ URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+
+  function ocrText(canvas){
+    return getWorker().then(function(w){
+      prog(T('Reading the text in the photo'), 26);
+      return w.recognize(canvas).then(function(res){
+        var data = (res && res.data) ? res.data : { text: '' };
+        prog(T('Reading the lessons'), 82);
+        return data;
+      });
+    });
+  }
+
+  function linesFromText(text){
+    return String(text || '').split(/\r?\n/)
+      .map(function(s){ return { text: s }; })
+      .filter(function(l){ return l.text && l.text.trim(); });
+  }
+
+  /* ---------- the AI structuring step (text only, never sees the picture) ---------- */
+  function aiRows(rawText, hint){
+    return new Promise(function(resolve, reject){
+      if(!SD.aiJSON) return reject(new Error('no-ai'));
+      var text = String(rawText || '').trim();
+      if(!text) return reject(new Error('empty'));
+      text = text.slice(0, 7000);
+      var prompt = [
+        'You convert a school timetable into clean rows. The text below was read from a file or a photo, so it may contain reading mistakes.',
+        'Return JSON only, no prose, in this exact shape:',
+        '{"lessons":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","subject":"...","lesson":"...","weight":"heavy|medium|light"}]}',
+        'Rules:',
+        '- Use only lessons that appear in the text. Never invent a subject that is not there.',
+        '- Keep Arabic exactly as written; only fix an obvious reading mistake when the correct word is clear.',
+        '- If a lesson has no readable start time, set "start" to "" and keep the lesson.',
+        '- If a day has a weekday name but no date, use the matching date of the month this timetable covers.',
+        '- weight is heavy for main subjects, light for short review lessons, otherwise medium.',
+        '- Today is ' + new Date().toISOString().slice(0, 10) + '; keep every date in the school year that today falls in.',
+        hint ? ('Context: ' + hint) : '',
+        'TEXT:',
+        text
+      ].join('\n');
+      prog(T('Asking the AI to lay the rows out'), 88);
+      var ctx = { grade: 'Secondary 1', term: 'Term 1' };
+      try{
+        if(SD.catalogue && SD.catalogue.context){
+          var c = SD.catalogue.context() || {};
+          if(c.grade) ctx.grade = c.grade;
+          if(c.term) ctx.term = c.term;
+          if(c.schoolYear) ctx.schoolYear = c.schoolYear;
+        }
+      }catch(e){}
+      SD.aiJSON(prompt, ctx).then(function(obj){
+        var arr = obj && (obj.lessons || obj.rows || obj.sessions);
+        if(!arr || !arr.length) return reject(new Error('empty'));
+        resolve(arr);
+      }).catch(reject);
+    });
+  }
+
+  /* ---------- turning AI rows into timetable rows ---------- */
+  function isoDate(v){
+    var s = String(v || '').trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if(m) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
+    m = /^(\d{1,2})\s*[\/.]\s*(\d{1,2})\s*[\/.]\s*(\d{2,4})$/.exec(s);
+    if(m){
+      var y = +m[3]; if(y < 100) y += 2000;
+      return y + '-' + pad2(+m[2]) + '-' + pad2(+m[1]);
+    }
+    return '';
+  }
+  function hhmm(v){
+    var s = String(v || '').trim().toLowerCase();
+    var m = /(\d{1,2})\s*[:.]\s*(\d{2})\s*([ap]\.?\s?m\.?|ص|م)?/.exec(s);
+    if(!m) return '';
+    var h = +m[1], mi = +m[2];
+    if(h > 23 || mi > 59) return '';
+    var ap = m[3] ? m[3].replace(/[.\s]/g, '') : '';
+    if(ap){
+      if(/^(p|م)/.test(ap)){ if(h < 12) h += 12; }
+      else if(/^(a|ص)/.test(ap)){ if(h === 12) h = 0; }
+    } else if(h >= 1 && h <= 7){
+      h += 12;
+    }
+    return pad2(h % 24) + ':' + pad2(mi);
+  }
+  function weightOf(v){
+    var s = String(v || '').toLowerCase();
+    if(/heavy|تقيل|ثقيل/.test(s)) return 'heavy';
+    if(/light|خفيف/.test(s)) return 'light';
+    return '';
+  }
+  function fromAI(arr){
+    var mins = defaultMins(), out = [], noTime = [];
+    arr.forEach(function(it){
+      if(!it || typeof it !== 'object') return;
+      var date = isoDate(it.date);
+      var subject = String(it.subject || it.name || '').trim();
+      if(date){
+        var y = +date.slice(0, 4), now = new Date().getFullYear();
+        if(y < now || y > now + 1) date = now + date.slice(4);
+      }
+      if(!date || !subject) return;
+      var start = hhmm(it.start || it.time);
+      var end = hhmm(it.end || it.to);
+      var m = mins;
+      if(start && end){
+        var a = (+start.slice(0, 2)) * 60 + (+start.slice(3));
+        var b = (+end.slice(0, 2)) * 60 + (+end.slice(3));
+        if(b > a && b - a <= 600) m = b - a;
+      }
+      var row = {
+        date: date, start: start, mins: m, subject: subject.slice(0, 80),
+        title: String(it.lesson || it.title || '').slice(0, 160),
+        w: weightOf(it.weight)
+      };
+      if(!start) noTime.push(row); else out.push(row);
+    });
+    return { rows: out, noTime: noTime };
+  }
+
+  /* lessons the reader could not time: offer one tap to lay them on a grid */
+  function offerTimes(rows, noTime){
+    var box = $('impFix');
+    if(!box){
+      box = document.createElement('div');
+      box.className = 'imp-fix';
+      box.id = 'impFix';
+      var list = $('impPreview');
+      if(list && list.parentNode) list.parentNode.insertBefore(box, list);
+      else return;
+    }
+    box.innerHTML = '';
+    if(!noTime.length){ box.hidden = true; return; }
+    box.hidden = false;
+    var head = document.createElement('div');
+    head.textContent = T('The times in the photo could not be read. {n} lessons were read without a time.').replace('{n}', noTime.length);
+    box.appendChild(head);
+    var ul = document.createElement('ul');
+    noTime.slice(0, 12).forEach(function(r){
+      var li = document.createElement('li');
+      li.textContent = r.date + ' · ' + r.subject;
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    var row = document.createElement('div');
+    row.className = 'row2';
+    var lab = document.createElement('span');
+    lab.textContent = T('Fill the missing times from');
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.id = 'impFixStart'; inp.value = '15:30'; inp.setAttribute('inputmode', 'numeric');
+    var every = document.createElement('span');
+    every.textContent = T('every');
+    var gap = document.createElement('input');
+    gap.type = 'number'; gap.id = 'impFixGap'; gap.min = '5'; gap.max = '180'; gap.value = String(defaultMins());
+    var unit = document.createElement('span');
+    unit.textContent = T('minutes');
+    var go = document.createElement('button');
+    go.type = 'button'; go.className = 'btn quiet sm'; go.textContent = T('Fill times');
+    go.addEventListener('click', function(){
+      var startAt = hhmm(inp.value) || '15:30';
+      var gapN = +gap.value; if(!(gapN >= 5 && gapN <= 180)) gapN = defaultMins();
+      var cursor = {};
+      rows.concat(noTime).sort(function(a, b){ return a.date < b.date ? -1 : 1; }).forEach(function(r){
+        if(r.start){ cursor[r.date] = (+r.start.slice(0, 2)) * 60 + (+r.start.slice(3)); }
+      });
+      var placed = [];
+      noTime.forEach(function(r){
+        var base = cursor[r.date];
+        if(base === undefined) base = (+startAt.slice(0, 2)) * 60 + (+startAt.slice(3));
+        r.start = pad2(Math.floor(base / 60) % 24) + ':' + pad2(base % 60);
+        r.mins = gapN;
+        cursor[r.date] = base + gapN;
+        placed.push(r);
+      });
+      var all = sortRows(dedupeRows(rows.concat(placed)));
+      markUncertain(placed, 'time');
+      fillRows(all, T('Read from a photo. Check the times before importing.'));
+      box.hidden = true;
+    });
+    row.appendChild(lab); row.appendChild(inp); row.appendChild(every);
+    row.appendChild(gap); row.appendChild(unit); row.appendChild(go);
+    box.appendChild(row);
+  }
+
+  /* ---------- the photo path ---------- */
+  var lastText = '';
+  SD.photoImport = function(file){
+    if(!BUILD_PHOTO) return Promise.reject(new Error('no-photo'));
+    lastText = '';
+    var name = (file && file.name) || T('Photo');
+    clearUncertain();
+    var fix = $('impFix'); if(fix){ fix.hidden = true; fix.innerHTML = ''; }
+    var nameEl = $('impFileName'); if(nameEl) nameEl.textContent = name;
+    var shot = $('impShot');
+    if(shot && window.URL && URL.createObjectURL){
+      try{ shot.src = URL.createObjectURL(file); shot.classList.add('on'); }catch(e){}
+    }
+    status(T('Preparing the photo'));
+    prog(T('Preparing the photo'), 8);
+    return prepare(file).then(function(canvas){
+      return ocrText(canvas).then(function(data){
+        var text = String((data && data.text) || '');
+        lastText = text;
+        var lines = linesFromText(text);
+        var rows = [];
+        if(SD.parseLines && lines.length){
+          try{ rows = SD.parseLines(lines, { mins: defaultMins() }).rows || []; }catch(e){ rows = []; }
+        }
+        if(rows.length){
+          progDone();
+          rows = sortRows(dedupeRows(rows));
+          fillRows(rows, T('Found {n} lessons in the photo. Check every row, especially the times, then import.').replace('{n}', rows.length));
+          return { rows: rows.length, via: 'ocr' };
+        }
+        if(!text.trim()) throw new Error('unreadable');
+        return aiRows(text, 'This text was read by OCR from a photo of a school timetable.').then(function(arr){
+          var got = fromAI(arr);
+          var all = sortRows(dedupeRows(got.rows.concat(got.noTime)));
+          progDone();
+          if(!all.length) throw new Error('empty');
+          markUncertain(all, 'time');
+          if(got.rows.length){
+            fillRows(got.rows, T('The AI laid out {n} lessons from this file. Check every row before importing.').replace('{n}', all.length));
+          } else {
+            status(T('The times in the photo could not be read. {n} lessons were read without a time.').replace('{n}', got.noTime.length));
+          }
+          offerTimes(got.rows, got.noTime);
+          return { rows: all.length, via: 'ai' };
+        });
+      });
+    }).catch(function(err){
+      progDone();
+      var msg = String(err && err.message || '');
+      if(msg === 'tesseract-load' || msg === 'tesseract-worker'){
+        status(T('The photo reader could not load. Check your connection and try again, or pick a PDF.'));
+      } else if(msg === 'image'){
+        status(T('That photo could not be opened. Try another one.'));
+      } else {
+        var head = T('I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:').replace('{name}', name);
+        sampleBox(head, lastText);
+        status(head);
+      }
+      throw err;
+    });
+  };
+
+  /* ---------- one honest end: say what was tried and what was seen ---------- */
+  function readText(file){
+    return new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){ resolve(String(r.result || '')); };
+      r.onerror = function(){ reject(new Error('read')); };
+      r.readAsText(file);
+    });
+  }
+  function clearErrors(){
+    var box = $('impErrors');
+    if(box){ box.innerHTML = ''; box.hidden = true; }
+  }
+
+  /* called by the PDF reader when it finds no lessons, and by the text path */
+  function lastResort(info){
+    var text = info.text || (info.lines || []).map(function(l){ return l.text; }).join('\n');
+    var name = info.name || T('that file');
+    if(!String(text).trim()){
+      progDone();
+      sampleBox(T('Nothing came out of {name}. Paste the rows below and the calendar fills from them.').replace('{name}', name), '');
+      status(T('Nothing came out of {name}. Paste the rows below and the calendar fills from them.').replace('{name}', name));
+      return Promise.resolve(false);
+    }
+    return aiRows(text, info.hint || '').then(function(arr){
+      var got = fromAI(arr);
+      var all = sortRows(dedupeRows(got.rows.concat(got.noTime)));
+      progDone();
+      if(!all.length) throw new Error('empty');
+      markUncertain(all, 'time');
+      if(got.rows.length){
+        fillRows(got.rows, T('The AI laid out {n} lessons from this file. Check every row before importing.').replace('{n}', all.length));
+      } else {
+        status(T('The times in the photo could not be read. {n} lessons were read without a time.').replace('{n}', got.noTime.length));
+      }
+      offerTimes(got.rows, got.noTime);
+      clearErrors();
+      return true;
+    }).catch(function(){
+      progDone();
+      var head = T('I could not find any lessons in {name}. Here is what I read from it, so you can fix the rows or paste them yourself:').replace('{name}', name);
+      sampleBox(head, text);
+      status(head);
+      return false;
+    });
+  }
+  SD.lastResort = lastResort;
+
+  /* ---------- the file router ---------- */
+  function importAny(file){
+    if(!file) return Promise.resolve(false);
+    clearUncertain();
+    clearErrors();
+    var fix = $('impFix');
+    if(fix){ fix.hidden = true; fix.innerHTML = ''; }
+    var name = file.name || '';
+    var type = String(file.type || '');
+    var nameEl = $('impFileName');
+    if(nameEl) nameEl.textContent = name || T('No file chosen');
+    var shot = $('impShot');
+    if(shot && !/^image\//.test(type)){ shot.classList.remove('on'); shot.removeAttribute('src'); }
+
+    if(/\.pdf$/i.test(name) || type === 'application/pdf'){
+      if(SD.pdfImport) return Promise.resolve(SD.pdfImport(file)).then(function(){ return true; });
+      return lastResort({ name: name, text: '' });
+    }
+    if(/^image\//.test(type) || /\.(png|jpe?g|webp|heic|heif|bmp|gif|tiff?)$/i.test(name)){
+      if(!BUILD_PHOTO){
+        status(T('Reading a photo is not in this version yet. Pick a PDF, or paste the rows below.'));
+        return Promise.resolve(false);
+      }
+      return SD.photoImport(file).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    return readText(file).then(function(text){
+      var ta = $('impText');
+      if(ta){
+        ta.value = text;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      /* the dialog re-reads the box on a short debounce, so give it that beat */
+      return new Promise(function(resolve){
+        setTimeout(function(){
+          var okBtn = $('impConfirm');
+          if(okBtn && !okBtn.disabled){ progDone(); clearErrors(); resolve(true); return; }
+          lastResort({ name: name, text: text }).then(resolve);
+        }, 420);
+      });
+    }).catch(function(){
+      progDone();
+      status(T('That file could not be read. Try another file, or paste the rows below.'));
+      return false;
+    });
+  }
+  SD.importAny = importAny;
+  SD.handleImportFile = importAny;
+  if(SD.bridge) SD.bridge.importFile = importAny;
+
+  /* ---------- the photo affordance in the import dialog ---------- */
+  function label(el, text){ if(el) el.textContent = T(text); }
+  function buildPhotoRow(){
+    if(!BUILD_PHOTO) return;
+    var host = document.querySelector('#impOverlay .imp-file');
+    if(!host || document.getElementById('impPhoto')) return;
+    var row = document.createElement('div');
+    row.className = 'imp-photo';
+    row.id = 'impPhotoRow';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn quiet sm';
+    btn.id = 'impPhotoBtn';
+    btn.textContent = T('Take photo');
+
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.id = 'impPhoto';
+    input.accept = 'image/*';
+    input.hidden = true;
+    input.setAttribute('capture', 'environment');
+
+    var alt = document.createElement('input');
+    alt.type = 'file';
+    alt.id = 'impPhotoPick';
+    alt.accept = 'image/*';
+    alt.hidden = true;
+
+    var name = document.createElement('span');
+    name.className = 'name';
+    name.id = 'impPhotoName';
+    name.textContent = T('No photo chosen');
+
+    var shot = document.createElement('img');
+    shot.className = 'imp-shot';
+    shot.id = 'impShot';
+    shot.alt = '';
+
+    var pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'btn quiet sm';
+    pick.id = 'impPhotoPickBtn';
+    pick.textContent = T('Photo');
+
+    btn.addEventListener('click', function(){ input.click(); });
+    pick.addEventListener('click', function(){ alt.click(); });
+    input.addEventListener('change', function(){
+      var f = input.files && input.files[0];
+      if(f){ name.textContent = f.name || T('Photo'); importAny(f); }
+    });
+    alt.addEventListener('change', function(){
+      var f = alt.files && alt.files[0];
+      if(f){ name.textContent = f.name || T('Photo'); importAny(f); }
+    });
+
+    row.appendChild(btn);
+    row.appendChild(pick);
+    row.appendChild(shot);
+    row.appendChild(name);
+    row.appendChild(input);
+    row.appendChild(alt);
+    host.parentNode.insertBefore(row, host.nextSibling);
+  }
+
+  function patchDialog(){
+    buildPhotoRow();
+    var drop = document.querySelector('#impOverlay .drop');
+    if(drop){
+      var b = drop.querySelector('b');
+      var s = drop.querySelector('span:not(.drop-hint)');
+      if(b) b.textContent = BUILD_PHOTO ? T('PDF, CSV, JSON or a photo') : T('PDF, CSV or JSON');
+      if(s) s.textContent = BUILD_PHOTO ? T('Take a photo of your timetable and StudyDesk reads the lessons out of it.') : T('Drop your timetable PDF and StudyDesk reads the lessons out of it. You see every row before anything is imported.');
+      drop.setAttribute('data-photo', '1');
+    }
+    var file = document.getElementById('impFile');
+    if(file){
+      var accept = file.getAttribute('accept') || '';
+      if(accept.indexOf('image/') < 0){
+        file.setAttribute('accept', accept + ',image/*');
+      }
+      if(!file.getAttribute('data-photo-wired')){
+        var clone = file.cloneNode(true);
+        clone.setAttribute('data-photo-wired', '1');
+        file.parentNode.replaceChild(clone, file);
+        clone.addEventListener('change', function(){
+          var f = clone.files && clone.files[0];
+          if(f) importAny(f);
+        });
+      }
+    }
+    var lab = document.querySelector('#impOverlay label[for="impFile"]');
+    label(lab, 'Choose file');
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(patchDialog, 0); });
+  } else {
+    setTimeout(patchDialog, 0);
+  }
+  var prevLang = SD.onLangChange;
+  SD.onLangChange = function(){
+    if(typeof prevLang === 'function') prevLang();
+    try{
+      var btn = document.getElementById('impPhotoBtn'); label(btn, 'Take photo');
+      var pick = document.getElementById('impPhotoPickBtn'); label(pick, 'Photo');
+      var n = document.getElementById('impPhotoName');
+      if(n && !(n.textContent && n.textContent !== 'No photo chosen' && n.textContent !== 'مفيش صورة مختارة')) label(n, 'No photo chosen');
+      var drop = document.querySelector('#impOverlay .drop');
+      if(drop){
+        var b = drop.querySelector('b'); if(b) b.textContent = T('PDF, CSV, JSON or a photo');
+        var s = drop.querySelector('span:not(.drop-hint)');
+        if(s) s.textContent = T('Take a photo of your timetable and StudyDesk reads the lessons out of it.');
+      }
+    }catch(e){}
+  };
+})();
+
+</script>
 </body>
  </html>
