@@ -2956,10 +2956,11 @@ function initApp(){
   function chatContext(){
     var subs = {};
     lessons.forEach(function(l){ if(l.subject) subs[l.subject] = 1; });
+    var curriculumContext = (window.SD && SD.catalogue && SD.catalogue.context) ? SD.catalogue.context() : null;
     return {
       language: 'answer in the language the student writes in',
-      grade: 'Secondary 1',
-      term: 'Term 1, 2026-2027',
+      grade: curriculumContext ? curriculumContext.grade : 'Secondary 1',
+      term: curriculumContext ? curriculumContext.term : 'Term 1',
       timetableLessons: lessons.length,
       today: lessonsOn(isoOf(new Date())).map(function(l){
         return { subject: l.subject, lesson: l.title, start: l.start, minutes: l.mins };
@@ -4509,7 +4510,20 @@ initApp();
     SD.toast(SD.T('Added {n} subjects to your curriculum').replace('{n}', added));
   }
 
-  SD.catalogue = { render: render };
+  SD.catalogue = {
+    render: render,
+    context: function(){
+      loadState();
+      var g = gradeById(state.grade);
+      var termData = g && g.terms ? g.terms[state.term] : null;
+      return {
+        grade: g ? g.name_en : 'Secondary 1',
+        gradeId: g ? g.id : 'sec1',
+        term: 'Term ' + state.term,
+        schoolYear: termData && termData.year ? termData.year : ''
+      };
+    }
+  };
   SD.initCatalogue = function(){
     loadData();
     loadState();
