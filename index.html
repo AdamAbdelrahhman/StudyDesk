@@ -3810,19 +3810,24 @@ function initApp(){
     if(!log) return;
     log.innerHTML = '';
     if(!chat.length){
-      bubble('assistant', "Hi! I'm StudyDesk AI. Ask me to explain a lesson, make a practice quiz, or plan your study day.");
+      bubble('assistant', SD.lang() === 'ar'
+        ? 'أهلاً! أنا StudyDesk AI. اطلب مني أشرح لك درس، أو أعمل كويز، أو أخطّط يومك.'
+        : "Hi! I'm StudyDesk AI. Ask me to explain a lesson, make a practice quiz, or plan your study day.");
     } else {
       chat.forEach(function(m){ bubble(m.role, m.text, m.sources); });
     }
     log.scrollTop = log.scrollHeight;
   }
 
-  function chatContext(){
+  function replyLangName(t){
+    return /[\u0600-\u06ff]/.test(String(t || '')) ? 'Arabic' : 'English';
+  }
+  function chatContext(lastUserText){
     var subs = {};
     lessons.forEach(function(l){ if(l.subject) subs[l.subject] = 1; });
     var curriculumContext = (window.SD && SD.catalogue && SD.catalogue.context) ? SD.catalogue.context() : null;
     return {
-      language: 'answer in the language the student writes in',
+      language: replyLangName(lastUserText),
       grade: curriculumContext ? curriculumContext.grade : 'Secondary 1',
       term: curriculumContext ? curriculumContext.term : 'Term 1',
       schoolYear: curriculumContext ? curriculumContext.schoolYear : '',
@@ -3875,7 +3880,7 @@ function initApp(){
     fetch(AI_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text, history: history, context: chatContext() })
+      body: JSON.stringify({ message: text, history: history, context: chatContext(text) })
     }).then(function(r){
       return r.text().then(function(raw){
         var data = {};
@@ -3906,11 +3911,20 @@ function initApp(){
   if($('chatInput')) $('chatInput').addEventListener('keydown', function(e){
     if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(); }
   });
-  if($('chatClear')) $('chatClear').addEventListener('click', function(){
+  /* The tutor page is re-rendered, which replaces the button node, so the tap is
+     caught on the document instead of on one element. Clear is a plain tap: it
+     was wired as a press-and-hold, so a normal tap did nothing. */
+  function clearConversation(){
     chat = [];
     saveChat();
     paintChat();
-    toast('Conversation cleared');
+    if(typeof toast === 'function') toast(SD.lang() === 'ar' ? 'المحادثة اتمسحت' : 'Conversation cleared');
+  }
+  doc.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#chatClear') : null;
+    if(!t) return;
+    e.preventDefault();
+    clearConversation();
   });
   if($('chatChips')) $('chatChips').addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('button') : null;
@@ -6269,7 +6283,7 @@ initApp();
   /* ---- JSON helper for the flashcard drafter ---- */
   SD.aiJSON = function(prompt, extra){
     var api = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
-    var ctx = { quizGeneration: true, language: 'answer in the language the student writes in' };
+    var ctx = { quizGeneration: true, language: SD.lang() === 'ar' ? 'Arabic' : 'English' };
     try {
       if(SD.catalogue && SD.catalogue.context){
         var cur = SD.catalogue.context() || {};
@@ -6814,7 +6828,7 @@ initApp();
   }
 
   function holdToConfirm(){
-    ['cardDelete', 'examDelete', 'noteDelete', 'chatClear'].forEach(function(id){ holdify($(id)); });
+    ['cardDelete', 'examDelete', 'noteDelete'].forEach(function(id){ holdify($(id)); });
     var zones = ['cardGrid', 'examList', 'examPast', 'noteList'];
     function scan(){
       zones.forEach(function(z){
@@ -8396,7 +8410,7 @@ initApp();
     var ctx = {
       quizGeneration: true,
       planner: true,
-      language: 'answer in the language the student writes in',
+      language: replyLangName(lastUserText),
       grade: 'Secondary 1',
       term: 'Term 1, 2026-2027',
       timezone: 'Africa/Cairo',
