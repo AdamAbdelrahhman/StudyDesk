@@ -2360,7 +2360,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       </div>
       <div class="stats" style="margin-bottom:22px">
         <div class="stat"><div class="label"><i>◷</i> Total focus</div><div class="value"><span id="progFocusH">0</span><small>h</small></div><div class="foot" id="progFocusFoot">No focus logged yet</div></div>
-        <div class="stat"><div class="label"><i>✓</i> Tasks done</div><div class="value" id="progDone">0</div><div class="foot">Nothing finished yet</div></div>
+        <div class="stat"><div class="label"><i>✓</i> Tasks done</div><div class="value" id="progDone">0</div><div class="foot" id="progDoneFoot">Nothing finished yet</div></div>
         <div class="stat"><div class="label"><i>◈</i> Best streak</div><div class="value"><span id="progBestStreak">0</span><small>days</small></div><div class="foot" id="progBestStreakFoot">No streak yet</div></div>
         <div class="stat"><div class="label"><i>◑</i> Avg / day</div><div class="value"><span id="progAvg">0</span><small>min</small></div><div class="foot" id="progAvgFoot">Goal: 240 min</div></div>
       </div>
@@ -3079,6 +3079,7 @@ function initApp(){
     if($('statTasksFoot')) $('statTasksFoot').textContent = c.total ? (c.open + ' still open') : 'No tasks yet';
     if($('statDoneFoot')) $('statDoneFoot').textContent = c.done ? (c.done + ' finished') : 'Nothing finished yet';
     if($('progDone')) $('progDone').textContent = String(c.done);
+    if($('progDoneFoot')) $('progDoneFoot').textContent = c.done ? (c.done + ' finished') : 'Nothing finished yet';
   }
 
   function levelLabel(v){
