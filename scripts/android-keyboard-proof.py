@@ -22,15 +22,12 @@ os.makedirs(OUT, exist_ok=True)
 SCREEN = [1080, 2400]
 
 
-def sh(args, binary=False):
-    r = subprocess.run(args, capture_output=True)
-    if binary:
-        return r.stdout
-    return r.stdout.decode("utf-8", "replace")
-
-
 def adb(*args):
-    return sh(["adb"] + list(args))
+    return subprocess.run(["adb"] + list(args), capture_output=True).stdout.decode("utf-8", "replace")
+
+
+def adb_bytes(*args):
+    return subprocess.run(["adb"] + list(args), capture_output=True).stdout
 
 
 def log(msg):
@@ -40,7 +37,7 @@ def log(msg):
 def shot(name):
     path = os.path.join(OUT, name + ".png")
     with open(path, "wb") as f:
-        f.write(adb("exec-out", "screencap", "-p"))
+        f.write(adb_bytes("exec-out", "screencap", "-p"))
     log("shot " + path)
 
 
@@ -73,9 +70,8 @@ def nodes():
 
 def dump(name):
     path = os.path.join(OUT, name + ".xml")
-    raw = adb("exec-out", "cat", "/sdcard/ui.xml")
     with open(path, "w") as f:
-        f.write(raw)
+        f.write(adb("exec-out", "cat", "/sdcard/ui.xml"))
     log("dump " + path)
 
 
@@ -121,12 +117,9 @@ def keyboard_state(tag):
     shown = re.findall(r"mInputShown=(\w+)", ime)
     request = re.findall(r"mShowRequested=(\w+)", ime)
     log("keyboard[%s] inputShown=%s showRequested=%s" % (tag, shown[:2], request[:2]))
-    focused = adb("shell", "dumpsys", "window")
-    m = re.search(r"mCurrentFocus=(\S+)", focused)
-    log("keyboard[%s] focus=%s" % (tag, m.group(1) if m else "?"))
 
 
-def wait_for(needle, seconds=90):
+def wait_for(needle, seconds=120):
     end = time.time() + seconds
     while time.time() < end:
         if find(needle):
@@ -135,9 +128,16 @@ def wait_for(needle, seconds=90):
     return False
 
 
+def hide_keyboard():
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1.2)
+
+
 def main():
-    size = adb("shell", "wm", "size")
-    m = re.search(r"(\d+)x(\d+)", size)
+    adb("shell", "wm", "size", "1080x2400")
+    adb("shell", "wm", "density", "420")
+    time.sleep(1)
+    m = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
     if m:
         SCREEN[0], SCREEN[1] = int(m.group(1)), int(m.group(2))
     log("screen %dx%d" % (SCREEN[0], SCREEN[1]))
@@ -152,8 +152,8 @@ def main():
         "--ez", "studydesk_viewport_probe", "true",
     )
 
-    if not wait_for("without an account", 120):
-        log("login screen never showed the guest button; dumping what is there")
+    if not wait_for("without an account"):
+        log("no guest button on screen; saving what is there")
         shot("00-no-guest-button")
         dump("00-no-guest-button")
         return 2
@@ -177,7 +177,7 @@ def main():
     dump("04-private-dialog")
 
     # Focus the subject field through its label, the way a finger would.
-    tap_text("subject", wait=2.5)
+    tap_text("subject", wait=3)
     keyboard_state("subject")
     shot("05-private-keyboard-subject")
     dump("05-private-keyboard-subject")
@@ -188,36 +188,42 @@ def main():
     shot("06-private-typed")
     dump("06-private-typed")
 
-    tap_text("length", wait=2.5)
+    tap_text("length", wait=3)
     keyboard_state("length")
     shot("07-private-keyboard-length")
     dump("07-private-keyboard-length")
 
+    hide_keyboard()
+    shot("08-keyboard-hidden")
     tap_text("cancel", wait=2)
-    shot("08-private-closed")
+    shot("09-private-closed")
+    dump("09-private-closed")
 
     tap_text("import schedule", wait=2)
-    shot("09-import-dialog")
-    dump("09-import-dialog")
+    shot("10-import-dialog")
+    dump("10-import-dialog")
 
     node = find("date,start,end")
     if node:
-        tap_xy(node["cx"], node["cy"], wait=2.5, label="import textarea")
+        tap_xy(node["cx"], node["cy"], wait=3, label="import textarea")
     else:
-        tap_xy(SCREEN[0] // 2, int(SCREEN[1] * 0.60), wait=2.5, label="import textarea (fallback)")
+        tap_xy(SCREEN[0] // 2, int(SCREEN[1] * 0.62), wait=3, label="import textarea (fallback)")
     keyboard_state("import")
-    shot("10-import-keyboard")
-    dump("10-import-keyboard")
+    shot("11-import-keyboard")
+    dump("11-import-keyboard")
 
     adb("shell", "input", "text", "2026-12-20,15:30,16:10,Physics,Test%slesson,heavy" % " ")
     time.sleep(1)
-    shot("11-import-typed")
-    dump("11-import-typed")
+    shot("12-import-typed")
+    dump("12-import-typed")
 
-    log("== web console probe lines ==")
+    hide_keyboard()
+    shot("13-import-keyboard-hidden")
+
     lg = adb("logcat", "-d")
     with open(os.path.join(OUT, "logcat.txt"), "w") as f:
         f.write(lg)
+    log("== probe lines ==")
     for line in lg.splitlines():
         if "SDPROBE" in line or "StudyDeskInsets" in line:
             log(line)
@@ -225,4 +231,17 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+        try:
+            shot("99-crash")
+            lg = adb("logcat", "-d")
+            with open(os.path.join(OUT, "logcat.txt"), "w") as f:
+                f.write(lg)
+        except Exception:
+            pass
+        sys.exit(1)
