@@ -1491,6 +1491,7 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
 }
 
 </style>
+<script src="./reminder-schedule.js"></script>
 </head>
 <style id="transitions2Css">
 /* ================================================================
@@ -3124,6 +3125,7 @@ function initApp(){
   function saveStore(){
     try { window.SD.studyStore.write(STORE, JSON.stringify(lessons)); }
     catch(e){ toast('This browser blocked local storage, so the import lasts only until you close the page.'); }
+    doc.dispatchEvent(new Event('studydesk-timetable'));
   }
 
   /* ================= schedule: helpers ================= */
@@ -9865,7 +9867,7 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     add(b,[lead,mk('span','set-label',label),detail && mk('span','set-detail',detail),trail]);stack.appendChild(b);return b;
   }
   function focus(n){if(n)try{n.focus({preventScroll:true});}catch(e){n.focus();}}
-  var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],about:['About StudyDesk','عن StudyDesk'],remind:['Daily reminder','تذكير يومي']};
+  var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],about:['About StudyDesk','عن StudyDesk'],remind:['Reminders','التذكيرات']};
   var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
   var sizes=['90%','95%','100%','108%','116%'];
   function prefs(){return SD.prefs.get();}
@@ -11568,6 +11570,11 @@ body[data-theme="signal"] #lkCard .lk-tile::before{border-radius:0}
   #lkCard .lk-stage *,#lkCard .lk-tile::before{animation:none!important}
 }
 
+/* Keep reminder options grouped and readable in a phone-width settings sheet. */
+#sdSettings .lesson-options .set-note{margin:0 0 3px}
+#sdSettings .lesson-options .set-actions{margin-top:0}
+#sdSettings .lesson-options .btn{padding-inline:13px}
+
 /* settings row wiring */
 #sdSettings #lkSetRow{cursor:pointer;flex-wrap:nowrap}
 #sdSettings #lkSetRow .set-right{flex:0 0 36px;width:36px;display:grid;place-items:center;color:var(--muted)}
@@ -12778,6 +12785,116 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   };
   SD.reminder = reminder;
 
+  /* Daily summaries keep their existing Web Push path. Lesson alarms live on
+     this Android installation only, with no account or network requirement. */
+  var lessonAlarms = (function(){
+    var core = window.SDLessons, lastSignature = null, queue = Promise.resolve(), timer;
+    var details = { count: 0, exact: null, display: null, error: false };
+    function plugin(){
+      var c=window.Capacitor;
+      return core && c && c.getPlatform && c.getPlatform() === 'android' && c.Plugins && c.Plugins.LocalNotifications;
+    }
+    function key(){ return 'sd.android.lesson-alarms.v1.' + (SD.auth && SD.auth.uid && SD.auth.uid() || 'guest'); }
+    var scopeKey='sd.android.lesson-alarm-scope.v1';
+    function trustedWorkspace(){
+      if(!SD.auth || !SD.auth.ready) return false;
+      var phase=SD.auth.ready();
+      if(phase==='ready') return true;
+      if(phase==='loading') return false;
+      // When Firebase cannot load offline, leave an authenticated workspace's
+      // already scheduled alarms alone, rather than switching them to guest.
+      var known=localStorage.getItem(scopeKey);
+      return !known || known.endsWith('.guest');
+    }
+    function prefs(){
+      if(!core) return {enabled:false};
+      try { return core.normalise(JSON.parse(localStorage.getItem(key()) || '{}')); }
+      catch(e){ return core.normalise({}); }
+    }
+    function store(p){ localStorage.setItem(key(), JSON.stringify(core.normalise(p))); }
+    function pendingIds(p){
+      return p.getPending().then(function(x){ return (x.notifications || []).filter(function(n){return core.ours(n.id);}).map(function(n){return {id:n.id};}); });
+    }
+    async function reconcile(override){
+      var p=plugin();
+      if(!p || !trustedWorkspace()) return details;
+      var preference=override || prefs(), workspace=key();
+      var display=(await p.checkPermissions()).display;
+      var exact=p.checkExactNotificationSetting ? (await p.checkExactNotificationSetting()).exact_alarm : 'granted';
+      var plan=preference.enabled && display==='granted' && exact==='granted' ? core.plan(SD.bridge.lessons(),preference,SD.lang()) : [];
+      var signature=JSON.stringify([workspace,exact,plan]);
+      var old=await pendingIds(p), oldIds=new Set(old.map(function(n){return n.id;}));
+      if(workspace !== key()) return details;
+      if(signature!==lastSignature || oldIds.size!==plan.length || plan.some(function(n){return !oldIds.has(n.id);} )){
+        var chan=core.SOUNDS.find(function(x){return x.id===preference.sound;});
+        if(plan.length){
+          var cfg={id:chan.id, name:L('Lessons: '+chan.en, 'الحصص: '+chan.ar), importance:4, visibility:0, vibration:true};
+          if(chan.asset) cfg.sound=chan.asset;
+          await p.createChannel(cfg);
+        }
+        if(old.length) await p.cancel({notifications:old});
+        if(workspace!==key()) return details;
+        if(plan.length){
+          var accepted=await p.schedule({notifications:plan});
+          if(!accepted || !accepted.notifications || accepted.notifications.length!==plan.length) throw new Error('not-scheduled');
+        }
+        lastSignature=signature;
+      }
+      localStorage.setItem(scopeKey,workspace);
+      details={count:plan.length,exact:exact,display:display,error:false};
+      return details;
+    }
+    function enqueue(fn){
+      var run=queue.then(fn);
+      queue=run.catch(function(){ details.error=true; });
+      return run;
+    }
+    function refresh(){
+      clearTimeout(timer);
+      timer=setTimeout(function(){ enqueue(function(){ return reconcile(); }).catch(function(){}); },350);
+    }
+    async function change(patch){
+      return enqueue(async function(){
+        var current=prefs(), next=core.normalise(Object.assign({},current,patch)), p=plugin();
+        if(!p || !trustedWorkspace()) throw new Error('unsupported');
+        if(patch.enabled === true && (await p.checkPermissions()).display!=='granted'){
+          if((await p.requestPermissions()).display!=='granted') throw new Error('denied');
+        }
+        try { await reconcile(next); store(next); }
+        catch(e){ lastSignature=null; await reconcile(current).catch(function(){}); throw e; }
+        return details;
+      });
+    }
+    document.addEventListener('studydesk-timetable',refresh);
+    document.addEventListener('studydesk-workspace',refresh);
+    document.addEventListener('studydesk-auth',refresh);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
+    window.addEventListener('pageshow',refresh);
+    var previous = SD.onLangChange;
+    SD.onLangChange=function(){ if(typeof previous==='function') previous(); refresh(); };
+    if(plugin()) {
+      refresh();
+      // The direct Android bridge returns a listener handle, while the web
+      // package can return a Promise. Neither should block reminder startup.
+      try {
+        Promise.resolve(plugin().addListener('localNotificationActionPerformed',function(event){
+          if(event && event.notification && event.notification.extra && event.notification.extra.source==='lesson') SD.bridge.show('calendar');
+        })).catch(function(){});
+      } catch(e) { /* Opening the calendar is optional; the alarms still work. */ }
+    }
+    return { supported:function(){return !!plugin();}, prefs:prefs, change:change,
+      state:function(){return details;},
+      openExact:async function(){
+        var p=plugin();
+        if(p && p.changeExactNotificationSetting) await p.changeExactNotificationSetting();
+        lastSignature=null;
+        return enqueue(function(){return reconcile();});
+      },
+      update:function(){return enqueue(function(){return reconcile();});}
+    };
+  })();
+  SD.lessonAlarms = lessonAlarms;
+
   var planTimer = null;
   function queuePlanSync(){
     if(!reminderPrefs().enabled) return;
@@ -12819,7 +12936,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   SD.settingsExtras = function(api){
     var stack = api.group(L('Notifications', 'الإشعارات'));
     var st = reminderPrefs();
-    api.row(stack, 'bell', T('Daily reminder'), st.enabled ? st.time : T('Off'), api.go('remind')).id = 'sdPrefRemind';
+    var lessonsOn=lessonAlarms.prefs().enabled;
+    api.row(stack, 'bell', L('Reminders', 'التذكيرات'), st.enabled && lessonsOn ? L('Daily + lessons','اليومي والحصص')
+      : lessonsOn ? L('Lessons on','تذكير الحصص شغّال') : st.enabled ? st.time : T('Off'), api.go('remind')).id = 'sdPrefRemind';
     if(install.available() && !isStandalone()){
       api.row(stack, 'download', T('Install StudyDesk'), '', function(){
         api.close();
@@ -12837,8 +12956,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var head = el('div', 'set-group');
     var status = el('p', 'set-note');
     status.textContent = st.enabled
-      ? L2('Reminder is on', 'التذكير شغّال') + ' · ' + st.time
-      : L2('Reminder is off', 'التذكير مقفول');
+      ? L2('Daily reminder is on', 'التذكير اليومي شغّال') + ' · ' + st.time
+      : L2('Daily reminder is off', 'التذكير اليومي مقفول');
     box.appendChild(head);
     box.appendChild(status);
 
@@ -12851,8 +12970,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         : (sup.why === 'ios-install'
           ? L2('On iPhone, add StudyDesk to your Home Screen first: Share → Add to Home Screen. Then open it from there and turn the reminder on.',
                'على الآيفون، ضيف ستادي ديسك للشاشة الرئيسية الأول: مشاركة → إضافة إلى الشاشة الرئيسية. وبعدين افتحه من هناك وشغّل التذكير.')
+          : (lessonAlarms.supported() ? L2('The daily plan summary uses browser notifications. To use it, open StudyDesk in Chrome. Lesson reminders are separate and work in this app.',
+            'ملخص الخطة اليومي بيستخدم إشعارات المتصفح. لو عايزه، افتح ستادي ديسك في كروم. تذكير الحصص منفصل وبيشتغل في التطبيق.')
           : L2('This browser cannot show notifications. Chrome on Android or a computer works.',
-               'المتصفح ده مش بيظهر إشعارات. استخدم كروم على أندرويد أو الكمبيوتر.'));
+               'المتصفح ده مش بيظهر إشعارات. استخدم كروم على أندرويد أو الكمبيوتر.')));
       box.appendChild(why);
     }
 
@@ -12902,6 +13023,64 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     actions.appendChild(save);
     form.appendChild(actions);
     box.appendChild(form);
+
+    var lessonGroup = api.group(L2('Lesson reminders', 'تذكير الحصص'));
+    if(lessonAlarms.supported()){
+      var ls = lessonAlarms.prefs();
+      async function saveLesson(patch){
+        try { await lessonAlarms.change(patch); api.render('remind', false); }
+        catch(e){ SD.toast(e.message==='denied' ? L2('Allow StudyDesk notifications in Android settings first.', 'اسمح بإشعارات ستادي ديسك من إعدادات أندرويد الأول.')
+          : L2('Could not schedule the lesson reminders. Try again.', 'معرفناش نضبط تذكير الحصص. جرّب تاني.'), 'err'); }
+      }
+      var sw=api.row(lessonGroup,'bell',L2('Before each lesson','قبل كل حصة'),ls.enabled?L2('On','شغّال'):L2('Off','مقفول'),function(){
+        return saveLesson({enabled:!lessonAlarms.prefs().enabled});
+      });
+      sw.id='sdLessonToggle'; sw.setAttribute('aria-pressed',String(ls.enabled));
+      function options(label, values){
+        var wrap=el('div','set-form lesson-options'); wrap.appendChild(el('div','set-note',label));
+        var row=el('div','set-actions'); row.style.flexWrap='wrap';
+        values.forEach(function(v){
+          var b=el('button','btn '+(v.on?'solid':'quiet'),v.label); b.type='button';
+          b.setAttribute('aria-pressed',String(v.on)); b.addEventListener('click',v.click); row.appendChild(b);
+        });
+        wrap.appendChild(row); box.appendChild(wrap);
+      }
+      options(L2('How long before','قبلها بكام دقيقة'),SDLessons.LEADS.map(function(n){
+        return {label:n+L2(' min',' دقيقة'),on:n===ls.lead,click:function(){return saveLesson({lead:n});}};
+      }));
+      var subjects=new Set(ls.muted);
+      var today=isoOf(new Date()), cutoff=new Date();cutoff.setDate(cutoff.getDate()+14);
+      SD.bridge.lessons().forEach(function(row){ if(row && row.date>=today && row.date<=isoOf(cutoff)){
+        var name=SDLessons.cleanText(row.subject || row.title); if(name) subjects.add(name);
+      }});
+      if(subjects.size) options(L2('Mute a subject','اكتم تذكير مادة'),Array.from(subjects).sort().map(function(name){
+        return {label:name,on:ls.muted.indexOf(name)>=0,click:function(){
+          var muted=lessonAlarms.prefs().muted;
+          return saveLesson({muted:muted.includes(name)?muted.filter(function(n){return n!==name;}):muted.concat(name)});
+        }};
+      }));
+      options(L2('Notification sound','صوت الإشعار'),SDLessons.SOUNDS.map(function(sound){
+        return {label:L2(sound.en,sound.ar),on:sound.id===ls.sound,click:function(){return saveLesson({sound:sound.id});}};
+      }));
+      box.appendChild(el('p','set-note',L2('Your phone controls volume and ringtone. Silent mode and Do Not Disturb can silence notifications.',
+        'مستوى الصوت ونغمة الرنين من إعدادات الموبايل. الوضع الصامت وعدم الإزعاج ممكن يكتموا الإشعارات.')));
+      if(ls.enabled){
+        var stateNote=el('p','set-note'); box.appendChild(stateNote);
+        var exact=el('button','btn quiet',L2('Allow exact timing in Android','اسمح بالتوقيت الدقيق في أندرويد'));exact.type='button';exact.hidden=true;
+        function statusAlarms(state){
+          exact.hidden=state.exact!=='denied';
+          stateNote.textContent=state.display!=='granted' ? L2('Notifications are off in Android settings.', 'الإشعارات مقفولة من إعدادات أندرويد.')
+            : state.exact==='denied' ? L2('Allow exact timing in Android before lesson reminders can run.', 'اسمح بالتوقيت الدقيق في أندرويد عشان تذكير الحصص يشتغل.')
+            : L2('Scheduled for the next 14 days: ','مواعيد التذكير في الـ١٤ يوم الجايين: ')+state.count;
+        }
+        exact.addEventListener('click',function(){lessonAlarms.openExact().then(statusAlarms).catch(function(){});});
+        box.appendChild(exact);
+        lessonAlarms.update().then(statusAlarms).catch(function(){stateNote.textContent=L2('Could not check scheduled reminders.','معرفناش نراجع مواعيد التذكير.');});
+      }
+    } else {
+      box.appendChild(el('p','set-note',L2('Lesson reminders are scheduled on your device in the Android app. Browser notifications use the system sound.',
+        'تذكير الحصص بيتضبط على جهازك في تطبيق أندرويد. إشعارات المتصفح بتستخدم صوت النظام.')));
+    }
 
     var testStack = api.group('');
     if(st.enabled) api.row(testStack, 'info', L2('Send a test notification', 'ابعت إشعار تجربة'), '', async function(){
