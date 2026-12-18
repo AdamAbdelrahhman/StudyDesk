@@ -3149,18 +3149,30 @@ index 0000000..df345dc
 +})(typeof window!=='undefined' ? window : globalThis);
 diff --git a/tests/android-lesson-fixture.js b/tests/android-lesson-fixture.js
 new file mode 100644
-index 0000000..cdd256e
+index 0000000..e50f4a7
 --- /dev/null
 +++ b/tests/android-lesson-fixture.js
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,51 @@
 +/* Bundled by the isolated Android emulator job only; never shipped. */
 +(async function(){
 + const wait=ms=>new Promise(r=>setTimeout(r,ms));
 + const check=(ok,msg)=>{if(!ok) throw new Error(msg);};
 + const log=(stage,data)=>console.log('SD_ALARM_QA '+stage+' '+JSON.stringify(data));
 + try {
-+  for(let i=0; i<75 && !(window.SD?.lessonAlarms?.supported() && window.SDLessons && typeof SD.auth?.uid==='function' && SD.auth.ready()!=='loading' && SD.bridge); i++) await wait(1000);
-+  check(SD.lessonAlarms?.supported() && typeof SD.auth?.uid==='function' && SD.auth.ready()!=='loading','lesson plugin or workspace not ready');
++  function inspect(){
++    const c=window.Capacitor;
++    return {ready:document.readyState, auth:window.SD?.auth?.ready?.() || null, bridge:!!window.SD?.bridge,
++      feature:!!window.SD?.lessonAlarms, scheduler:!!window.SDLessons, androidBridge:!!window.androidBridge,
++      platform:c?.getPlatform?.() || null, native:c?.isNativePlatform?.() || false,
++      plugins:Object.keys(c?.Plugins || {}), headers:(c?.PluginHeaders || []).map(x=>x.name),
++      scriptTags:[...document.scripts].filter(x=>x.src.includes('reminder-schedule')).map(x=>x.src)};
++  }
++  const isReady=()=>window.SD?.lessonAlarms?.supported() && window.SDLessons && typeof SD.auth?.uid==='function' && SD.auth.ready()!=='loading' && SD.bridge;
++  for(let i=0; i<30 && !isReady(); i++){
++    if(i===0||i===4||i===14||i===29) log('RESULT',{stage:'bridge startup',result:inspect()});
++    await wait(1000);
++  }
++  check(isReady(),'lesson plugin or workspace not ready: '+JSON.stringify(inspect()));
 +  check(!SD.auth.uid(),'test installation must not use a production account');
 +  const p=Capacitor.Plugins.LocalNotifications, app=SD.lessonAlarms;
 +  log('BOOT',{phase:SD.auth.ready(), origin:location.origin, standalone:true});
