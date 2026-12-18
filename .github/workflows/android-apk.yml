@@ -99,8 +99,8 @@ jobs:
           # Google sign-in only works for a signing certificate registered on the
           # Android OAuth client, so fail the build instead of shipping an APK
           # whose SHA-1 the console does not know.
-          ACTUAL=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr '[:lower:]' '[:upper:]')
-          EXPECTED="41:DC:90:E4:83:08:DF:E1:DF:E8:31:12:8B:FF:A5:E1:85:3A:83:CB"
+          ACTUAL=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECTED=$(printf '%s' "41:DC:90:E4:83:08:DF:E1:DF:E8:31:12:8B:FF:A5:E1:85:3A:83:CB" | tr -d ':' | tr '[:lower:]' '[:upper:]')
           echo "APK signing SHA-1 : $ACTUAL"
           echo "Registered SHA-1  : $EXPECTED"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
