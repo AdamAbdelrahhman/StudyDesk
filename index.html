@@ -667,6 +667,36 @@ label.lbl{display:block;font-size:9px;letter-spacing:.18em;text-transform:upperc
 .exam .days.hot b{color:var(--gold-bright)}
 .exam.past{opacity:.55}
 
+/* next-exam countdown and the day-by-day exam list */
+.nx{border:1px dashed var(--gold-dim);border-radius:14px;padding:18px 20px;display:flex;align-items:center;gap:18px;background:linear-gradient(140deg,rgba(201,169,106,.10),rgba(201,169,106,.02));margin-bottom:18px}
+.nx[hidden]{display:none}
+.nx .nx-copy{flex:1 1 auto;min-width:0}
+.nx .nx-eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim)}
+.nx .nx-subject{font-family:var(--serif);font-size:clamp(19px,2.4vw,26px);line-height:1.2;color:var(--text);margin:6px 0 5px;overflow-wrap:anywhere}
+.nx .nx-meta{font-size:11.5px;color:var(--muted);letter-spacing:.02em;overflow-wrap:anywhere}
+.nx .nx-count{flex:0 0 auto;text-align:center;border-left:1px dashed var(--line);padding-left:18px;min-width:72px}
+.nx .nx-count b{display:block;font-family:var(--serif);font-size:34px;line-height:1;font-weight:500;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.nx .nx-count small{display:block;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2);margin-top:6px}
+html[dir="rtl"] .nx .nx-count{border-left:0;border-right:1px dashed var(--line);padding-left:0;padding-right:18px}
+
+.exday + .exday{margin-top:16px}
+.exday .exday-head{display:flex;align-items:baseline;gap:10px;padding:2px 0 8px;flex-wrap:wrap;border-bottom:1px solid var(--line-soft)}
+.exday:first-child .exday-head{padding-top:0}
+.exday .exday-head .wd{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dim)}
+.exday .exday-head .dt{font-family:var(--serif);font-size:14px;color:var(--text)}
+.exday .exday-head .n{margin-left:auto;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+html[dir="rtl"] .exday .exday-head .n{margin-left:0;margin-right:auto}
+.exday .exams{padding-top:6px}
+.editor .exsaved{margin:10px 0 0;font-size:11px;color:var(--gold-dim)}
+.editor .exsaved[hidden]{display:none}
+@media (max-width:640px){
+  .nx{padding:14px 15px;gap:12px;align-items:flex-start}
+  .nx .nx-subject{font-size:18px}
+  .nx .nx-count b{font-size:27px}
+  .nx .nx-count{padding-left:12px;min-width:62px}
+  html[dir="rtl"] .nx .nx-count{padding-right:12px;padding-left:0}
+}
+
 /* notes */
 .note-list{display:flex;flex-direction:column}
 .note .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -2467,6 +2497,15 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         <span class="pill" id="examPill">0 exams</span>
       </div>
 
+      <div class="nx" id="examNext" hidden>
+        <div class="nx-copy">
+          <span class="nx-eyebrow" data-i18n="Next exam">Next exam</span>
+          <div class="nx-subject" id="examNextSubject"></div>
+          <div class="nx-meta" id="examNextMeta"></div>
+        </div>
+        <div class="nx-count"><b id="examNextDays">0</b><small id="examNextUnit">days left</small></div>
+      </div>
+
       <div class="sect-tools">
         <button class="btn solid sm" id="examNew" type="button">＋ <span data-i18n="Add exam">Add exam</span></button>
       </div>
@@ -2486,23 +2525,24 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         </div>
         <div class="foot">
           <button class="btn solid sm" id="examSave" type="button" data-i18n="Save exam">Save exam</button>
-          <button class="btn quiet sm" id="examCancel" type="button" data-i18n="Cancel">Cancel</button>
+          <button class="btn quiet sm" id="examCancel" type="button" data-i18n="Done">Done</button>
           <span class="spacer"></span>
           <button class="btn quiet sm" id="examDelete" type="button" hidden data-i18n="Delete">Delete</button>
         </div>
+        <p class="exsaved" id="examSaved" hidden></p>
       </div>
 
       <div class="panel">
         <div class="panel-head">
-          <div><h2 data-i18n="Upcoming">Upcoming</h2><div class="sub" id="examSub" data-i18n="No exam dates yet">No exam dates yet</div></div>
+          <div><h2 data-i18n="Upcoming">Upcoming</h2><div class="sub" id="examSub" data-i18n="No exams yet">No exams yet</div></div>
           <span class="pill" id="examUpPill">0</span>
         </div>
-        <div class="exams" id="examList"></div>
+        <div class="exam-days" id="examList"></div>
       </div>
 
       <div class="panel" id="examPastPanel" hidden style="margin-top:22px">
         <div class="panel-head"><h2 data-i18n="Past exams">Past exams</h2><span class="pill" id="examPastPill">0</span></div>
-        <div class="exams" id="examPast"></div>
+        <div class="exam-days" id="examPast"></div>
       </div>
     </section>
 
@@ -4732,6 +4772,11 @@ initApp();
     'The AI did not return cards.':'الـAI مرجعش كروت.','Added {n} cards from the AI':'اتضافت {n} كارت من الـAI','The AI request failed.':'طلب الـAI فشل.',
     'The AI reply was not valid JSON.':'رد الـAI مش JSON صحيح.','That file is not a card list.':'الملف ده مش قائمة كروت.','Imported {n} cards':'اتستوردت {n} كارت','{n} skipped':'{n} اتخطى',
     'Card saved':'الكارت اتحفظ','Card deleted':'الكارت اتمسح','Exam saved':'الامتحان اتحفظ','Exam deleted':'الامتحان اتمسح',
+    'Exam added':'الامتحان اتضاف','Next exam':'الامتحان الجاي','Room':'قاعة','No time':'مفيش وقت','AM':'ص','PM':'م',
+    'day left':'يوم فاضل','days left':'يوم فاضل','hour left':'ساعة فاضلة','hours left':'ساعة فاضلة','starting now':'بيبدأ دلوقتي',
+    'No exams yet':'لسه مفيش امتحانات','Add your exam dates and the countdown keeps them in order.':'ضيف مواعيد امتحاناتك والعد التنازلي هيرتبهم.',
+    'Saved. Add the next exam, or press Done.':'اتحفظ. ضيف الامتحان اللي بعده، أو اضغط خلصت.',
+    'Delete this exam?':'تمسح الامتحان ده؟','It comes off your list and the countdown moves on to the next one.':'هيشيله من لستتك والعد التنازلي هينتقل للي بعده.',
     'Note saved':'النوتة اتحفظت','Note deleted':'النوتة اتمسحت','Subject saved':'المادة اتحفظت','Subject deleted':'المادة اتمسحت',
     'No cards to review yet':'مفيش كروت للمراجعة','You reviewed {n} cards.':'راجعت {n} كارت.','{n} cards · {d} due for review':'{n} كارت · {d} مستحق للمراجعة',
     '1 exam coming up':'امتحان جاي','{n} exams coming up':'{n} امتحانات جاية','Pulled {n} lessons into your curriculum':'اتسحبت {n} حصة لمنهجك',
@@ -5339,25 +5384,78 @@ initApp();
 
 /* ---- features-exams.js ---- */
 /* ================= exams ================= */
+/* His own exam dates. One list, kept locally, organised by day with a
+   countdown to the next one; an exam that is over drops to the past list. */
 (function(){
   var SD = window.SD;
   var KEY = 'studydesk.exams.v1';
   var list = [];
-  var editing = null;
+  var editingId = null;
 
-  function load(){ list = SD.read(KEY, []); if(!Array.isArray(list)) list = []; }
-  function save(){ SD.write(KEY, list); }
+  /* the rows on screen hold on to these objects, so the list is only rebuilt
+     when the stored copy actually changed; otherwise an edit would land on an
+     object nobody saves any more */
+  var lastRaw = null;
+  function load(){
+    var raw = null;
+    try { raw = SD.studyStore ? SD.studyStore.raw(KEY) : null; } catch(e){ raw = null; }
+    if(raw === lastRaw) return;
+    lastRaw = raw;
+    var v = SD.read(KEY, []);
+    list = Array.isArray(v) ? v : [];
+  }
+  function save(){
+    SD.write(KEY, list);
+    try { lastRaw = SD.studyStore ? SD.studyStore.raw(KEY) : null; } catch(e){ lastRaw = null; }
+  }
+
+  function lang(){ return (SD.lang && SD.lang() === 'ar') ? 'ar-EG' : 'en-GB'; }
+  function parseDay(str){
+    var d = new Date(String(str || '') + 'T00:00:00');
+    return isNaN(d.getTime()) ? null : d;
+  }
   function daysTo(dateStr){
-    var d = new Date(dateStr + 'T00:00:00');
-    if(isNaN(d.getTime())) return null;
+    var d = parseDay(dateStr);
+    if(!d) return null;
     var t = new Date(); t.setHours(0, 0, 0, 0);
     return Math.round((d - t) / 86400000);
   }
+  /* the moment an exam is over: its start time, or the end of its day when no time was given */
+  function whenOf(e){
+    var d = parseDay(e && e.date);
+    if(!d) return null;
+    var m = /^(\d{2}):(\d{2})$/.exec(String((e && e.time) || ''));
+    if(m) d.setHours(+m[1], +m[2], 0, 0); else d.setHours(23, 59, 0, 0);
+    return d;
+  }
+  function isOver(e){ var w = whenOf(e); return !!w && w.getTime() < Date.now(); }
+  function fmtTime(t){
+    var m = /^(\d{2}):(\d{2})$/.exec(String(t || ''));
+    if(!m) return '';
+    var h = +m[1], ap = SD.T(h < 12 ? 'AM' : 'PM'), hh = h % 12;
+    if(!hh) hh = 12;
+    return hh + ':' + m[2] + ' ' + ap;
+  }
+  function sortKey(e){ return String(e.date || '') + ' ' + String(e.time || '23:59'); }
   function sorted(){
-    return list.slice().sort(function(a, b){ return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+    return list.slice().sort(function(a, b){
+      var x = sortKey(a), y = sortKey(b);
+      return x < y ? -1 : (x > y ? 1 : 0);
+    });
+  }
+  function dayWord(dateStr, d){
+    var dt = parseDay(dateStr);
+    if(d === 0) return SD.T('Today');
+    if(d === 1) return SD.T('Tomorrow');
+    return dt ? dt.toLocaleDateString(lang(), { weekday: 'long' }) : String(dateStr || '');
+  }
+  function dateLabel(dateStr){
+    var dt = parseDay(dateStr);
+    return dt ? dt.toLocaleDateString(lang(), { day: 'numeric', month: 'long' }) : String(dateStr || '');
   }
 
-  function examRow(e, past){
+  function examRow(e, past, opts){
+    opts = opts || {};
     var row = SD.el('div', 'exam' + (past ? ' past' : ''));
     var d = daysTo(e.date);
     var badge = SD.el('div', 'days' + (d !== null && d >= 0 && d <= 7 ? ' hot' : ''));
@@ -5369,57 +5467,114 @@ initApp();
     info.appendChild(SD.el('span', 'subj', e.subject || SD.T('Exam')));
     var bits = [];
     if(e.title) bits.push(e.title);
-    if(e.room) bits.push(e.room);
+    if(e.room) bits.push(SD.T('Room') + ' ' + e.room);
     if(e.notes) bits.push(e.notes);
     if(bits.length) info.appendChild(SD.el('div', 'name', bits.join(' · ')));
     row.appendChild(info);
 
     var when = SD.el('div', 'date');
-    var dt = new Date(e.date + 'T' + (e.time || '00:00') + ':00');
-    when.textContent = isNaN(dt.getTime()) ? e.date : dt.toLocaleDateString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' }) + (e.time ? ' · ' + e.time : '');
+    if(opts.showDate) when.textContent = dateLabel(e.date) + (e.time ? ' · ' + fmtTime(e.time) : '');
+    else when.textContent = e.time ? fmtTime(e.time) : SD.T('No time');
     row.appendChild(when);
 
     var tools = SD.el('div', 'tools');
+    var label = e.subject || SD.T('Exam');
     var ed = SD.el('button', 'iconbtn', '✎'); ed.type = 'button'; ed.title = SD.T('Edit');
+    ed.setAttribute('aria-label', SD.T('Edit') + ' ' + label);
     ed.addEventListener('click', function(){ openEditor(e); });
     var del = SD.el('button', 'iconbtn danger', '✕'); del.type = 'button'; del.title = SD.T('Delete');
-    del.addEventListener('click', function(){
-      list = list.filter(function(x){ return x.id !== e.id; });
-      save(); render(); SD.toast(SD.T('Exam deleted'));
-    });
+    del.setAttribute('aria-label', SD.T('Delete') + ' ' + label);
+    del.addEventListener('click', function(){ askRemove(e); });
     tools.appendChild(ed); tools.appendChild(del);
     row.appendChild(tools);
     return row;
+  }
+
+  function groupByDay(rows){
+    var out = [], cur = null;
+    rows.forEach(function(e){
+      if(!cur || cur.date !== e.date){ cur = { date: e.date, rows: [] }; out.push(cur); }
+      cur.rows.push(e);
+    });
+    return out;
+  }
+
+  function renderGroups(box, rows, past){
+    box.innerHTML = '';
+    groupByDay(rows).forEach(function(g){
+      var wrap = SD.el('div', 'exday');
+      var head = SD.el('div', 'exday-head');
+      var d = daysTo(g.date);
+      head.appendChild(SD.el('span', 'wd', dayWord(g.date, d)));
+      head.appendChild(SD.el('span', 'dt', dateLabel(g.date)));
+      head.appendChild(SD.el('span', 'n', g.rows.length + ' ' + SD.T(g.rows.length === 1 ? 'exam' : 'exams')));
+      wrap.appendChild(head);
+      var inner = SD.el('div', 'exams');
+      g.rows.forEach(function(x){ inner.appendChild(examRow(x, past)); });
+      wrap.appendChild(inner);
+      box.appendChild(wrap);
+    });
+  }
+
+  function renderNext(up){
+    var box = SD.$('examNext');
+    if(!box) return;
+    var next = up[0];
+    if(!next){ box.hidden = true; return; }
+    box.hidden = false;
+    var d = daysTo(next.date);
+    box.classList.toggle('today', d === 0);
+    var subject = SD.$('examNextSubject'), meta = SD.$('examNextMeta');
+    if(subject) subject.textContent = next.subject || SD.T('Exam');
+    if(meta){
+      var bits = [dayWord(next.date, d), dateLabel(next.date)];
+      if(next.time) bits.push(fmtTime(next.time));
+      if(next.room) bits.push(SD.T('Room') + ' ' + next.room);
+      if(next.title) bits.push(next.title);
+      meta.textContent = bits.join(' · ');
+    }
+    var b = SD.$('examNextDays'), u = SD.$('examNextUnit');
+    if(!b || !u) return;
+    if(d !== null && d > 0){
+      b.textContent = String(d);
+      u.textContent = SD.T(d === 1 ? 'day left' : 'days left');
+    } else {
+      var w = whenOf(next);
+      var hrs = w ? Math.max(0, Math.round((w.getTime() - Date.now()) / 3600000)) : 0;
+      if(hrs >= 1){ b.textContent = String(hrs); u.textContent = SD.T(hrs === 1 ? 'hour left' : 'hours left'); }
+      else { b.textContent = '0'; u.textContent = SD.T('starting now'); }
+    }
   }
 
   function render(){
     var box = SD.$('examList');
     if(!box) return;
     load();
-    var t = SD.iso(new Date());
     var all = sorted();
-    var up = all.filter(function(e){ return (e.date || '') >= t; });
-    var past = all.filter(function(e){ return (e.date || '') < t; }).reverse();
-    box.innerHTML = '';
+    var up = [], past = [];
+    all.forEach(function(e){ (isOver(e) ? past : up).push(e); });
+    past.reverse();
     if(SD.$('examPill')) SD.$('examPill').textContent = all.length + ' ' + SD.T(all.length === 1 ? 'exam' : 'exams');
     if(SD.$('examUpPill')) SD.$('examUpPill').textContent = String(up.length);
     if(SD.$('examPastPill')) SD.$('examPastPill').textContent = String(past.length);
     if(SD.$('examPastPanel')) SD.$('examPastPanel').hidden = !past.length;
     if(SD.$('examSub')) SD.$('examSub').textContent = up.length
       ? (up.length === 1 ? SD.T('1 exam coming up') : SD.T('{n} exams coming up').replace('{n}', up.length))
-      : SD.T('No exam dates yet');
+      : SD.T('No exams yet');
+    renderNext(up);
     if(!up.length){
+      box.innerHTML = '';
       var e = SD.el('div', 'empty');
-      e.appendChild(SD.el('b', '', SD.T('No exam dates yet')));
-      e.appendChild(document.createTextNode(SD.T('Add your exams and the countdown starts here.')));
+      e.appendChild(SD.el('b', '', SD.T('No exams yet')));
+      e.appendChild(document.createTextNode(SD.T('Add your exam dates and the countdown keeps them in order.')));
       box.appendChild(e);
     } else {
-      up.forEach(function(x){ box.appendChild(examRow(x, false)); });
+      renderGroups(box, up, false);
     }
     var pb = SD.$('examPast');
     if(pb){
-      pb.innerHTML = '';
-      past.forEach(function(x){ pb.appendChild(examRow(x, true)); });
+      if(!past.length) pb.innerHTML = '';
+      else renderGroups(pb, past, true);
     }
     renderOverview(up);
   }
@@ -5430,16 +5585,16 @@ initApp();
     box.innerHTML = '';
     if(!up.length){
       var e = SD.el('div', 'empty');
-      e.appendChild(SD.el('b', '', SD.T('No exam dates yet')));
+      e.appendChild(SD.el('b', '', SD.T('No exams yet')));
       e.appendChild(document.createTextNode(SD.T('Add your exams on the Exams page and they show up here.')));
       box.appendChild(e);
       return;
     }
-    up.slice(0, 3).forEach(function(x){ box.appendChild(examRow(x, false)); });
+    up.slice(0, 3).forEach(function(x){ box.appendChild(examRow(x, false, { showDate: true })); });
   }
 
   function openEditor(e){
-    editing = e || null;
+    editingId = e ? e.id : null;
     var box = SD.$('examEditor');
     if(!box) return;
     box.hidden = false;
@@ -5450,9 +5605,18 @@ initApp();
     SD.$('examRoom').value = e ? (e.room || '') : '';
     SD.$('examNotes').value = e ? (e.notes || '') : '';
     SD.$('examDelete').hidden = !e;
+    var note = SD.$('examSaved');
+    if(note){ note.hidden = true; note.textContent = ''; }
     SD.$('examSubject').focus();
   }
-  function closeEditor(){ editing = null; var b = SD.$('examEditor'); if(b) b.hidden = true; }
+  function closeEditor(){ editingId = null; var b = SD.$('examEditor'); if(b) b.hidden = true; }
+  function findExam(id){
+    var found = null;
+    if(!id) return null;
+    load();
+    list.forEach(function(x){ if(x && x.id === id) found = x; });
+    return found;
+  }
 
   function saveExam(){
     var subject = SD.$('examSubject').value.trim();
@@ -5467,23 +5631,53 @@ initApp();
       room: SD.$('examRoom').value.trim(),
       notes: SD.$('examNotes').value.trim()
     };
-    if(editing){ Object.keys(rec).forEach(function(k){ editing[k] = rec[k]; }); }
+    var existing = findExam(editingId);
+    var wasEditing = !!existing;
+    if(existing){ Object.keys(rec).forEach(function(k){ existing[k] = rec[k]; }); }
     else { rec.id = SD.uid(); list.push(rec); }
-    save(); closeEditor(); render(); SD.fillSubjectLists(); SD.toast(SD.T('Exam saved'));
+    save(); render();
+    if(SD.fillSubjectLists) SD.fillSubjectLists();
+    SD.toast(SD.T(wasEditing ? 'Exam saved' : 'Exam added'));
+    if(wasEditing){ closeEditor(); return; }
+    /* stay open so a whole exam period can be typed in one go; the date stays */
+    SD.$('examSubject').value = '';
+    SD.$('examTitle').value = '';
+    SD.$('examTime').value = '';
+    SD.$('examRoom').value = '';
+    SD.$('examNotes').value = '';
+    var note = SD.$('examSaved');
+    if(note){ note.textContent = SD.T('Saved. Add the next exam, or press Done.'); note.hidden = false; }
+    SD.$('examSubject').focus();
   }
 
-  SD.exams = { list: function(){ load(); return list; }, render: render };
+  function removeExam(e){
+    load();
+    list = list.filter(function(x){ return x.id !== e.id; });
+    if(editingId && editingId === e.id) closeEditor();
+    save(); render();
+    SD.toast(SD.T('Exam deleted'));
+  }
+
+  function askRemove(e){
+    if(!SD.dialog){ removeExam(e); return; }
+    SD.dialog({
+      title: SD.T('Delete this exam?'),
+      message: SD.T('It comes off your list and the countdown moves on to the next one.'),
+      confirm: SD.T('Delete'),
+      cancel: SD.T('Cancel'),
+      danger: true,
+      icon: '✕'
+    }).then(function(ok){ if(ok) removeExam(e); });
+  }
+
+  SD.exams = { list: function(){ load(); return list; }, render: render, isOver: isOver };
   SD.initExams = function(){
     load();
     var on = function(id, fn){ var e = SD.$(id); if(e) e.addEventListener('click', fn); };
     on('examNew', function(){ openEditor(null); });
     on('examSave', saveExam);
     on('examCancel', closeEditor);
-    on('examDelete', function(){
-      if(!editing) return;
-      list = list.filter(function(x){ return x.id !== editing.id; });
-      save(); closeEditor(); render(); SD.toast(SD.T('Exam deleted'));
-    });
+    on('examDelete', function(){ var e = findExam(editingId); if(e) askRemove(e); });
     render();
   };
 })();
