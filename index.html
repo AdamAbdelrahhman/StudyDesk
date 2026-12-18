@@ -3063,7 +3063,8 @@ function initApp(){
   SD.refreshFocusLabel = label;
   function paint(){
     var e = engine();
-    var left = e ? e.left() : 25 * 60, total = e ? e.total() : 25 * 60;
+    /* left() is a float number of seconds; the clock shows whole seconds. */
+    var left = e ? Math.round(e.left()) : 25 * 60, total = e ? e.total() : 25 * 60;
     if(clock){
       var m = Math.floor(left / 60), s = left % 60;
       clock.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
