@@ -12608,15 +12608,43 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   function tzName(){
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo'; } catch(e){ return 'Africa/Cairo'; }
   }
+  var LEADS = [10, 15, 30];
+  var SOUNDS = [
+    { id: 'studydesk_default', en: 'System default', ar: 'صوت النظام' },
+    { id: 'studydesk_chime', en: 'Chime', ar: 'رنة' },
+    { id: 'studydesk_bell', en: 'Bell', ar: 'جرس' }
+  ];
   function reminderPrefs(){
     var p = SD.prefs && SD.prefs.get ? SD.prefs.get() : {};
     var r = (p && p.reminder) || {};
-    return { enabled: !!r.enabled, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : '07:00' };
+    var lead = Number(r.leadMin);
+    var sound = String(r.sound || '');
+    if(!SOUNDS.some(function(x){ return x.id === sound; })) sound = 'studydesk_default';
+    return {
+      enabled: !!r.enabled,
+      time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : '07:00',
+      lessonEnabled: !!r.lessonEnabled,
+      leadMin: LEADS.indexOf(lead) >= 0 ? lead : 15,
+      muted: Array.isArray(r.muted) ? r.muted.map(String).slice(0, 60) : [],
+      sound: sound
+    };
   }
   function setReminderPrefs(next){
     var p = SD.prefs.get() || {};
-    p.reminder = { enabled: !!next.enabled, time: next.time };
+    var cur = reminderPrefs();
+    p.reminder = {
+      enabled: next.enabled === undefined ? cur.enabled : !!next.enabled,
+      time: next.time || cur.time,
+      lessonEnabled: next.lessonEnabled === undefined ? cur.lessonEnabled : !!next.lessonEnabled,
+      leadMin: next.leadMin === undefined ? cur.leadMin : next.leadMin,
+      muted: next.muted === undefined ? cur.muted : next.muted,
+      sound: next.sound === undefined ? cur.sound : next.sound
+    };
     SD.prefs.set(p);
+  }
+  function lessonPrefs() {
+    var r = reminderPrefs();
+    return { lessonEnabled: r.lessonEnabled, leadMin: r.leadMin, muted: r.muted, sound: r.sound };
   }
   function isStandalone(){
     return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -12680,6 +12708,58 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     };
   }
 
+  /* The installed app receives reminders over FCM, because a WebView cannot
+     subscribe to Web Push. The notification channel is the only place an app can
+     choose a sound, so the channel is created here and the server names it. */
+  var nativePush = (function(){
+    var value = '';
+    function plugin(){
+      var C = window.Capacitor;
+      if(!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return null;
+      var P = C.Plugins || {};
+      return P.PushNotifications || null;
+    }
+    return {
+      token: function(){ return value; },
+      available: function(){ return !!plugin(); },
+      async channel(sound){
+        var p = plugin();
+        if(!p || !p.createChannel) return false;
+        try {
+          await p.createChannel({
+            id: sound || 'studydesk_default',
+            name: 'StudyDesk reminders',
+            description: 'Lesson and daily reminders',
+            sound: (sound === 'studydesk_default' || !sound) ? 'default' : sound,
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          });
+          return true;
+        } catch(e){ return false; }
+      },
+      async register(){
+        var p = plugin();
+        if(!p) return '';
+        try {
+          if(p.requestPermissions){
+            var perm = await p.requestPermissions();
+            if(perm && perm.receive === 'denied') return '';
+          }
+          await this.channel(reminderPrefs().sound);
+          if(p.addListener){
+            p.addListener('registration', function(t){ value = (t && t.value) || ''; });
+            p.addListener('registrationError', function(){});
+          }
+          await p.register();
+          for(var i = 0; i < 24 && !value; i++){ await new Promise(function(r){ setTimeout(r, 250); }); }
+          return value;
+        } catch(e){ return ''; }
+      }
+    };
+  })();
+  SD.nativePush = nativePush;
+
   var reminder = {
     state: function(){ return reminderPrefs(); },
     support: pushSupport,
@@ -12703,7 +12783,13 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         time: time || reminderPrefs().time,
         tz: tzName(),
         lang: SD.lang(),
-        plan: planSnapshot()
+        plan: planSnapshot(),
+        lessonEnabled: lessonPrefs().lessonEnabled,
+        leadMin: lessonPrefs().leadMin,
+        muted: lessonPrefs().muted,
+        sound: lessonPrefs().sound,
+        kind: nativePush.token() ? 'fcm' : 'webpush',
+        token: nativePush.token() || ''
       });
       setReminderPrefs({ enabled: true, time: time || reminderPrefs().time });
       return true;
@@ -12731,8 +12817,25 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         await reminder.enable(time).catch(function(){});
       }
     },
+    async saveLesson(patch){
+      setReminderPrefs(patch);
+      if(nativePush.token() && nativePush.enabled()){
+        await nativePush.channel(reminderPrefs().sound);
+      }
+      var body = {
+        action: 'prefs',
+        idToken: await idToken(),
+        endpoint: await currentEndpoint(),
+        token: nativePush.token() || '',
+        lessonEnabled: reminderPrefs().lessonEnabled,
+        leadMin: reminderPrefs().leadMin,
+        muted: reminderPrefs().muted,
+        sound: reminderPrefs().sound
+      };
+      try { return await post(body); } catch(e){ return null; }
+    },
     async test(){
-      return await post({ action: 'test', idToken: await idToken(), endpoint: await currentEndpoint() });
+      return await post({ action: 'test', idToken: await idToken(), endpoint: await currentEndpoint(), token: nativePush.token() || '' });
     },
     async status(){
       try { return await post({ action: 'status', idToken: await idToken(), endpoint: await currentEndpoint() }); } catch(e){ return null; }
@@ -12753,6 +12856,28 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     planTimer = setTimeout(function(){ reminder.syncPlan(); }, 4000);
   }
   document.addEventListener('studydesk-workspace', function(){ queuePlanSync(); paintFocusStats(); });
+
+  (async function(){
+    if(!nativePush.available()) return;
+    var tok = await nativePush.register();
+    if(!tok) return;
+    try {
+      await post({
+        action: 'subscribe',
+        idToken: await idToken(),
+        kind: 'fcm',
+        token: tok,
+        time: reminderPrefs().time,
+        tz: tzName(),
+        lang: SD.lang(),
+        plan: planSnapshot(),
+        lessonEnabled: lessonPrefs().lessonEnabled,
+        leadMin: lessonPrefs().leadMin,
+        muted: lessonPrefs().muted,
+        sound: reminderPrefs().sound
+      });
+    } catch(e){}
+  })();
 
   if('serviceWorker' in navigator && window.isSecureContext){
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(){ /* push simply stays off */ });
@@ -12870,6 +12995,104 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     actions.appendChild(save);
     form.appendChild(actions);
     box.appendChild(form);
+
+    /* ---------- lesson reminders ---------- */
+    var lessonGroup = api.group(L2('Lesson reminders', 'تذكير الحصص'));
+    var lp = reminderPrefs();
+    var lessonRow = api.row(lessonGroup, 'clock', L2('Before each lesson', 'قبل كل حصة'),
+      lp.lessonEnabled ? (lp.leadMin + L2(' min before', ' دقيقة قبل')) : L2('Off', 'مقفول'),
+      async function(){
+        setReminderPrefs({ lessonEnabled: !reminderPrefs().lessonEnabled });
+        await reminder.saveLesson({});
+        api.render('remind', true);
+        SD.toast(reminderPrefs().lessonEnabled
+          ? L2('Lesson reminders are on', 'تذكير الحصص شغّال')
+          : L2('Lesson reminders are off', 'تذكير الحصص مقفول'));
+      });
+    lessonRow.setAttribute('aria-pressed', lp.lessonEnabled ? 'true' : 'false');
+
+    function chipRow(parent, labelText){
+      var wrap = el('div', 'set-form');
+      var lb = el('label', '', labelText);
+      wrap.appendChild(lb);
+      var row = el('div', 'set-actions');
+      row.style.flexWrap = 'wrap';
+      wrap.appendChild(row);
+      parent.appendChild(wrap);
+      return row;
+    }
+    function chip(row, text, on, onTap){
+      var b = el('button', 'btn ' + (on ? 'solid' : 'quiet'), text);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.addEventListener('click', onTap);
+      row.appendChild(b);
+      return b;
+    }
+
+    var leadRow = chipRow(box, L2('How long before', 'قبلها بكام دقيقة'));
+    LEADS.forEach(function(min){
+      chip(leadRow, min + L2(' min', ' دقيقة'), lp.leadMin === min, async function(){
+        setReminderPrefs({ leadMin: min });
+        await reminder.saveLesson({});
+        api.render('remind', true);
+      });
+    });
+
+    /* Subjects on the timetable over the next two weeks, each one mutable. */
+    var soon = {};
+    var list = (SD.bridge && SD.bridge.lessons ? SD.bridge.lessons() : []) || [];
+    var limit = isoOf(new Date(Date.now() + 14 * 24 * 3600 * 1000));
+    var todayIso = isoOf(new Date());
+    list.forEach(function(l){
+      if(!l || !l.date || l.date < todayIso || l.date > limit) return;
+      var name = String(l.subject || l.title || '').trim();
+      if(name) soon[name] = (soon[name] || 0) + 1;
+    });
+    var subjects = Object.keys(soon).sort();
+    if(subjects.length){
+      var muteRow = chipRow(box, L2('Mute a subject', 'اسكت مادة'));
+      subjects.forEach(function(name){
+        var off = lp.muted.indexOf(name) >= 0;
+        chip(muteRow, name + ' · ' + soon[name], off, async function(){
+          var cur = reminderPrefs().muted.slice();
+          var i = cur.indexOf(name);
+          if(i >= 0) cur.splice(i, 1); else cur.push(name);
+          setReminderPrefs({ muted: cur });
+          await reminder.saveLesson({});
+          api.render('remind', true);
+        });
+      });
+      var muteNote = el('p', 'set-note');
+      muteNote.textContent = L2('A muted subject still shows on your timetable; it just does not ring.',
+        'المادة المكتومة بتفضل في الجدول، بس مش هتزنّ.');
+      box.appendChild(muteNote);
+    }
+
+    var soundRow = chipRow(box, L2('Notification sound', 'صوت الإشعار'));
+    SOUNDS.forEach(function(snd){
+      chip(soundRow, L2(snd.en, snd.ar), lp.sound === snd.id, async function(){
+        if(!nativePush.available()){
+          SD.toast(L2('The sound is chosen in the app, not in the browser.', 'الصوت بيتظبط في التطبيق مش في المتصفح'), 'err');
+          return;
+        }
+        setReminderPrefs({ sound: snd.id });
+        await reminder.saveLesson({});
+        api.render('remind', true);
+      });
+    });
+    var soundNote = el('p', 'set-note');
+    soundNote.textContent = nativePush.available()
+      ? L2('The app creates one Android notification channel per sound. Android fixes a channel sound when it is first created, so a channel may keep its first sound until you reinstall.',
+           'التطبيق بيعمل قناة إشعارات أندرويد لكل صوت. أندرويد بيثبّت صوت القناة أول مرة تتكري، فممكن تفضل على أول صوت لحد ما تعيد تثبيت التطبيق.')
+      : L2('In the browser the reminder uses the system notification sound; the app can pick a sound.',
+           'في المتصفح التذكير بيستخدم صوت النظام. التطبيق هو اللي بيختار صوت.');
+    box.appendChild(soundNote);
+
+    var volumeNote = el('p', 'set-note');
+    volumeNote.textContent = L2('Your phone volume, ringtone and Do Not Disturb belong to the system. A silent or Do Not Disturb phone will not sound, whatever StudyDesk sets.',
+      'صوت الموبايل ونغمة الرنين وعدم الإزعاج كلها بتاعة النظام. لو الموبايل سايلنت أو عدم الإزعاج شغّال، الإشعار مش هيصوّت مهما ظبطنا في ستادي ديسك.');
+    box.appendChild(volumeNote);
 
     var testStack = api.group('');
     if(st.enabled) api.row(testStack, 'info', L2('Send a test notification', 'ابعت إشعار تجربة'), '', async function(){
