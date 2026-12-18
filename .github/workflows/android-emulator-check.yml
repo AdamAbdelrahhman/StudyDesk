@@ -29,7 +29,9 @@ jobs:
           npm ci --no-audit --no-fund
           mkdir -p www
           cp index.html reminder-schedule.js www/
-          node -e 'const fs=require("fs"), p="capacitor.config.json", a=require("./"+p); delete a.server; a.android.webContentsDebuggingEnabled=true; fs.writeFileSync(p, JSON.stringify(a))'
+          cp tests/android-lesson-fixture.js www/android-lesson-fixture.js
+          sed -i 's|</body>|<script src="./android-lesson-fixture.js"></script></body>|' www/index.html
+          node -e 'const fs=require("fs"), p="capacitor.config.json", a=require("./"+p); delete a.server; fs.writeFileSync(p, JSON.stringify(a))'
           npx cap sync android
           cd android
           chmod +x gradlew
@@ -47,7 +49,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect
-          script: node tests/android-lesson-qa.cjs
+          script: node tests/android-lesson-logcat.cjs
       - name: Collect test evidence, not an APK
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,6 +58,7 @@ jobs:
           path: |
             qa-evidence.json
             qa-notification.png
+            qa-failure.png
           if-no-files-found: warn
       - name: Copy the synthetic screenshot to the test log for inspection
         if: success()
