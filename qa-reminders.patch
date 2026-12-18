@@ -3147,6 +3147,106 @@ index 0000000..df345dc
 +  if(typeof module!=='undefined' && module.exports) module.exports=api;
 +  else root.SDLessons=api;
 +})(typeof window!=='undefined' ? window : globalThis);
+diff --git a/tests/android-lesson-fixture.js b/tests/android-lesson-fixture.js
+new file mode 100644
+index 0000000..cdd256e
+--- /dev/null
++++ b/tests/android-lesson-fixture.js
+@@ -0,0 +1,39 @@
++/* Bundled by the isolated Android emulator job only; never shipped. */
++(async function(){
++ const wait=ms=>new Promise(r=>setTimeout(r,ms));
++ const check=(ok,msg)=>{if(!ok) throw new Error(msg);};
++ const log=(stage,data)=>console.log('SD_ALARM_QA '+stage+' '+JSON.stringify(data));
++ try {
++  for(let i=0; i<75 && !(window.SD?.lessonAlarms?.supported() && window.SDLessons && typeof SD.auth?.uid==='function' && SD.auth.ready()!=='loading' && SD.bridge); i++) await wait(1000);
++  check(SD.lessonAlarms?.supported() && typeof SD.auth?.uid==='function' && SD.auth.ready()!=='loading','lesson plugin or workspace not ready');
++  check(!SD.auth.uid(),'test installation must not use a production account');
++  const p=Capacitor.Plugins.LocalNotifications, app=SD.lessonAlarms;
++  log('BOOT',{phase:SD.auth.ready(), origin:location.origin, standalone:true});
++  const next=async (stage,fn)=>{
++   log('START',stage); let timer;
++   try{const result=await Promise.race([fn(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('timed out: '+stage)),15000);})]);log('RESULT',{stage,result});return result;}
++   finally{clearTimeout(timer);}
++  };
++  check((await next('initial pending',()=>p.getPending())).notifications.length===0 && !app.prefs().enabled,'unexpected opt-in on first launch');
++  check((await next('notification permission',()=>p.checkPermissions())).display==='granted','notification permission missing');
++  check((await next('exact alarm permission',()=>p.checkExactNotificationSetting())).exact_alarm==='granted','exact alarm permission missing');
++  const d=new Date(Date.now()+12*60000);d.setSeconds(0,0);
++  const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
++  const start=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
++  SD.setLang('en',true);
++  document.getElementById('glGuest')?.click();
++  check(SD.bridge.addLessons([{date,start,mins:35,subject:'Physics',title:'QA Physics: Refraction'}, {date,start,mins:35,subject:'Math',title:'QA Math: Do not remind'}])===2,'could not add fixture lessons');
++  await next('set ten-minute lead and bell',()=>app.change({lead:10,sound:SDLessons.SOUNDS[2].id}));
++  await next('enable reminders explicitly',()=>app.change({enabled:true}));
++  check((await next('check both pending',()=>p.getPending())).notifications.length===2,'two notifications were not scheduled');
++  await next('turn off reminders',()=>app.change({enabled:false}));
++  check((await next('check opt-out',()=>p.getPending())).notifications.length===0,'turning reminders off did not cancel alarms');
++  await next('re-enable except for Math',()=>app.change({enabled:true,muted:['Math']}));
++  const [expected,...extra]=SDLessons.plan(SD.bridge.lessons(),app.prefs(),'en');
++  const pending=(await next('read unmuted pending alarm',()=>p.getPending())).notifications;
++  check(expected && !extra.length && pending.length===1 && pending[0].id===expected.id,'unmuted physics alarm is not the sole pending alarm');
++  const channels=await next('read channels',()=>p.listChannels());
++  check(channels.channels.some(x=>x.id===expected.channelId),'bell channel missing');
++  log('READY',{title:expected.title,body:expected.body,at:expected.schedule.at.getTime(),start,id:expected.id,channelId:expected.channelId,exactAlarm:'granted',guest:true});
++ }catch(e){log('FAIL',{message:String(e?.message||e),stack:String(e?.stack||'').slice(0,240)});}
++})();
+diff --git a/tests/android-lesson-logcat.cjs b/tests/android-lesson-logcat.cjs
+new file mode 100644
+index 0000000..8a2354c
+--- /dev/null
++++ b/tests/android-lesson-logcat.cjs
+@@ -0,0 +1,49 @@
++/* Isolated emulator runner: real Android alarm, no WebView debugger dependency. */
++const {execFileSync}=require('node:child_process');
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const app='com.adamabdelrahman.studydesk';
++const sleep=ms=>new Promise(r=>setTimeout(r,ms));
++function adb(...args){return execFileSync('adb',args,{encoding:'utf8',timeout:20000,maxBuffer:12*1024*1024}).trim();}
++function capture(path){fs.writeFileSync(path,execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000}));}
++(async()=>{
++  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');
++  adb('shell','wm','size','720x1560');adb('shell','wm','density','320');
++  adb('shell','pm','grant',app,'android.permission.POST_NOTIFICATIONS');
++  adb('shell','cmd','appops','set',app,'SCHEDULE_EXACT_ALARM','allow');
++  adb('logcat','-c');
++  adb('shell','am','start','-W','-n',app+'/.MainActivity');
++  let evidence;const seen=new Set();
++  for(let i=0;i<49&&!evidence;i++){
++    const records=adb('logcat','-d','-v','brief','-s','Capacitor/Console:V','chromium:V').split('\n');
++    for(const line of records){
++      const m=/SD_ALARM_QA (BOOT|START|RESULT|READY|FAIL) (.*)/.exec(line);if(!m||seen.has(line))continue;
++      seen.add(line);const json=/^(.*?)(?:\s*\(https?:.*)?$/.exec(m[2])[1];
++      const last=Math.max(json.lastIndexOf('}'),json.lastIndexOf(']'),json.lastIndexOf('"'));
++      let body;try{body=JSON.parse(json.slice(0,last+1));}catch{continue;}
++      console.log(m[1],JSON.stringify(body));
++      if(m[1]==='FAIL') throw Error(body.message);
++      if(m[1]==='READY') evidence=body;
++    }
++    if(!evidence)await sleep(2000);
++  }
++  assert(evidence,'fixture did not report an Android alarm');
++  assert(evidence.at-Date.now()>10000,'less than ten seconds remained before the alarm');
++  fs.writeFileSync('qa-evidence.json',JSON.stringify(evidence,null,2));
++  adb('shell','input','keyevent','KEYCODE_HOME');
++  adb('shell','am','kill',app);
++  adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');
++  let st=adb('shell','dumpsys','activity','activities');
++  assert(!st.split('\n').some(l=>/topResumedActivity|mResumedActivity/.test(l)&&l.includes(app)),'app still in foreground');
++  await sleep(Math.max(0,evidence.at-Date.now()+5000));
++  st=adb('shell','dumpsys','notification','--noredact');
++  assert(st.includes(evidence.title) && st.includes('Starts at '+evidence.start),'expected notification not posted');
++  assert(!st.includes('QA Math: Do not remind'),'muted lesson was posted');
++  adb('shell','cmd','statusbar','expand-notifications');
++  await sleep(1200);capture('qa-notification.png');
++  console.log('Observed the expected Android notification with StudyDesk closed and Wi-Fi/mobile data off.');
++})().catch(e=>{
++ console.error(e);
++ try{console.error(adb('logcat','-d','-t','300').split('\n').filter(x=>/Capacitor|AndroidRuntime|chromium|StudyDesk|notification|alarm/i.test(x)).slice(-40).join('\n'));capture('qa-failure.png');}catch(err){console.error(err.message);}
++ process.exit(1);
++});
 diff --git a/tests/android-lesson-qa.cjs b/tests/android-lesson-qa.cjs
 new file mode 100644
 index 0000000..8948c71
