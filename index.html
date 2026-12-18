@@ -502,6 +502,21 @@ textarea.field{width:100%;min-height:92px;resize:vertical;font-family:ui-monospa
 .modal-foot{display:flex;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);flex-wrap:wrap;position:sticky;bottom:-20px;z-index:3;background:var(--panel);padding-bottom:20px;margin-bottom:-20px}
 .modal-foot .left{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted-2);line-height:1.4}
 .modal-foot .right{display:flex;gap:9px;margin-left:auto}
+/* ---------- private lessons ---------- */
+.priv-tag{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-bright);border:1px dashed var(--gold-dim);border-radius:999px;padding:3px 8px;white-space:nowrap;flex:0 0 auto}
+.cal .d i.les.priv{color:var(--gold-bright);font-style:italic}
+.cal .d i.privdot{color:var(--gold-bright);font-size:9px;letter-spacing:0}
+.legend i.priv{background:transparent;border:1px solid var(--gold-bright)}
+.priv-row .t{color:var(--gold-bright)}
+.priv-tools{display:flex;gap:6px;flex:0 0 auto}
+.priv-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.priv-form label{display:grid;gap:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);font-weight:500}
+.priv-form label[hidden]{display:none}
+.priv-form label.full{grid-column:1 / -1}
+.priv-form .field{width:100%}
+.priv-err{font-size:11.5px;color:var(--red);margin-top:10px}
+.priv-err:empty{display:none}
+@media (max-width:640px){.priv-form{grid-template-columns:1fr}}
 input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cursor:pointer}
 .btn[disabled]{opacity:.38;cursor:not-allowed;transform:none;pointer-events:none}
 
@@ -2248,12 +2263,22 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       <div class="panel">
         <div class="cal" id="calGrid"></div>
         <div class="legend">
-          <span><i></i> Lesson</span><span><i style="background:var(--gold-bright)"></i> Today</span>
+          <span><i></i> Lesson</span><span><i style="background:var(--gold-bright)"></i> Today</span><span><i class="priv"></i> Private lesson</span>
         </div>
       </div>
       <div class="panel" style="margin-top:22px">
         <div class="panel-head"><h2 id="dayTitle">Monday, 14 December</h2><span class="pill" id="dayPill">0 lessons</span></div>
         <div class="rows" id="dayRows"></div>
+      </div>
+      <div class="panel" style="margin-top:22px">
+        <div class="panel-head">
+          <div>
+            <h2>Private lessons</h2>
+            <div class="sub" id="privSub">The lessons you take outside school</div>
+          </div>
+          <button class="btn solid sm" id="privAdd" type="button">＋ Add private lesson</button>
+        </div>
+        <div class="rows" id="privRows"></div>
       </div>
     </section>
 
@@ -2638,6 +2663,58 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         </div>
       </div>
     </div>
+    <!-- ================= PRIVATE LESSON MODAL ================= -->
+    <div class="overlay" id="privOverlay" hidden data-close-sel="#privClose">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="privTitle" aria-describedby="privHelp">
+        <div class="modal-head">
+          <div>
+            <h2 id="privTitle">Add a private lesson</h2>
+            <p id="privHelp">A lesson you take outside school. It sits on its own list, so importing your timetable never touches it.</p>
+          </div>
+          <button class="x" id="privClose" type="button" title="Close">✕</button>
+        </div>
+        <div class="priv-form">
+          <label class="full">Subject
+            <input class="field" id="privSubject" type="text" maxlength="80" placeholder="Physics" list="privSubjectList" autocomplete="off">
+            <datalist id="privSubjectList"></datalist>
+          </label>
+          <label>Repeat
+            <select class="field" id="privRepeat">
+              <option value="week">Every week</option>
+              <option value="once">One time</option>
+            </select>
+          </label>
+          <label id="privDayWrap">Day
+            <select class="field" id="privDay">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+            </select>
+          </label>
+          <label id="privDateWrap" hidden>Date
+            <input class="field" id="privDate" type="date">
+          </label>
+          <label>Start time
+            <input class="field" id="privStart" type="time">
+          </label>
+          <label>Length (minutes)
+            <input class="field" id="privMins" type="number" min="10" max="720" step="5" value="60" inputmode="numeric">
+          </label>
+        </div>
+        <p class="priv-err" id="privError" role="alert"></p>
+        <div class="modal-foot">
+          <div class="left"></div>
+          <div class="right">
+            <button class="btn quiet" id="privCancel" type="button">Cancel</button>
+            <button class="btn solid" id="privSave" type="button">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="toast" id="toast"></div>
     <button class="ai-fab" id="aiFab" type="button"><span class="sp">✦</span>StudyDesk AI</button>
   </div>
@@ -2653,7 +2730,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
     focus:'studydesk.focus.v1'
   };
   var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
-    'studydesk.ai.v1','studydesk.ai.cache.v1']);
+    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
   function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
@@ -2875,7 +2952,7 @@ function initApp(){
   /* the sessions that count as work still ahead: today and everything after */
   function taskSessions(){
     var today = isoOf(new Date()), out = [];
-    lessons.forEach(function(l){ if(l.date >= today) out.push(l); });
+    allSessions(21).forEach(function(l){ if(l.date >= today) out.push(l); });
     out.sort(function(a, b){
       if(a.date !== b.date) return a.date < b.date ? -1 : 1;
       if(a.start !== b.start) return a.start < b.start ? -1 : 1;
@@ -2885,6 +2962,14 @@ function initApp(){
   }
 
   function setSessionDone(l, val){
+    if(l && l.priv){
+      var pk = privKey(l.ruleId, l.date);
+      if(val) privateDone[pk] = new Date().toISOString();
+      else delete privateDone[pk];
+      savePrivate();
+      renderTasks(); renderToday(); renderCalendar(); renderPrivate();
+      return;
+    }
     l.done = !!val;
     if(l.done) l.doneAt = new Date().toISOString();
     else delete l.doneAt;
@@ -2942,7 +3027,7 @@ function initApp(){
     meta.appendChild(el('span', PFX + 'when', l.mins + ' min'));
     body.appendChild(meta);
     row.appendChild(body);
-    row.appendChild(el('span', PFX + 'flag ' + PFX + 'flag-sess', 'Timetable'));
+    row.appendChild(el('span', PFX + 'flag ' + PFX + 'flag-sess', l.priv ? pt('Private') : 'Timetable'));
     return row;
   }
 
@@ -3130,6 +3215,272 @@ function initApp(){
     doc.dispatchEvent(new Event('studydesk-timetable'));
   }
 
+  /* ================= private lessons =================
+     The lessons he takes outside school. They live in their own list, so a
+     timetable import or replace never touches them, and they are merged into
+     the day, the calendar and the lesson reminders as those are drawn. */
+  var PRIVATE_STORE = 'studydesk.private-lessons.v1';
+  var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var privateRules = [], privateDone = [], privEditing = null;
+
+  /* the language engine loads after this module, so fall back to English */
+  function pt(en){ return (window.SD && window.SD.T) ? window.SD.T(en) : en; }
+
+  function validPrivate(r){
+    if(!r || typeof r.id !== 'string' || !r.id) return false;
+    if(typeof r.subject !== 'string' || !r.subject.replace(/\s+/g, ' ').trim()) return false;
+    if(typeof r.start !== 'string' || !/^\d{2}:\d{2}$/.test(r.start)) return false;
+    if(typeof r.mins !== 'number' || !(r.mins > 0) || r.mins > 720) return false;
+    if(r.repeat === true){
+      return typeof r.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.from)
+        && typeof r.weekday === 'number' && r.weekday >= 0 && r.weekday <= 6;
+    }
+    return typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date);
+  }
+
+  function loadPrivate(){
+    privateRules = []; privateDone = {};
+    try {
+      var raw = window.SD.studyStore.raw(PRIVATE_STORE);
+      if(!raw) return;
+      var data = JSON.parse(raw);
+      if(data && Object.prototype.toString.call(data.rules) === '[object Array]') privateRules = data.rules.filter(validPrivate);
+      if(data && data.done && typeof data.done === 'object') privateDone = data.done;
+    } catch(e){ /* unreadable: start with none */ }
+  }
+
+  function savePrivate(){
+    try { window.SD.studyStore.write(PRIVATE_STORE, JSON.stringify({ v:1, rules:privateRules, done:privateDone })); }
+    catch(e){ toast('This browser blocked local storage, so private lessons last only until you close the page.'); }
+    doc.dispatchEvent(new Event('studydesk-timetable'));
+  }
+
+  function privOnDate(r, dateStr){
+    if(r.repeat !== true) return r.date === dateStr;
+    if(dateStr < r.from) return false;
+    var d = parseDate(dateStr);
+    return !!d && d.getDay() === r.weekday;
+  }
+
+  function privKey(id, dateStr){ return id + '|' + dateStr; }
+
+  function privRow(r, dateStr){
+    var at = privateDone[privKey(r.id, dateStr)];
+    return { date:dateStr, start:r.start, mins:r.mins, subject:r.subject, title:r.title || '',
+      priv:true, ruleId:r.id, done:!!at, doneAt:at || '' };
+  }
+
+  function privRowsOn(dateStr){
+    var out = [];
+    privateRules.forEach(function(r){ if(privOnDate(r, dateStr)) out.push(privRow(r, dateStr)); });
+    return out;
+  }
+
+  /* every occurrence of a weekly lesson inside a window, for the lists that
+     span more than one day */
+  function privRowsBetween(fromIso, toIso){
+    var out = [];
+    privateRules.forEach(function(r){
+      if(r.repeat !== true){ if(r.date >= fromIso && r.date <= toIso) out.push(privRow(r, r.date)); return; }
+      var start = r.from > fromIso ? r.from : fromIso, d = parseDate(start);
+      if(!d) return;
+      if(d.getDay() !== r.weekday) d.setDate(d.getDate() + ((r.weekday - d.getDay() + 7) % 7));
+      for(var guard = 0; guard < 400; guard++){
+        var key = isoOf(d);
+        if(key > toIso) break;
+        if(key >= fromIso) out.push(privRow(r, key));
+        d.setDate(d.getDate() + 7);
+      }
+    });
+    return out;
+  }
+
+  function sortSessions(a, b){
+    if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if(a.start !== b.start) return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
+    return 0;
+  }
+
+  /* the timetable and the private lessons as one list; `days` caps how far the
+     weekly private lessons are repeated */
+  function allSessions(days){
+    var from = new Date(), to = new Date();
+    from.setDate(from.getDate() - 7);
+    to.setDate(to.getDate() + (days || 180));
+    return lessons.slice().concat(privRowsBetween(isoOf(from), isoOf(to))).sort(sortSessions);
+  }
+
+  function privMeta(r){
+    if(r.repeat === true) return pt('Every week') + ' · ' + pt(WEEKDAYS[r.weekday] || '');
+    return pt('One time') + ' · ' + dayLabel(r.date);
+  }
+
+  function removePrivate(id){
+    privateRules = privateRules.filter(function(r){ return r.id !== id; });
+    Object.keys(privateDone).forEach(function(k){ if(k.indexOf(id + '|') === 0) delete privateDone[k]; });
+    savePrivate();
+    renderPrivate(); renderCalendar(); renderToday(); renderTasks();
+    toast(pt('Deleted'));
+  }
+
+  function askRemovePrivate(r){
+    if(!window.SD || !window.SD.dialog){ removePrivate(r.id); return; }
+    window.SD.dialog({
+      title: pt('Delete this private lesson?'),
+      message: pt('It comes off your calendar and stops its reminder.'),
+      confirm: pt('Delete'),
+      cancel: pt('Cancel'),
+      danger: true,
+      icon: '✕'
+    }).then(function(ok){ if(ok) removePrivate(r.id); });
+  }
+
+  function renderPrivate(){
+    var host = $('privRows');
+    if(!host) return;
+    host.innerHTML = '';
+    var sub = $('privSub');
+    if(sub) sub.textContent = privateRules.length
+      ? privateRules.length + ' ' + (privateRules.length === 1 ? pt('private lesson') : pt('private lessons'))
+      : pt('The lessons you take outside school');
+    if(!privateRules.length){
+      var empty = el('div', PFX + 'empty');
+      empty.appendChild(el('b', '', pt('No private lessons yet')));
+      empty.appendChild(doc.createTextNode(pt('Add your private lessons and they show up in your day and your calendar.')));
+      host.appendChild(empty);
+      return;
+    }
+    privateRules.slice().sort(function(a, b){
+      var ka = a.repeat === true ? a.weekday : 9, kb = b.repeat === true ? b.weekday : 9;
+      if(ka !== kb) return ka - kb;
+      if(a.start !== b.start) return a.start < b.start ? -1 : 1;
+      return 0;
+    }).forEach(function(r){
+      var row = el('div', PFX + 'sess priv-row');
+      row.appendChild(el('span', PFX + 't', timeLabel(r.start)));
+      var mid = el('div', PFX + 'm');
+      mid.appendChild(el('b', '', r.subject));
+      mid.appendChild(el('span', '', privMeta(r) + ' · ' + r.mins + ' ' + pt('min')));
+      row.appendChild(mid);
+      var tools = el('div', 'priv-tools');
+      var edit = el('button', 'iconbtn', '✎');
+      edit.type = 'button';
+      edit.title = pt('Edit');
+      edit.setAttribute('aria-label', pt('Edit'));
+      edit.addEventListener('click', function(){ openPrivate(r.id); });
+      var del = el('button', 'iconbtn danger', '✕');
+      del.type = 'button';
+      del.title = pt('Delete');
+      del.setAttribute('aria-label', pt('Delete'));
+      del.addEventListener('click', function(){ askRemovePrivate(r); });
+      tools.appendChild(edit);
+      tools.appendChild(del);
+      row.appendChild(tools);
+      host.appendChild(row);
+    });
+  }
+
+  function fillPrivSubjects(){
+    var list = $('privSubjectList');
+    if(!list) return;
+    var seen = {}, names = [];
+    lessons.forEach(function(l){ if(l.subject && !seen[l.subject]){ seen[l.subject] = 1; names.push(l.subject); } });
+    privateRules.forEach(function(r){ if(r.subject && !seen[r.subject]){ seen[r.subject] = 1; names.push(r.subject); } });
+    list.innerHTML = '';
+    names.sort().slice(0, 40).forEach(function(n){
+      var o = doc.createElement('option');
+      o.value = n;
+      list.appendChild(o);
+    });
+  }
+
+  function syncPrivForm(){
+    var once = ($('privRepeat') && $('privRepeat').value) === 'once';
+    if($('privDayWrap')) $('privDayWrap').hidden = once;
+    if($('privDateWrap')) $('privDateWrap').hidden = !once;
+  }
+
+  function openPrivate(id, preset){
+    var ov = $('privOverlay');
+    if(!ov) return;
+    var r = null;
+    if(id) privateRules.forEach(function(x){ if(x.id === id) r = x; });
+    privEditing = r ? r.id : null;
+    var day = parseDate(preset || '') || new Date();
+    if($('privTitle')) $('privTitle').textContent = r ? pt('Edit the private lesson') : pt('Add a private lesson');
+    if($('privSubject')) $('privSubject').value = r ? r.subject : '';
+    if($('privRepeat')) $('privRepeat').value = (r && r.repeat !== true) ? 'once' : 'week';
+    if($('privDay')) $('privDay').value = String(r && r.repeat === true ? r.weekday : day.getDay());
+    if($('privDate')) $('privDate').value = (r && r.repeat !== true) ? r.date : isoOf(day);
+    if($('privStart')) $('privStart').value = r ? r.start : '18:00';
+    if($('privMins')) $('privMins').value = r ? String(r.mins) : '60';
+    if($('privError')) $('privError').textContent = '';
+    fillPrivSubjects();
+    syncPrivForm();
+    ov.hidden = false;
+    if($('privSubject')) setTimeout(function(){ try { $('privSubject').focus(); } catch(e){} }, 80);
+  }
+
+  function closePrivate(){
+    var ov = $('privOverlay');
+    if(ov) ov.hidden = true;
+    privEditing = null;
+  }
+
+  function commitPrivate(){
+    var editing = privEditing, existing = null;
+    if(editing) privateRules.forEach(function(x){ if(x.id === editing) existing = x; });
+    var subject = String(($('privSubject') && $('privSubject').value) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    var start = ($('privStart') && $('privStart').value) || '';
+    var mins = parseInt(($('privMins') && $('privMins').value), 10);
+    var once = ($('privRepeat') && $('privRepeat').value) === 'once';
+    var err = '', rule = null, d;
+    if(!subject) err = pt('Pick a subject.');
+    else if(!/^\d{2}:\d{2}$/.test(start)) err = pt('Pick a start time.');
+    else if(!(mins > 0) || mins > 720) err = pt('Give the lesson a length in minutes.');
+    if(!err && once){
+      d = parseDate(($('privDate') && $('privDate').value) || '');
+      if(!d) err = pt('Pick a date.');
+      else rule = { id: editing || window.SD.uid(), subject: subject, start: start, mins: mins, repeat: false, date: isoOf(d) };
+    } else if(!err){
+      var wd = parseInt(($('privDay') && $('privDay').value), 10);
+      if(!(wd >= 0 && wd <= 6)) wd = new Date().getDay();
+      var from;
+      if(existing && existing.repeat === true && existing.weekday === wd) from = existing.from;
+      else {
+        var base = new Date();
+        base.setDate(base.getDate() + ((wd - base.getDay() + 7) % 7));
+        from = isoOf(base);
+      }
+      rule = { id: editing || window.SD.uid(), subject: subject, start: start, mins: mins, repeat: true, weekday: wd, from: from };
+    }
+    if(err){ if($('privError')) $('privError').textContent = err; return; }
+    if(editing) privateRules = privateRules.map(function(r){ return r.id === editing ? rule : r; });
+    else privateRules.push(rule);
+    savePrivate();
+    renderPrivate(); renderCalendar(); renderToday(); renderTasks();
+    closePrivate();
+    toast(editing ? pt('Saved') : pt('Private lesson added'));
+  }
+
+  if($('privAdd')) $('privAdd').addEventListener('click', function(){ openPrivate(null, selected); });
+  if($('privClose')) $('privClose').addEventListener('click', closePrivate);
+  if($('privCancel')) $('privCancel').addEventListener('click', closePrivate);
+  if($('privSave')) $('privSave').addEventListener('click', commitPrivate);
+  if($('privRepeat')) $('privRepeat').addEventListener('change', syncPrivForm);
+  (function(){
+    var ov = $('privOverlay');
+    if(ov) ov.addEventListener('click', function(e){ if(e.target === ov) closePrivate(); });
+  })();
+  var previousPrivateLang = window.SD.onLangChange;
+  window.SD.onLangChange = function(){
+    if(typeof previousPrivateLang === 'function') previousPrivateLang();
+    renderPrivate(); renderCalendar(); renderToday();
+  };
+  /* the language engine loads after this module: paint the list again once it
+     is up, so its labels are translated from the first frame */
+  setTimeout(function(){ if(window.SD && window.SD.T){ renderPrivate(); } }, 0);
+
   /* ================= schedule: helpers ================= */
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -3193,7 +3544,8 @@ function initApp(){
   }
 
   function lessonsOn(dateStr){
-    return lessons.filter(function(l){ return l.date === dateStr; }).sort(function(a, b){
+    var list = lessons.filter(function(l){ return l.date === dateStr; }).concat(privRowsOn(dateStr));
+    return list.sort(function(a, b){
       return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
     });
   }
@@ -3240,8 +3592,9 @@ function initApp(){
 
       var day = lessonsOn(key);
       var tip = day.map(function(l){
-        return timeLabel(l.start) + ' ' + (l.subject || '') + (l.title ? ' — ' + l.title : '');
+        return timeLabel(l.start) + ' ' + (l.subject || '') + (l.title ? ' — ' + l.title : '') + (l.priv ? ' · ' + pt('Private') : '');
       }).join('\n');
+      var anyPrivate = day.some(function(l){ return l.priv; });
       if(narrow){
         if(day.length){
           var dots = '';
@@ -3251,14 +3604,20 @@ function initApp(){
           var dotEl = el('i', PFX + 'les' + (allDone ? ' ' + DONE : ''), dots);
           dotEl.title = tip;
           cell.appendChild(dotEl);
+          if(anyPrivate){
+            var privDot = el('i', PFX + 'privdot', '◇');
+            privDot.title = tip;
+            cell.appendChild(privDot);
+          }
         }
       } else {
-        day.slice(0, 2).forEach(function(l){
-          var chip = el('i', PFX + 'les' + (l.done ? ' ' + DONE : ''), timeLabel(l.start) + ' · ' + (l.subject || l.title || 'Lesson'));
+        day.slice(0, 3).forEach(function(l){
+          var chip = el('i', PFX + 'les' + (l.done ? ' ' + DONE : '') + (l.priv ? ' priv' : ''),
+            (l.priv ? '◇ ' : '') + timeLabel(l.start) + ' · ' + (l.subject || l.title || 'Lesson'));
           chip.title = tip;
           cell.appendChild(chip);
         });
-        if(day.length > 2) cell.appendChild(el('i', PFX + 'more', '+' + (day.length - 2) + ' more'));
+        if(day.length > 3) cell.appendChild(el('i', PFX + 'more', '+' + (day.length - 3) + ' more'));
       }
 
       cell.addEventListener('click', function(k){
@@ -3289,6 +3648,7 @@ function initApp(){
     if(l.subject && l.title && l.subject !== l.title) meta.push(l.subject);
     if(meta.length) mid.appendChild(el('span', '', meta.join(' · ')));
     row.appendChild(mid);
+    if(l.priv) row.appendChild(el('span', PFX + 'priv-tag', pt('Private')));
     if(l.w) row.appendChild(el('span', PFX + 'w', l.w));
     row.appendChild(el('span', PFX + 'dur', l.mins + ' min'));
     return row;
@@ -3321,14 +3681,16 @@ function initApp(){
     var pill = $('todayPill');
     var sub = $('todaySub');
     if(pill) pill.textContent = list.length + (list.length === 1 ? ' lesson' : ' lessons') + ' · ' + mins + ' min';
-    if(sub) sub.textContent = lessons.length
-      ? 'From your timetable · ' + lessons.length + ' lessons in total'
-      : 'No timetable yet';
+    if(sub){
+      sub.textContent = lessons.length
+        ? pt('From your timetable · ' + lessons.length + ' lessons in total')
+        : (privateRules.length ? pt('From your private lessons') : 'No timetable yet');
+    }
 
     rows.innerHTML = '';
     if(!list.length){
       var box = el('div', PFX + 'empty');
-      box.appendChild(doc.createTextNode(lessons.length ? 'No sessions scheduled for today.' : 'Import your timetable once and today fills itself.'));
+      box.appendChild(doc.createTextNode((lessons.length || privateRules.length) ? 'No sessions scheduled for today.' : 'Import your timetable once and today fills itself.'));
       var btn = el('button', PFX + 'btn ' + PFX + 'sm', 'Import schedule');
       btn.type = 'button';
       btn.addEventListener('click', function(){ show('calendar'); openImport(); });
@@ -3975,6 +4337,8 @@ function initApp(){
   window.SD = window.SD || {};
   window.SD.bridge = {
     lessons: function(){ return lessons; },
+    sessions: function(){ return allSessions(); },
+    privateLessons: function(){ return privateRules.slice(); },
     tasks: function(){ return tasks; },
     chatContext: chatContext,
     reloadWorkspace: function(changedAccount){
@@ -3984,8 +4348,8 @@ function initApp(){
         chatBusy=false; if($('chatSend')) $('chatSend').disabled=false;
         loadChat(); paintChat();
       }
-      loadTasks(); loadStore(); fillSubjects(); renderTasks(); renderCalendar();
-      renderToday(); renderCurriculum(); renderFocusNext();
+      loadTasks(); loadStore(); loadPrivate(); fillSubjects(); renderTasks(); renderCalendar();
+      renderPrivate(); renderToday(); renderCurriculum(); renderFocusNext();
     },
     addLessons: function(rows){
       var added = 0;
@@ -4010,11 +4374,13 @@ function initApp(){
 
   /* ================= start ================= */
   loadStore();
+  loadPrivate();
   loadTasks();
   loadChat();
   paintChat();
   fillSubjects();
   renderCalendar();
+  renderPrivate();
   renderToday();
   renderTasks();
   renderCurriculum();
@@ -4188,6 +4554,15 @@ initApp();
     'Ask about a lesson, get a summary, or plan your study day.':'اسأل عن درس، أو اطلب تلخيص، أو خطة ليومك.','Gemini':'Gemini','Ask anything':'اسأل أي حاجة','Answers come from the StudyDesk backend':'الإجابات جاية من سيرفر StudyDesk','Clear':'مسح','Explain a lesson':'اشرح درس','Quiz me':'اعمل لي كويز','Plan my study day':'خطّط يومي','Summarise a unit':'لخّص وحدة','Send':'ابعت',
     'Your message and the study data in this browser are sent to Gemini when you press Send. Nothing is saved on the server.':'رسالتك وبيانات المذاكرة اللي في المتصفح بتتبعت لـ Gemini لما تضغط ابعت. مفيش حاجة بتتخزن على السيرفر.',
     'Import schedule':'استيراد الجدول','Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.':'ارمي جدولك هنا مرة واحدة والكالندر هيتعبأ لوحده. اختار ملف PDF أو CSV أو JSON، أو الصق السطور تحت.',
+    'Private lessons':'دروس خصوصية','Private lesson':'درس خصوصي','Private':'خصوصي','private lesson':'درس خصوصي','private lessons':'دروس خصوصية','private':'خصوصي',
+    '＋ Add private lesson':'＋ ضيف درس خصوصي','Add a private lesson':'ضيف درس خصوصي','Edit the private lesson':'عدّل الدرس الخصوصي',
+    'A lesson you take outside school. It sits on its own list, so importing your timetable never touches it.':'درس بتاخده بره المدرسة. ليه لستة لوحده، فاستيراد الجدول مش بيلمسه.',
+    'The lessons you take outside school':'الدروس اللي بتاخدها بره المدرسة','From your private lessons':'من دروسك الخصوصية',
+    'No private lessons yet':'لسه مفيش دروس خصوصية','Add your private lessons and they show up in your day and your calendar.':'ضيف دروسك الخصوصية وهتظهر في يومك وفي الكالندر.',
+    'Every week':'كل أسبوع','One time':'مرة واحدة','Repeat':'التكرار','Day':'اليوم','Start time':'وقت البداية','Length (minutes)':'المدة (دقايق)','min':'دقيقة',
+    'Pick a subject.':'اختار المادة.','Pick a start time.':'اختار وقت البداية.','Pick a date.':'اختار التاريخ.','Give the lesson a length in minutes.':'اكتب مدة الدرس بالدقايق.',
+    'Delete this private lesson?':'تمسح الدرس الخصوصي ده؟','It comes off your calendar and stops its reminder.':'هيتشال من الكالندر وتذكيره هيقف.',
+    'Private lesson added':'الدرس الخصوصي اتضاف','Saved':'اتسجل','Deleted':'اتمسح',
     'One lesson per row:':'حصة في كل سطر:','Choose file':'اختار ملف','No file chosen':'مفيش ملف مختار','Cancel':'إلغاء','Import':'استيراد','Add to the lessons already in the calendar':'ضيف على الحصص اللي في الكالندر',
     'Choose a file or paste rows to see a preview.':'اختار ملف أو الصق سطور عشان تشوف المعاينة.','Nothing to import yet. Fix the rows above and the preview will appear.':'لسه مفيش حاجة تتحوّل. صلّح السطور فوق والمعاينة هتظهر.',
     '1 row could not be read':'سطر واحد مقدرناش نقراه','rows could not be read':'سطور مقدرناش نقراها','more.':'كمان.',
@@ -12772,7 +13147,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   }
   function planSnapshot(){
     var today = isoOf(new Date());
-    var lessons = (SD.bridge && SD.bridge.lessons ? SD.bridge.lessons() : []).filter(function(l){ return l && l.date === today; });
+    var all = (SD.bridge && SD.bridge.sessions) ? SD.bridge.sessions() : ((SD.bridge && SD.bridge.lessons) ? SD.bridge.lessons() : []);
+    var lessons = all.filter(function(l){ return l && l.date === today; });
     lessons.sort(function(a, b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
     var tasks = (SD.bridge && SD.bridge.tasks ? SD.bridge.tasks() : []).filter(function(t){ return t && !t.done; });
     return {
@@ -12905,7 +13281,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       var display=(await p.checkPermissions()).display;
       var exact=p.checkExactNotificationSetting ? (await p.checkExactNotificationSetting()).exact_alarm : 'granted';
       var channelId=preference.enabled && display==='granted' && exact==='granted' ? await ensureChannel(p,preference.sound) : null;
-      var plan=channelId ? core.plan(SD.bridge.lessons(),preference,SD.lang(),null,channelId) : [];
+      var rows=SD.bridge.sessions ? SD.bridge.sessions() : SD.bridge.lessons();
+      var plan=channelId ? core.plan(rows,preference,SD.lang(),null,channelId) : [];
       var signature=JSON.stringify([workspace,exact,plan]);
       var old=await pendingIds(p), oldIds=new Set(old.map(function(n){return n.id;}));
       if(workspace !== key()) return details;
@@ -13139,7 +13516,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       }));
       var subjects=new Set(ls.muted);
       var today=isoOf(new Date()), cutoff=new Date();cutoff.setDate(cutoff.getDate()+14);
-      SD.bridge.lessons().forEach(function(row){ if(row && row.date>=today && row.date<=isoOf(cutoff)){
+      (SD.bridge.sessions ? SD.bridge.sessions() : SD.bridge.lessons()).forEach(function(row){ if(row && row.date>=today && row.date<=isoOf(cutoff)){
         var name=SDLessons.cleanText(row.subject || row.title); if(name) subjects.add(name);
       }});
       if(subjects.size) options(L2('Mute a subject','اكتم تذكير مادة'),Array.from(subjects).sort().map(function(name){
