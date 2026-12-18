@@ -1,9 +1,15 @@
 name: Build Android APK
 
-# Builds a debug-signed, sideloadable StudyDesk APK from the Capacitor wrapper.
+# Builds a sideloadable StudyDesk APK from the Capacitor wrapper.
 # The wrapper loads the live site (see capacitor.config.json), so no web assets
 # need rebuilding here: the app always shows whatever is deployed at
 # https://adamabdelrahhman.github.io/StudyDesk/
+#
+# The build signs with a keystore kept in Actions secrets, not with a throwaway
+# debug key. Google sign-in is bound to the signing certificate's SHA-1 through
+# the Android OAuth client in the Firebase project, so the key has to stay the
+# same from build to build. If the certificate changes, sign-in fails with a
+# developer error until the new SHA-1 is registered in the console.
 
 on:
   workflow_dispatch:
@@ -51,13 +57,33 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.STUDYDESK_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Add the repository secret STUDYDESK_KEYSTORE_BASE64 (base64 of the .jks) first."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studydesk.jks"
+          echo "STUDYDESK_KEYSTORE=$RUNNER_TEMP/studydesk.jks" >> "$GITHUB_ENV"
+          echo "Keystore restored ($(stat -c%s "$RUNNER_TEMP/studydesk.jks") bytes)."
+
       - name: Build debug APK
+        env:
+          STUDYDESK_KEYSTORE_PASSWORD: ${{ secrets.STUDYDESK_KEYSTORE_PASSWORD }}
+          STUDYDESK_KEY_ALIAS: ${{ secrets.STUDYDESK_KEY_ALIAS }}
+          STUDYDESK_KEY_PASSWORD: ${{ secrets.STUDYDESK_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Inspect APK
+      - name: Inspect APK and check the signing certificate
+        env:
+          STUDYDESK_KEYSTORE_PASSWORD: ${{ secrets.STUDYDESK_KEYSTORE_PASSWORD }}
+          STUDYDESK_KEY_ALIAS: ${{ secrets.STUDYDESK_KEY_ALIAS }}
         run: |
           set -euo pipefail
           APK=android/app/build/outputs/apk/debug/app-debug.apk
@@ -68,6 +94,19 @@ jobs:
           "$BT/aapt" dump badging "$APK" | head -30
           echo "== signature =="
           "$BT/apksigner" verify --print-certs --verbose "$APK"
+          echo "== keystore =="
+          keytool -list -v -keystore "$STUDYDESK_KEYSTORE" -alias "$STUDYDESK_KEY_ALIAS" -storepass "$STUDYDESK_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
+          # Google sign-in only works for a signing certificate registered on the
+          # Android OAuth client, so fail the build instead of shipping an APK
+          # whose SHA-1 the console does not know.
+          ACTUAL=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr '[:lower:]' '[:upper:]')
+          EXPECTED="41:DC:90:E4:83:08:DF:E1:DF:E8:31:12:8B:FF:A5:E1:85:3A:83:CB"
+          echo "APK signing SHA-1 : $ACTUAL"
+          echo "Registered SHA-1  : $EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::The APK is signed with $ACTUAL but the Android OAuth client is registered for $EXPECTED. Google sign-in would fail with a developer error."
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -82,8 +121,10 @@ jobs:
           tag_name: apk-latest
           name: StudyDesk Android APK (latest)
           body: |
-            Debug-signed StudyDesk APK, built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
+            StudyDesk 1.1 (versionCode 2), built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
 
-            Install: allow "install unknown apps" for your browser or file manager, then open the APK.
+            Native Google sign-in through Android's Credential Manager, signed with the project's stable keystore.
+
+            Install: allow "install unknown apps" for your browser or file manager, then open the APK. If an older StudyDesk is installed, uninstall it first: this build uses a different signing key.
           prerelease: true
           files: android/app/build/outputs/apk/debug/app-debug.apk

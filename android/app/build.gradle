@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 
 android {
     namespace "com.adamabdelrahhman.studydesk"
@@ -7,8 +8,8 @@ android {
         applicationId "com.adamabdelrahhman.studydesk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,11 +17,34 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // The build signs with a keystore kept in Actions secrets, so every build
+        // shares one signing certificate. Google sign-in is bound to that
+        // certificate's SHA-1 (the Android OAuth client in the Firebase project),
+        // so a rotating debug key would break sign-in on the next build.
+        // A local build without the env vars falls back to Gradle's debug key.
+        studydesk {
+            if (System.getenv("STUDYDESK_KEYSTORE") != null) {
+                storeFile file(System.getenv("STUDYDESK_KEYSTORE"))
+                storePassword System.getenv("STUDYDESK_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("STUDYDESK_KEY_ALIAS")
+                keyPassword System.getenv("STUDYDESK_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (System.getenv("STUDYDESK_KEYSTORE") != null) {
+                signingConfig signingConfigs.studydesk
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+    kotlinOptions {
+        jvmTarget = "21"
     }
 }
 
@@ -36,6 +60,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Native Google sign-in: Credential Manager plus the Google ID token helper.
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

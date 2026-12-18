@@ -4,4 +4,8 @@
     <string name="title_activity_main">StudyDesk</string>
     <string name="package_name">com.adamabdelrahhman.studydesk</string>
     <string name="custom_url_scheme">com.adamabdelrahhman.studydesk</string>
+    <!-- The Firebase project's Web OAuth client (studydesk-f1462). Requesting the
+         Google ID token for this client gives it the audience Firebase Auth
+         verifies, so the token exchanges for the same account the website uses. -->
+    <string name="studydesk_web_client_id" translatable="false">595077101013-lg59mte00lnl86a96vr9i1o9ieit94u1.apps.googleusercontent.com</string>
 </resources>

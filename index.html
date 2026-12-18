@@ -9553,6 +9553,8 @@ initApp();
       case 'auth/weak-password':case 'auth/password-does-not-meet-requirements':return L('Choose a stronger password.','اختار كلمة سر أقوى.');
       case 'auth/popup-blocked':return L('Allow popups for StudyDesk and try again.','اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.');
       case 'auth/popup-closed-by-user':return L('The Google window closed before sign-in finished.','نافذة جوجل اتقفلت قبل ما الدخول يخلص.');
+      case 'native/cancelled':return L('Google sign-in was cancelled.','الدخول بجوجل اتلغى.');
+      case 'native/no-google-account-on-device':return L('Add your Google account to this phone, then try again.','ضيف حساب جوجل على الموبايل وجرّب تاني.');
       case 'auth/operation-not-allowed':case 'auth/unauthorized-domain':return L('This sign-in method isn’t set up yet.','طريقة الدخول دي لسه مش متفعّلة.');
       case 'auth/account-exists-with-different-credential':return L('Use the sign-in method you used to create this account.','ادخل بنفس الطريقة اللي عملت بيها الحساب.');
       case 'auth/network-request-failed':return L('Check your connection and try again.','اتأكد إن النت شغال وجرّب تاني.');
@@ -9937,6 +9939,49 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
 })();
 </script>
 
+<script>
+/* APP-ONLY: native Google sign-in inside the StudyDesk Android app.
+   Google refuses to run its OAuth popup in an embedded WebView, so the app asks
+   Android's Credential Manager for a Google ID token and hands that token to
+   Firebase with signInWithCredential. Nothing here runs in a normal browser:
+   window.Capacitor is absent there, SD.nativeGoogle returns null, and the
+   Google button keeps using signInWithPopup exactly as before. */
+(function(){
+  var SD = window.SD;
+  if(!SD) return;
+  function native(){
+    var C = window.Capacitor;
+    if(!C) return false;
+    if(typeof C.isNativePlatform === 'function') return !!C.isNativePlatform();
+    return !!C.isNative;
+  }
+  function plugin(){
+    var P = (window.Capacitor && window.Capacitor.Plugins) || {};
+    var p = P.GoogleSignInNative;
+    return (p && typeof p.signIn === 'function') ? p : null;
+  }
+  if(native()){
+    document.documentElement.classList.add('sd-native');
+    if(plugin()) document.documentElement.classList.add('sd-native-google');
+  }
+  SD.nativeGoogle = function(){
+    if(!native()) return null;
+    var p = plugin();
+    if(!p) return null;
+    return p.signIn().then(function(res){
+      if(res && res.idToken) return res.idToken;
+      var e = new Error('google-native: empty token');
+      e.code = 'native/empty';
+      throw e;
+    },function(err){
+      var code = (err && (err.code || err.message)) || 'failed';
+      var e = new Error('google-native: ' + code);
+      e.code = 'native/' + code;
+      throw e;
+    });
+  };
+})();
+</script>
 <script type="module" id="studyFirebase">
 /* STUDYDESK FIREBASE WEB APP CONFIG: replace this object with the Web app's
    firebaseConfig. This is public client config, never a service-account key. */
@@ -10078,7 +10123,13 @@ SD.auth = {
     ensureReady();
     interactive=true;
     try {
-      const result=await fb.signInWithPopup(auth,new fb.GoogleAuthProvider());
+      // APP-ONLY: inside the Android app the native flow returns a Google ID
+      // token, which Firebase exchanges for the same account the web uses.
+      // In a browser SD.nativeGoogle returns null and the popup runs as before.
+      const native = window.SD.nativeGoogle ? window.SD.nativeGoogle() : null;
+      const result = native
+        ? await fb.signInWithCredential(auth,fb.GoogleAuthProvider.credential(await native))
+        : await fb.signInWithPopup(auth,new fb.GoogleAuthProvider());
       if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
     } finally { interactive=false; }
   },
