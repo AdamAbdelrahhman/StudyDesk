@@ -57,12 +57,17 @@ def nodes():
         if not m:
             continue
         x1, y1, x2, y2 = (int(v) for v in m.groups())
+        w, h = x2 - x1, y2 - y1
+        if w < 8 or h < 8:
+            continue
         out.append(
             {
                 "text": text,
                 "cx": (x1 + x2) // 2,
                 "cy": (y1 + y2) // 2,
-                "area": max(1, (x2 - x1) * (y2 - y1)),
+                "top": y1,
+                "h": h,
+                "area": w * h,
             }
         )
     return out
@@ -112,6 +117,30 @@ def tap_xy(x, y, wait=1.6, label=""):
     time.sleep(wait)
 
 
+def focus_field(label_text, wait=3):
+    """Tap a field through its label, then just below the label if the
+    keyboard did not come up (the label text is small and the field sits under
+    it)."""
+    node = find(label_text)
+    if not node:
+        log("MISS field label '%s'" % label_text)
+        return False
+    adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
+    log("tap label '%s' at %d,%d" % (label_text, node["cx"], node["cy"]))
+    time.sleep(wait)
+    if ime_shown():
+        return True
+    y = node["top"] + node["h"] + int(node["h"] * 1.4)
+    adb("shell", "input", "tap", str(node["cx"]), str(y))
+    log("tap field under '%s' at %d,%d" % (label_text, node["cx"], y))
+    time.sleep(wait)
+    return ime_shown()
+
+
+def ime_shown():
+    return "mInputShown=true" in adb("shell", "dumpsys", "input_method")
+
+
 def keyboard_state(tag):
     ime = adb("shell", "dumpsys", "input_method")
     shown = re.findall(r"mInputShown=(\w+)", ime)
@@ -137,9 +166,9 @@ def main():
     adb("shell", "wm", "size", "1080x2400")
     adb("shell", "wm", "density", "420")
     time.sleep(1)
-    m = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
-    if m:
-        SCREEN[0], SCREEN[1] = int(m.group(1)), int(m.group(2))
+    sizes = [(int(a), int(b)) for a, b in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))]
+    if sizes:
+        SCREEN[0], SCREEN[1] = max(sizes)
     log("screen %dx%d" % (SCREEN[0], SCREEN[1]))
     log("imes: " + adb("shell", "ime", "list", "-s").replace("\n", " "))
 
@@ -187,8 +216,14 @@ def main():
     shot("04-private-dialog")
     dump("04-private-dialog")
 
-    # Focus the subject field through its label, the way a finger would.
-    tap_text("subject", wait=3)
+    if not wait_for("start time", 20):
+        log("the private lesson dialog did not open")
+        shot("04b-dialog-missing")
+        dump("04b-dialog-missing")
+        return 4
+
+    # Focus the subject field the way a finger would.
+    focus_field("subject")
     keyboard_state("subject")
     shot("05-private-keyboard-subject")
     dump("05-private-keyboard-subject")
@@ -199,7 +234,7 @@ def main():
     shot("06-private-typed")
     dump("06-private-typed")
 
-    tap_text("length", wait=3)
+    focus_field("length")
     keyboard_state("length")
     shot("07-private-keyboard-length")
     dump("07-private-keyboard-length")
