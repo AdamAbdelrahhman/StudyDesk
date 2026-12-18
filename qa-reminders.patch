@@ -3194,10 +3194,10 @@ index 0000000..cdd256e
 +})();
 diff --git a/tests/android-lesson-logcat.cjs b/tests/android-lesson-logcat.cjs
 new file mode 100644
-index 0000000..6fe0007
+index 0000000..e765638
 --- /dev/null
 +++ b/tests/android-lesson-logcat.cjs
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,60 @@
 +/* Isolated emulator runner: real Android alarm, no WebView debugger dependency. */
 +const {execFileSync}=require('node:child_process');
 +const assert=require('node:assert/strict');
@@ -3214,7 +3214,16 @@ index 0000000..6fe0007
 +  adb('shell','pm','grant',app,'android.permission.POST_NOTIFICATIONS');
 +  adb('shell','cmd','appops','set',app,'SCHEDULE_EXACT_ALARM','allow');
 +  adb('logcat','-c');
-+  adb('shell','am','start','-W','-n',app+'/.MainActivity');
++  const component=adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',app).split('\n').at(-1);
++  assert(component.startsWith(app+'/'),'could not find installed launcher activity: '+component);
++  console.log('Activity start:',adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',component));
++  await sleep(3500);
++  const launch=adb('shell','dumpsys','activity','activities').split('\n').filter(l=>/topResumedActivity|mResumedActivity/.test(l));
++  console.log('Foreground after launch:',launch.join(' | '));
++  if(!launch.some(l=>l.includes(app))){
++    console.error('Android crash buffer:',adb('logcat','-b','crash','-d','-v','brief'));
++    throw Error('StudyDesk did not stay in foreground after launch');
++  }
 +  let evidence;const seen=new Set();
 +  for(let i=0;i<49&&!evidence;i++){
 +    const records=adb('logcat','-d','-v','brief','-s','Capacitor/Console:V','chromium:V').split('\n');
@@ -3246,7 +3255,7 @@ index 0000000..6fe0007
 +  console.log('Observed the expected Android notification with StudyDesk closed and Wi-Fi/mobile data off.');
 +})().catch(e=>{
 + console.error(e);
-+ try{console.error(adb('logcat','-d','-t','300').split('\n').filter(x=>/Capacitor|AndroidRuntime|chromium|StudyDesk|notification|alarm/i.test(x)).slice(-40).join('\n'));capture('qa-failure.png');}catch(err){console.error(err.message);}
++ try{const log=adb('logcat','-d','-v','brief'); fs.writeFileSync('qa-android-log.txt',log); console.error(adb('logcat','-b','crash','-d','-v','brief')); console.error(log.split('\n').filter(x=>/Capacitor|AndroidRuntime|chromium|StudyDesk|notification|alarm/i.test(x)).slice(-110).join('\n'));capture('qa-failure.png');}catch(err){console.error(err.message);}
 + process.exit(1);
 +});
 diff --git a/tests/android-lesson-qa.cjs b/tests/android-lesson-qa.cjs
