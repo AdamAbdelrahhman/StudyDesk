@@ -11,15 +11,13 @@ on:
     branches: [main]
     paths:
       - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
       - 'www/**'
       - 'android/**'
       - '.github/workflows/android-apk.yml'
 
 concurrency:
   group: android-apk
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -48,7 +46,7 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
 
       - name: Install npm dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
