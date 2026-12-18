@@ -1679,7 +1679,10 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
 
 /* ---- small screens ---- */
 @media (max-width:640px){
-  .srcfan .fan{height:26px}
+  .srcfan .fanhead{flex-wrap:wrap;gap:4px 10px}
+  .srcfan .fan{height:26px;width:var(--phone-fan)!important;max-width:100%;flex-basis:var(--phone-fan)}
+  .srcfan.on .av{inset-inline-start:calc(var(--i) * 19px)}
+  .srcfan .cnt,.srcfan .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   .srcfan .av{width:24px;height:24px;font-size:10px}
   .swrow .swact{width:44px}
 }
@@ -3753,7 +3756,7 @@ function initApp(){
   /* ================= AI tutor ================= */
   var AI_API = window.STUDYDESK_AI_API || 'https://studydesk-ai-zeta.vercel.app/api/chat';
   var AI_STORE = 'studydesk.ai.v1';
-  var chat = [], chatBusy = false;
+  var chat = [], chatBusy = false, cancelChatRequest = null;
 
   function loadChat(){
     try {
@@ -3847,8 +3850,8 @@ function initApp(){
   }
 
   function chatBridge(){
-    var scope=window.SD.studyStore.generation();
-    var live=function(){return scope===window.SD.studyStore.generation();};
+    var scope=window.SD.studyStore.generation(), thread=chat;
+    var live=function(){return thread===chat && scope===window.SD.studyStore.generation();};
     return {
       chat: chat,
       live: live,
@@ -3857,6 +3860,7 @@ function initApp(){
       paint: function(){if(live()) paintChat();},
       busy: function(){ return chatBusy; },
       setBusy: function(v){ if(live()) chatBusy = !!v; },
+      setCancel: function(fn){ if(live()) cancelChatRequest = fn; },
       ctx: chatContext,
       api: AI_API,
       $: $
@@ -3919,6 +3923,10 @@ function initApp(){
      caught on the document instead of on one element. Clear is a plain tap: it
      was wired as a press-and-hold, so a normal tap did nothing. */
   function clearConversation(){
+    if(cancelChatRequest) cancelChatRequest();
+    cancelChatRequest = null;
+    chatBusy = false;
+    if($('chatSend')) $('chatSend').disabled = false;
     chat = [];
     saveChat();
     paintChat();
@@ -3933,12 +3941,15 @@ function initApp(){
   if($('chatChips')) $('chatChips').addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('button') : null;
     if(!b) return;
-    var q = {
+    var en = { 'Explain a lesson':'Explain a lesson. First ask which subject and lesson.', 'Quiz me':'Give me five multiple-choice questions. First ask which lesson.', 'Plan my study day':'Help me plan my study day.', 'Summarise a unit':'Summarise a unit in short bullet points. First ask which unit.' };
+    var ar = {
       'Explain a lesson': 'اشرح لي درس من منهجي ببساطة، وابدأ بسؤال عن المادة والدرس.',
       'Quiz me': 'اعمل لي كويز من 5 أسئلة اختيار من متعدد على درس من اختياري، مع الإجابات في الآخر.',
       'Plan my study day': 'اعمل لي خطة مذاكرة لليوم حسب المواد اللي عندي.',
       'Summarise a unit': 'لخّص لي وحدة كاملة من منهجي في نقاط قصيرة.'
-    }[b.textContent.trim()];
+    };
+    var key = Object.keys(en).find(function(k){ return b.textContent.trim() === SD.T(k); });
+    var q = (SD.lang() === 'ar' ? ar : en)[key];
     var input = $('chatInput');
     if(!input) return;
     input.value = q || b.textContent.trim();
@@ -6102,7 +6113,7 @@ initApp();
 /* ================= AI chat: speed + streaming ================= */
 (function(){
   var SD = window.SD;
-  var CKEY = 'studydesk.ai.cache.v1';
+  var CKEY = 'studydesk.ai.cache.v2';
   var warmed = false;
   var inflight = null;
 
@@ -6192,13 +6203,13 @@ initApp();
       var s = Math.round((Date.now() - started) / 1000);
       label.textContent = SD.T('Thinking') + '… ' + s + 's' + (s > 9 ? ' · ' + SD.T('almost there') : '');
     }, 400);
-    stop.addEventListener('click', function(){
-      if(ctrl) ctrl.abort();
-    });
+    function cancel(){ if(ctrl) ctrl.abort(); }
+    stop.addEventListener('click', cancel);
+    if(b.setCancel) b.setCancel(cancel);
 
     function cleanup(){
       clearInterval(ticker);
-      inflight = null;
+      if(!b.live || b.live()){ inflight = null; if(b.setCancel) b.setCancel(null); }
       if(holder.parentNode) holder.parentNode.removeChild(holder);
       b.setBusy(false);
       if(btn && (!b.live || b.live())) btn.disabled = false;
@@ -6206,6 +6217,7 @@ initApp();
 
     function done(answer, sources, ms){
       cleanup();
+      if(b.live && !b.live()) return;
       b.chat.push({ role: 'assistant', text: answer, sources: sources || [] });
       b.save();
       var node = b.bubble('assistant', answer, sources);
@@ -6221,7 +6233,7 @@ initApp();
       return;
     }
 
-    var body = JSON.stringify({ message: text, history: history, context: trimContext(b.ctx()), stream: true });
+    var body = JSON.stringify({ message: text, history: history, context: trimContext(b.ctx(text)), stream: true });
     fetch(b.api, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
@@ -8414,7 +8426,7 @@ initApp();
     var ctx = {
       quizGeneration: true,
       planner: true,
-      language: replyLangName(lastUserText),
+      language: SD.lang() === 'ar' ? 'Arabic' : 'English',
       grade: 'Secondary 1',
       term: 'Term 1, 2026-2027',
       timezone: 'Africa/Cairo',
@@ -9016,6 +9028,7 @@ initApp();
       var head = el('div', 'fanhead');
       var fan = el('div', 'fan');
       fan.style.width = (26 + (n - 1) * 34 + 6) + 'px';
+      fan.style.setProperty('--phone-fan', (30 + (n - 1) * 19) + 'px');
       items.forEach(function(it, i){
         var av = el('span', 'av', it.n);
         av.style.setProperty('--i', String(i));
