@@ -11533,6 +11533,35 @@ body[data-theme="signal"] #lkCard .lk-tile::before{border-radius:0}
 #sdSettings #lkSetRow:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #sdSettings #lkSetRow .lk-detail{font-variant-numeric:tabular-nums}
 
+
+/* ---------- phone-width fit: nothing clipped at the edges ----------
+   The focus timer's control row is max-content wide inside a centred column,
+   so it ran past the screen and stretched the whole document to ~404px on a
+   360px phone. That widening is what cut the tab strip and pushed the
+   floating AI button off the right edge. Let the row wrap inside the panel,
+   wrap the header controls, and let the tab strip wrap instead of scrolling so
+   no label is ever cut in half. */
+@media (max-width:900px){
+  #p-focus .top-actions{
+    flex-wrap:wrap;justify-content:center;align-items:stretch;
+    width:100%;max-width:100%;margin-left:0;margin-right:0;row-gap:8px;
+  }
+  #p-focus .top-actions>*{flex:1 1 calc(50% - 4px);min-width:0;justify-content:center;text-align:center}
+  #p-focus .top-actions .btn{font-size:9px;letter-spacing:.08em;padding-left:6px;padding-right:6px}
+  .topbar-row .top-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+  .ai-fab{max-width:calc(100% - 32px)}
+  /* leave room under the content so the floating AI button never sits on a
+     control at the end of a page */
+  .page{padding-bottom:96px}
+}
+@media (max-width:560px){
+  .nav{flex-wrap:wrap;overflow:visible;row-gap:0;-webkit-mask-image:none;mask-image:none}
+  .nav a{padding:8px 8px 9px;font-size:9px;letter-spacing:.05em}
+  html[dir="rtl"] .nav a{font-size:9px;letter-spacing:0;padding:8px 8px 9px}
+  .nav-pill{display:none}
+  .nav.nav-pill-ready a.active{border-bottom-color:var(--gold)}
+  .nav-hint{display:none!important}
+}
 </style>
 <script id="lkJs">
 /* ==========================================================================
