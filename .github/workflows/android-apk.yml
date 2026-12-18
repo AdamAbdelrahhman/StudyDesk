@@ -121,7 +121,9 @@ jobs:
           tag_name: apk-latest
           name: StudyDesk Android APK (latest)
           body: |
-            StudyDesk 1.5 (versionCode 6), built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
+            StudyDesk 1.6 (versionCode 7), built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
+
+            The on-screen keyboard no longer covers the private lesson form or the import dialog: the WebView shrinks for the keyboard on Android 15 and up, where the window is edge-to-edge and no longer resized by the system.
 
             Native Google sign-in through Android's Credential Manager, signed with the project's stable keystore.
 
