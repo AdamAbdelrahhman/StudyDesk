@@ -20,7 +20,7 @@ const crypto = require('crypto');
 let webpush = null;
 try { webpush = require('web-push'); } catch (e) { webpush = null; }
 
-const BUILD = 'push-2';
+const BUILD = 'push-1';
 const COL_SUBS = 'sdPushSubs';
 const COL_LIMITS = 'sdPushLimits';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
@@ -86,7 +86,7 @@ async function adminToken() {
   const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const claims = b64url(JSON.stringify({
     iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/firebase.messaging',
+    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit',
     aud: 'https://oauth2.googleapis.com/token',
     iat, exp: iat + 3600
   }));
@@ -337,120 +337,6 @@ async function pushTo(sub, payload) {
   }
 }
 
-/* ---------- FCM (the Android app) ----------
-   A WebView cannot subscribe to Web Push, so the installed app registers an FCM
-   token instead and the channel it asks for decides the notification sound. */
-async function fcmSend(token, payload, channelId) {
-  try {
-    const access = await adminToken();
-    if (!access) return { ok: false, status: 0, error: 'no-service-account' };
-    const r = await fetch('https://fcm.googleapis.com/v1/projects/' + projectId() + '/messages:send', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: { title: payload.title, body: payload.body },
-          data: {
-            url: String(payload.url || './index.html'),
-            lang: String(payload.lang || 'en'),
-            dir: String(payload.dir || 'ltr'),
-            tag: String(payload.tag || 'studydesk')
-          },
-          android: {
-            priority: 'HIGH',
-            notification: {
-              channel_id: String(channelId || 'studydesk_default'),
-              sound: 'default',
-              tag: String(payload.tag || 'studydesk'),
-              icon: 'ic_launcher'
-            }
-          }
-        }
-      })
-    });
-    const text = await r.text();
-    if (r.ok) return { ok: true, status: r.status };
-    let gone = false;
-    try { const j = JSON.parse(text); const e = (j.error && j.error.details || []).map(d => d.errorCode || ''); gone = e.indexOf('UNREGISTERED') >= 0 || e.indexOf('INVALID_ARGUMENT') >= 0; } catch (x) {}
-    return { ok: false, status: r.status, gone, error: text.slice(0, 160) };
-  } catch (e) {
-    return { ok: false, status: 0, error: String((e && e.message) || e).slice(0, 160) };
-  }
-}
-function deliver(sub, payload) {
-  if (sub.kind === 'fcm') {
-    if (!sub.token) return Promise.resolve({ ok: false, status: 0, gone: true, error: 'no-token' });
-    return fcmSend(sub.token, payload, sub.sound);
-  }
-  return pushTo(sub, payload);
-}
-
-/* ---------- lesson reminders ---------- */
-const LEAD_OPTIONS = [10, 15, 30];
-const DEFAULT_LEAD = 15;
-const LESSON_LATE_MAX = 25;   // a reminder more than this late is not worth sending
-const SENT_KEEP = 24;
-
-function lessonLead(sub) {
-  const n = Number(sub && sub.leadMin);
-  return LEAD_OPTIONS.indexOf(n) >= 0 ? n : DEFAULT_LEAD;
-}
-function mutedList(sub) {
-  const m = sub && sub.muted;
-  return Array.isArray(m) ? m.map(String).slice(0, 60) : [];
-}
-function todaysLessons(userDoc, tz) {
-  const today = localParts(tz).date;
-  const sched = rawStore(userDoc, 'schedule');
-  if (!Array.isArray(sched)) return [];
-  return sched
-    .filter(l => l && l.date === today && /^\d{1,2}:\d{2}$/.test(String(l.start || '')))
-    .sort((a, b) => (String(a.start) < String(b.start) ? -1 : 1));
-}
-function hhmm(v) {
-  const p = String(v || '').split(':').map(Number);
-  return (p[0] < 10 ? '0' : '') + p[0] + ':' + (p[1] < 10 ? '0' : '') + p[1];
-}
-function buildLessonMessage(sub, lesson, lead) {
-  const ar = sub.lang === 'ar';
-  const subject = String(lesson.subject || lesson.title || (ar ? 'حصة' : 'Lesson')).slice(0, 60);
-  const time = hhmm(lesson.start);
-  const title = ar
-    ? 'بعد ' + lead + ' دقيقة · ' + subject
-    : 'In ' + lead + ' min · ' + subject;
-  const body = ar
-    ? time + ' · ' + String(lesson.title || subject).slice(0, 80) + ' — استعد وافتح ستادي ديسك.'
-    : time + ' · ' + String(lesson.title || subject).slice(0, 80) + ' — get ready and open StudyDesk.';
-  return {
-    title: clip(title, 90),
-    body: clip(body, 240),
-    lang: ar ? 'ar' : 'en',
-    dir: ar ? 'rtl' : 'ltr',
-    url: './index.html#calendar',
-    tag: 'studydesk-lesson'
-  };
-}
-function dueLesson(sub, userDoc, nowLocal) {
-  const lead = lessonLead(sub);
-  const muted = mutedList(sub);
-  const sent = Array.isArray(sub.sentLessons) ? sub.sentLessons.map(String) : [];
-  const nowMin = minutesBetween('00:00', nowLocal.time);
-  const list = todaysLessons(userDoc, sub.tz);
-  for (const l of list) {
-    const subject = String(l.subject || l.title || '');
-    if (muted.indexOf(subject) >= 0) continue;
-    const at = minutesBetween('00:00', hhmm(l.start)) - lead;
-    const late = nowMin - at;
-    if (late < 0) continue;
-    if (late > LESSON_LATE_MAX) continue;
-    const key = nowLocal.date + '|' + hhmm(l.start) + '|' + subject;
-    if (sent.indexOf(key) >= 0) continue;
-    return { lesson: l, lead, key };
-  }
-  return null;
-}
-
 /* ---------- the scheduled pass ---------- */
 async function runTick() {
   const subs = await listDocs(COL_SUBS, 200);
@@ -475,7 +361,7 @@ async function runTick() {
       try { userDoc = (await readDoc(docName('studydeskUsers', sub.uid))).data; } catch (e) { userDoc = null; }
     }
     const payload = buildMessage(sub, userDoc);
-    const res = await deliver(sub, payload);
+    const res = await pushTo(sub, payload);
     if (res.ok) {
       out.sent++;
       await docTx(entry.name, (cur) => ({
@@ -489,32 +375,6 @@ async function runTick() {
       await docTx(entry.name, (cur) => ({ data: Object.assign({}, cur || sub, { lastError: res.error || ('HTTP ' + res.status), lastErrorAt: new Date().toISOString() }) }));
     }
     out.details.push({ status: res.status, ok: !!res.ok, title: payload.title });
-  }
-
-  /* Lesson reminders: their own pass, so switching the daily reminder off never
-     silences them and vice versa. A lesson that was deleted from the timetable
-     simply is not in the list, so it cannot fire. */
-  for (const entry of subs) {
-    const sub = entry.data;
-    if (!sub || !sub.lessonEnabled || sub.enabled === false) continue;
-    if (sub.kind === 'fcm' ? !sub.token : (!sub.endpoint || !sub.p256dh || !sub.auth)) continue;
-    const nowLocal = localParts(sub.tz);
-    let userDoc = null;
-    if (sub.uid) {
-      try { userDoc = (await readDoc(docName('studydeskUsers', sub.uid))).data; } catch (e) { userDoc = null; }
-    }
-    if (!userDoc) continue;
-    const due = dueLesson(sub, userDoc, nowLocal);
-    if (!due) continue;
-    const payload = buildLessonMessage(sub, due.lesson, due.lead);
-    const res = await deliver(sub, payload);
-    const sent = (Array.isArray(sub.sentLessons) ? sub.sentLessons.map(String) : []).concat([due.key]).slice(-SENT_KEEP);
-    const patch = { sentLessons: sent, lastLessonKey: due.key, lastLessonAt: new Date().toISOString(), lastLessonStatus: res.status };
-    if (res.ok) { out.sent++; out.lessons = (out.lessons || 0) + 1; }
-    else if (res.gone && sub.kind === 'fcm') { await deleteDoc(entry.name); out.removed++; continue; }
-    else { out.failed++; patch.lastError = res.error || ('HTTP ' + res.status); }
-    await docTx(entry.name, (cur) => ({ data: Object.assign({}, cur || sub, patch) }));
-    out.details.push({ status: res.status, ok: !!res.ok, title: payload.title, lesson: true });
   }
   return out;
 }
@@ -558,10 +418,9 @@ module.exports = async function handler(req, res) {
       if (!vapidReady()) return send(res, 503, { code: 'SETUP' });
       if (!(await underLimit('push:sub:' + ip, 40, HOUR))) return send(res, 429, { code: 'RATE' });
       const s = body.subscription || {};
-      const fcmToken = body.kind === 'fcm' ? String(body.token || '').slice(0, 400) : '';
-      const endpoint = fcmToken ? ('fcm:' + sha(fcmToken).slice(0, 32)) : String(s.endpoint || '');
+      const endpoint = String(s.endpoint || '');
       const keys = s.keys || {};
-      if (!fcmToken && (!/^https:\/\//.test(endpoint) || !keys.p256dh || !keys.auth)) return send(res, 400, { code: 'SUB' });
+      if (!/^https:\/\//.test(endpoint) || !keys.p256dh || !keys.auth) return send(res, 400, { code: 'SUB' });
       const uid = body.idToken ? await verifyIdToken(body.idToken) : null;
       if (body.idToken && !uid) return send(res, 401, { code: 'AUTH' });
       const time = /^\d{2}:\d{2}$/.test(String(body.time || '')) ? body.time : '07:00';
@@ -579,12 +438,6 @@ module.exports = async function handler(req, res) {
         auth: String(keys.auth),
         time, tz, lang,
         enabled: true,
-        kind: body.kind === 'fcm' ? 'fcm' : (base.kind || 'webpush'),
-        token: String(body.token || base.token || '').slice(0, 400),
-        lessonEnabled: body.lessonEnabled === undefined ? !!base.lessonEnabled : !!body.lessonEnabled,
-        leadMin: lessonLead({ leadMin: body.leadMin !== undefined ? body.leadMin : base.leadMin }),
-        muted: Array.isArray(body.muted) ? body.muted.map(String).slice(0, 60) : (base.muted || []),
-        sound: String(body.sound || base.sound || 'studydesk_default').slice(0, 60),
         planJson: plan || base.planJson || '',
         createdAt: base.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -622,47 +475,16 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { ok: true, updated: touched });
     }
 
-    if (action === 'prefs') {
-      const uid = body.idToken ? await verifyIdToken(body.idToken) : null;
-      if (body.idToken && !uid) return send(res, 401, { code: 'AUTH' });
-      const endpoint = String(body.endpoint || '');
-      const token = String(body.token || '');
-      const subs = await listDocs(COL_SUBS, 200);
-      const mine = subs.filter(e => {
-        const s = e.data || {};
-        if (endpoint) return s.endpoint === endpoint;
-        if (token) return s.token === token;
-        if (uid) return s.uid === uid;
-        return false;
-      });
-      if (!mine.length) return send(res, 404, { code: 'NOSUB' });
-      const patch = {};
-      if (body.lessonEnabled !== undefined) patch.lessonEnabled = !!body.lessonEnabled;
-      if (body.leadMin !== undefined) patch.leadMin = lessonLead({ leadMin: body.leadMin });
-      if (Array.isArray(body.muted)) patch.muted = body.muted.map(String).slice(0, 60);
-      if (body.sound !== undefined) patch.sound = String(body.sound || 'studydesk_default').slice(0, 60);
-      if (body.enabled !== undefined) patch.enabled = !!body.enabled;
-      if (/^\d{2}:\d{2}$/.test(String(body.time || ''))) patch.time = body.time;
-      patch.updatedAt = new Date().toISOString();
-      for (const entry of mine) {
-        await docTx(entry.name, (cur) => ({ data: Object.assign({}, cur || entry.data, patch) }));
-      }
-      return send(res, 200, Object.assign({ ok: true, updated: mine.length }, patch));
-    }
-
     if (action === 'test') {
       if (!vapidReady()) return send(res, 503, { code: 'SETUP' });
       if (!(await underLimit('push:test:' + ip, 20, HOUR))) return send(res, 429, { code: 'RATE' });
       const uid = body.idToken ? await verifyIdToken(body.idToken) : null;
       if (body.idToken && !uid) return send(res, 401, { code: 'AUTH' });
       const endpoint = String(body.endpoint || '');
-      const token = String(body.token || '');
       const subs = await listDocs(COL_SUBS, 200);
       const targets = subs.filter(e => {
         const s = e.data || {};
-        if (s.enabled === false) return false;
-        if (token) return s.token === token;
-        if (!s.endpoint) return false;
+        if (!s.endpoint || s.enabled === false) return false;
         if (endpoint) return s.endpoint === endpoint;
         return uid ? s.uid === uid : false;
       });
@@ -674,7 +496,7 @@ module.exports = async function handler(req, res) {
         const sub = entry.data;
         const payload = buildMessage(sub, userDoc);
         payload.title = (payload.lang === 'ar' ? 'تجربة · ' : 'Test · ') + payload.title;
-        const r = await deliver(sub, payload);
+        const r = await pushTo(sub, payload);
         if (r.ok) sent++;
         else if (r.gone) await deleteDoc(entry.name);
       }
@@ -699,11 +521,6 @@ module.exports = async function handler(req, res) {
         time: first ? first.time : null,
         tz: first ? first.tz : null,
         lastSentDate: first ? first.lastSentDate || null : null,
-        lessonEnabled: first ? !!first.lessonEnabled : false,
-        leadMin: first ? lessonLead(first) : DEFAULT_LEAD,
-        muted: first ? mutedList(first) : [],
-        sound: first && first.sound ? first.sound : 'studydesk_default',
-        kind: first && first.kind ? first.kind : 'webpush',
         lastSentTime: first && first.lastSentAt ? new Date(first.lastSentAt).toISOString().slice(11, 16) : null,
         error: first && first.lastError ? first.lastError : null
       });
