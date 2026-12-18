@@ -107,14 +107,24 @@ def scroll_to_top(times=4):
 
 
 def tap_steady(needle, wait=1.6, label=None):
-    """Taps the element carrying this text, re-reading the screen once so a
-    page that is still scrolling cannot move the target out from under the
-    tap."""
+    """Taps the element carrying this text. Re-reads the screen first, and
+    scrolls the target up when it sits low, because the floating AI button
+    covers the bottom right corner of every page."""
     label = label or needle
     node = find(needle)
     if not node:
         return False
-    time.sleep(0.5)
+    for attempt in range(4):
+        if node["cy"] < int(SCREEN[1] * 0.80):
+            break
+        log("'%s' sits under the floating button, scrolling it up" % label)
+        swipe_up()
+        time.sleep(0.9)
+        found = find(needle)
+        if not found:
+            return False
+        node = found
+    time.sleep(0.4)
     again = find(needle)
     if again:
         node = again
@@ -239,10 +249,20 @@ def main():
     shot("03-calendar")
     dump("03-calendar")
 
-    if not tap_text("add private lesson", wait=2):
-        shot("03b-no-add-button")
-        dump("03b-no-add-button")
-        return 3
+    for attempt in range(1, 4):
+        if not tap_text("add private lesson", wait=2):
+            shot("03b-no-add-button")
+            dump("03b-no-add-button")
+            return 3
+        if wait_for("start time", 15):
+            break
+        log("the private lesson dialog did not open on attempt %d" % attempt)
+        hide_keyboard()
+        scroll_to_top()
+    else:
+        shot("04b-dialog-missing")
+        dump("04b-dialog-missing")
+        return 4
     shot("04-private-dialog")
     dump("04-private-dialog")
 
