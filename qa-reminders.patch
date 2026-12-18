@@ -2770,7 +2770,7 @@ index 9a5fa87..127f1ac 100644
 +include ':capacitor-local-notifications'
 +project(':capacitor-local-notifications').projectDir = new File('../node_modules/@capacitor/local-notifications/android')
 diff --git a/index.html b/index.html
-index a792937..6d89598 100644
+index a792937..14ebf21 100644
 --- a/index.html
 +++ b/index.html
 @@ -1491,6 +1491,7 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
@@ -2798,7 +2798,19 @@ index a792937..6d89598 100644
    var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
    var sizes=['90%','95%','100%','108%','116%'];
    function prefs(){return SD.prefs.get();}
-@@ -12778,6 +12780,101 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -11568,6 +11570,11 @@ body[data-theme="signal"] #lkCard .lk-tile::before{border-radius:0}
+   #lkCard .lk-stage *,#lkCard .lk-tile::before{animation:none!important}
+ }
+ 
++/* Keep reminder options grouped and readable in a phone-width settings sheet. */
++#sdSettings .lesson-options .set-note{margin:0 0 3px}
++#sdSettings .lesson-options .set-actions{margin-top:0}
++#sdSettings .lesson-options .btn{padding-inline:13px}
++
+ /* settings row wiring */
+ #sdSettings #lkSetRow{cursor:pointer;flex-wrap:nowrap}
+ #sdSettings #lkSetRow .set-right{flex:0 0 36px;width:36px;display:grid;place-items:center;color:var(--muted)}
+@@ -12778,6 +12785,112 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
    };
    SD.reminder = reminder;
  
@@ -2812,7 +2824,17 @@ index a792937..6d89598 100644
 +      return core && c && c.getPlatform && c.getPlatform() === 'android' && c.Plugins && c.Plugins.LocalNotifications;
 +    }
 +    function key(){ return 'sd.android.lesson-alarms.v1.' + (SD.auth && SD.auth.uid && SD.auth.uid() || 'guest'); }
-+    function trustedWorkspace(){ return !SD.auth || !SD.auth.ready || SD.auth.ready()!=='loading'; }
++    var scopeKey='sd.android.lesson-alarm-scope.v1';
++    function trustedWorkspace(){
++      if(!SD.auth || !SD.auth.ready) return false;
++      var phase=SD.auth.ready();
++      if(phase==='ready') return true;
++      if(phase==='loading') return false;
++      // When Firebase cannot load offline, leave an authenticated workspace's
++      // already scheduled alarms alone, rather than switching them to guest.
++      var known=localStorage.getItem(scopeKey);
++      return !known || known.endsWith('.guest');
++    }
 +    function prefs(){
 +      if(!core) return {enabled:false};
 +      try { return core.normalise(JSON.parse(localStorage.getItem(key()) || '{}')); }
@@ -2828,7 +2850,7 @@ index a792937..6d89598 100644
 +      var preference=override || prefs(), workspace=key();
 +      var display=(await p.checkPermissions()).display;
 +      var exact=p.checkExactNotificationSetting ? (await p.checkExactNotificationSetting()).exact_alarm : 'granted';
-+      var plan=preference.enabled && display==='granted' ? core.plan(SD.bridge.lessons(),preference,SD.lang()) : [];
++      var plan=preference.enabled && display==='granted' && exact==='granted' ? core.plan(SD.bridge.lessons(),preference,SD.lang()) : [];
 +      var signature=JSON.stringify([workspace,exact,plan]);
 +      var old=await pendingIds(p), oldIds=new Set(old.map(function(n){return n.id;}));
 +      if(workspace !== key()) return details;
@@ -2847,6 +2869,7 @@ index a792937..6d89598 100644
 +        }
 +        lastSignature=signature;
 +      }
++      localStorage.setItem(scopeKey,workspace);
 +      details={count:plan.length,exact:exact,display:display,error:false};
 +      return details;
 +    }
@@ -2863,7 +2886,7 @@ index a792937..6d89598 100644
 +      return enqueue(async function(){
 +        var current=prefs(), next=core.normalise(Object.assign({},current,patch)), p=plugin();
 +        if(!p || !trustedWorkspace()) throw new Error('unsupported');
-+        if(next.enabled && (await p.checkPermissions()).display!=='granted'){
++        if(patch.enabled === true && (await p.checkPermissions()).display!=='granted'){
 +          if((await p.requestPermissions()).display!=='granted') throw new Error('denied');
 +        }
 +        try { await reconcile(next); store(next); }
@@ -2900,7 +2923,7 @@ index a792937..6d89598 100644
    var planTimer = null;
    function queuePlanSync(){
      if(!reminderPrefs().enabled) return;
-@@ -12819,7 +12916,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12819,7 +12932,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
    SD.settingsExtras = function(api){
      var stack = api.group(L('Notifications', 'الإشعارات'));
      var st = reminderPrefs();
@@ -2911,7 +2934,7 @@ index a792937..6d89598 100644
      if(install.available() && !isStandalone()){
        api.row(stack, 'download', T('Install StudyDesk'), '', function(){
          api.close();
-@@ -12837,8 +12936,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12837,8 +12952,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
      var head = el('div', 'set-group');
      var status = el('p', 'set-note');
      status.textContent = st.enabled
@@ -2922,7 +2945,7 @@ index a792937..6d89598 100644
      box.appendChild(head);
      box.appendChild(status);
  
-@@ -12851,8 +12950,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12851,8 +12966,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
          : (sup.why === 'ios-install'
            ? L2('On iPhone, add StudyDesk to your Home Screen first: Share → Add to Home Screen. Then open it from there and turn the reminder on.',
                 'على الآيفون، ضيف ستادي ديسك للشاشة الرئيسية الأول: مشاركة → إضافة إلى الشاشة الرئيسية. وبعدين افتحه من هناك وشغّل التذكير.')
@@ -2934,7 +2957,7 @@ index a792937..6d89598 100644
        box.appendChild(why);
      }
  
-@@ -12903,6 +13004,64 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12903,6 +13020,64 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
      form.appendChild(actions);
      box.appendChild(form);
  
@@ -2951,7 +2974,7 @@ index a792937..6d89598 100644
 +      });
 +      sw.id='sdLessonToggle'; sw.setAttribute('aria-pressed',String(ls.enabled));
 +      function options(label, values){
-+        var wrap=el('div','set-form'); wrap.appendChild(el('div','set-note',label));
++        var wrap=el('div','set-form lesson-options'); wrap.appendChild(el('div','set-note',label));
 +        var row=el('div','set-actions'); row.style.flexWrap='wrap';
 +        values.forEach(function(v){
 +          var b=el('button','btn '+(v.on?'solid':'quiet'),v.label); b.type='button';
@@ -2984,7 +3007,7 @@ index a792937..6d89598 100644
 +        function statusAlarms(state){
 +          exact.hidden=state.exact!=='denied';
 +          stateNote.textContent=state.display!=='granted' ? L2('Notifications are off in Android settings.', 'الإشعارات مقفولة من إعدادات أندرويد.')
-+            : state.exact==='denied' ? L2('Android may delay reminders until you allow exact timing.', 'أندرويد ممكن يأخّر التذكير لحد ما تسمح بالتوقيت الدقيق.')
++            : state.exact==='denied' ? L2('Allow exact timing in Android before lesson reminders can run.', 'اسمح بالتوقيت الدقيق في أندرويد عشان تذكير الحصص يشتغل.')
 +            : L2('Scheduled for the next 14 days: ','مواعيد التذكير في الـ١٤ يوم الجايين: ')+state.count;
 +        }
 +        exact.addEventListener('click',function(){lessonAlarms.openExact().then(statusAlarms).catch(function(){});});
@@ -3055,7 +3078,7 @@ index 75efe60..cb94394 100644
    "devDependencies": {
 diff --git a/reminder-schedule.js b/reminder-schedule.js
 new file mode 100644
-index 0000000..4c7ed73
+index 0000000..df345dc
 --- /dev/null
 +++ b/reminder-schedule.js
 @@ -0,0 +1,65 @@
@@ -3111,7 +3134,7 @@ index 0000000..4c7ed73
 +      var id=MIN_ID+(hash(x.key)&0xffffff);
 +      while(ids.has(id)) id=id===MAX_ID?MIN_ID:id+1;
 +      ids.add(id);
-+      var at=x.d.toLocaleTimeString(ar?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
++      var at=x.d.toLocaleTimeString(ar?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 +      return {
 +        id:id, title:x.name, body:ar?'الساعة '+at+' · فاضل '+p.lead+' دقيقة'+(x.subject&&x.subject!==x.name?' · '+x.subject:'')
 +          : 'Starts at '+at+' · '+p.lead+' min to go'+(x.subject&&x.subject!==x.name?' · '+x.subject:''),
@@ -3215,3 +3238,39 @@ index 0000000..021a796
 +  fs.writeFileSync('qa-notification.png',execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000}));
 +  console.log('Observed the expected local notification with StudyDesk in the background and Wi-Fi/mobile data off.');
 +})().catch(e=>{console.error(e);process.exit(1);});
+diff --git a/tests/lesson-schedule.spec.cjs b/tests/lesson-schedule.spec.cjs
+new file mode 100644
+index 0000000..5f239a5
+--- /dev/null
++++ b/tests/lesson-schedule.spec.cjs
+@@ -0,0 +1,30 @@
++const {test}=require('node:test');
++const assert=require('node:assert/strict');
++const r=require('../reminder-schedule.js');
++const local=(y,m,d,h,min)=>new Date(y,m-1,d,h,min);
++const slot=(start,title,options={})=>({date:'2026-12-18',start,title,subject:'Physics',...options});
++const prefs={enabled:true,lead:10,sound:r.SOUNDS[2].id};
++
++test('alarm uses lesson name, device wall clock, lead and chosen channel',()=>{
++  const [n]=r.plan([slot('13:20','Refraction')],prefs,'en',local(2026,12,18,13,0));
++  assert.equal(n.title,'Refraction');
++  assert.match(n.body,/13:20.*10 min/);
++  assert.equal(+n.schedule.at,+local(2026,12,18,13,10));
++  assert.equal(n.channelId,'sd_lesson_bell_v1');
++  assert.equal(n.schedule.allowWhileIdle,true);
++  assert(r.ours(n.id));
++});
++test('skip past times, muted and cancelled lessons, days off, invalid dates and dates outside the rolling horizon',()=>{
++  const rows=[slot('13:01','Already too late'),slot('13:22','Cancelled',{cancelled:true}),slot('13:22','Day off',{dayOff:true}),slot('13:22','Muted',{subject:'Arabic'}),slot('13:22','Invalid',{date:'2026-02-30'}),slot('13:22','Not in this fortnight',{date:'2027-01-03'}),slot('13:22','Expires soon')];
++  assert.deepEqual(r.plan(rows,{...prefs,muted:['Arabic']},'en',local(2026,12,18,13,0)).map(x=>x.title),['Expires soon']);
++  assert.equal(r.plan(rows,{...prefs,enabled:false},'en',local(2026,12,18,13,0)).length,0);
++});
++test('midnight, duplicate inputs, simultaneous lessons and stable IDs across language changes',()=>{
++  const a=slot('00:05','First',{date:'2026-12-19'}),b=slot('00:05','Second',{date:'2026-12-19'});
++  const now=local(2026,12,18,23,40);
++  const p=r.plan([a,b,a],prefs,'en',now);
++  const ar=r.plan([a,b,a],prefs,'ar',now);
++  assert.equal(p.length,2);assert.notEqual(p[0].id,p[1].id);
++  assert.equal(+p[0].schedule.at,+local(2026,12,18,23,55));
++  assert.deepEqual(ar.map(x=>x.id),p.map(x=>x.id));
++});
