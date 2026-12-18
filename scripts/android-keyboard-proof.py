@@ -145,17 +145,28 @@ def main():
 
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     adb("logcat", "-c")
-    adb("shell", "am", "force-stop", PKG)
-    time.sleep(1)
-    adb(
-        "shell", "am", "start", "-W", "-n", PKG + "/.MainActivity",
-        "--ez", "studydesk_viewport_probe", "true",
-    )
 
-    if not wait_for("without an account"):
-        log("no guest button on screen; saving what is there")
-        shot("00-no-guest-button")
-        dump("00-no-guest-button")
+    # The app loads the live site, so the emulator needs DNS before it starts.
+    for _ in range(30):
+        if "0% packet loss" in adb("shell", "ping", "-c", "1", "-W", "2", "adamabdelrahhman.github.io"):
+            log("network is up")
+            break
+        time.sleep(2)
+
+    for attempt in range(1, 4):
+        adb("shell", "am", "force-stop", PKG)
+        time.sleep(1)
+        adb(
+            "shell", "am", "start", "-W", "-n", PKG + "/.MainActivity",
+            "--ez", "studydesk_viewport_probe", "true",
+        )
+        if wait_for("without an account", 75):
+            break
+        log("no sign-in screen on attempt %d" % attempt)
+        shot("00-attempt%d" % attempt)
+        dump("00-attempt%d" % attempt)
+    else:
+        log("the app never reached the sign-in screen")
         return 2
     time.sleep(2)
     shot("01-launch")
