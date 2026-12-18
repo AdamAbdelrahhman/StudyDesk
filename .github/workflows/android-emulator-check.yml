@@ -39,59 +39,21 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
-            set -x
             adb shell wm size
             adb install -r app-debug.apk
             adb logcat -c || true
             adb shell am start -W -n com.adamabdelrahhman.studydesk/.MainActivity
             sleep 35
             adb exec-out screencap -p > shot-1-launch.png
-            adb shell uiautomator dump /sdcard/ui1.xml >/dev/null 2>&1 || true
+            adb shell uiautomator dump /sdcard/ui1.xml || true
             adb pull /sdcard/ui1.xml ui1.xml || true
             echo "=== UI dump (first screen) ==="
             cat ui1.xml || true
             echo
-            echo "=== capacitor / plugin / credential log ==="
-            adb logcat -d | grep -i -E "capacitor|googlesignin|credential|chromium.*console" | tail -60 || true
+            echo "=== capacitor / plugin log ==="
+            adb logcat -d | grep -i -E "capacitor|googlesignin|credential" | tail -60 || true
             echo "=== crashes ==="
             adb logcat -d | grep -i -E "AndroidRuntime|FATAL" | tail -20 || true
-
-            # If the login screen is already up, press Continue with Google so the
-            # native flow gets exercised, then capture whatever appears.
-            python3 - <<'PY'
-            import re, subprocess, sys, time
-            try:
-                xml = open('ui1.xml', encoding='utf-8', errors='replace').read()
-            except OSError:
-                sys.exit(0)
-            best = None
-            for m in re.finditer(r'<node[^>]*>', xml):
-                tag = m.group(0)
-                tm = re.search(r'text="([^"]*)"', tag)
-                bm = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-                if not (tm and bm):
-                    continue
-                label = tm.group(1)
-                if re.search(r'google', label, re.I) and not best:
-                    x1, y1, x2, y2 = map(int, bm.groups())
-                    best = ((x1 + x2) // 2, (y1 + y2) // 2, label)
-            if not best:
-                print('No Google control on the first screen; nothing to tap.')
-                sys.exit(0)
-            x, y, label = best
-            print('Tapping %r at %d,%d' % (label, x, y))
-            subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)], check=False)
-            time.sleep(12)
-            subprocess.run('adb exec-out screencap -p > shot-2-google-tap.png', shell=True, check=False)
-            PY
-
-            sleep 3
-            adb exec-out screencap -p > shot-3-after.png
-            adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1 || true
-            adb pull /sdcard/ui2.xml ui2.xml || true
-            echo "=== UI dump (after the tap) ==="
-            cat ui2.xml || true
-            echo
             adb logcat -d > logcat-full.txt || true
 
       - name: Upload screenshots and logs
