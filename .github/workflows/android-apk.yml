@@ -1,115 +1,105 @@
-name: Build signed lesson-reminders test APK
-
-# Builds a sideloadable StudyDesk APK from the Capacitor wrapper.
-# The wrapper loads the live site (see capacitor.config.json), so no web assets
-# need rebuilding here: the app always shows whatever is deployed at
-# https://adamabdelrahhman.github.io/StudyDesk/
-#
-# The build signs with a keystore kept in Actions secrets, not with a throwaway
-# debug key. Google sign-in is bound to the signing certificate's SHA-1 through
-# the Android OAuth client in the Firebase project, so the key has to stay the
-# same from build to build. If the certificate changes, sign-in fails with a
-# developer error until the new SHA-1 is registered in the console.
-
+name: Promote signed StudyDesk 1.4 release
 on:
   workflow_dispatch:
-
 permissions:
-  contents: read
-
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
 jobs:
-  build-apk:
+  promote:
     if: github.ref_name == 'qa/local-reminders'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          path: release-src
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
-
-      - name: Install npm dependencies
+      - name: Apply the reviewed native-only patch to current main
         run: |
-          git apply --check qa-reminders.patch
-          git apply qa-reminders.patch
+          echo 'ec150d9b1556d08775960d3ef550933f5ae705c73e9a6dd31eb8e4491407506d  promote-android.patch' | sha256sum --check --strict
+          git -C release-src apply --check ../promote-android.patch
+          git -C release-src apply ../promote-android.patch
+          cd release-src
+          test -f reminder-schedule.js
+          grep -Fq 'Promise.resolve(plugin().addListener' index.html
+          node -e 'const u=new URL(require("./capacitor.config.json").server.url); if(u.origin!=="https://adamabdelrahhman.github.io" || u.pathname!=="/StudyDesk/" || u.searchParams.get("app")!=="1.4") process.exit(1)'
           npm ci --no-audit --no-fund
-          node -e 'const fs=require("fs"), p="capacitor.config.json", c=require("./"+p); const u=new URL(c.server.url); u.searchParams.set("app","1.3"); c.server.url=u.toString(); fs.writeFileSync(p,JSON.stringify(c));' 
-
-      - name: Sync Capacitor Android project
-        run: npx cap sync android
-
-      - name: Restore the signing keystore
+          npx cap sync android
+      - name: Restore the existing signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.STUDYDESK_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "::error::Add the repository secret STUDYDESK_KEYSTORE_BASE64 (base64 of the .jks) first."
-            exit 1
-          fi
+          test -n "$KEYSTORE_BASE64"
+          umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studydesk.jks"
           echo "STUDYDESK_KEYSTORE=$RUNNER_TEMP/studydesk.jks" >> "$GITHUB_ENV"
-          echo "Keystore restored ($(stat -c%s "$RUNNER_TEMP/studydesk.jks") bytes)."
-
-      - name: Build debug APK
+      - name: Build and verify the 1.4 APK before making changes to main
         env:
           STUDYDESK_KEYSTORE_PASSWORD: ${{ secrets.STUDYDESK_KEYSTORE_PASSWORD }}
           STUDYDESK_KEY_ALIAS: ${{ secrets.STUDYDESK_KEY_ALIAS }}
           STUDYDESK_KEY_PASSWORD: ${{ secrets.STUDYDESK_KEY_PASSWORD }}
         run: |
-          cd android
+          set -euo pipefail
+          cd release-src/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-
-      - name: Inspect APK and check the signing certificate
-        env:
-          STUDYDESK_KEYSTORE_PASSWORD: ${{ secrets.STUDYDESK_KEYSTORE_PASSWORD }}
-          STUDYDESK_KEY_ALIAS: ${{ secrets.STUDYDESK_KEY_ALIAS }}
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/aapt" dump badging "$GITHUB_WORKSPACE/app-debug.apk" > "$RUNNER_TEMP/studydesk-badging.txt"
+          head -1 "$RUNNER_TEMP/studydesk-badging.txt"
+          grep -q "name='com.adamabdelrahhman.studydesk' versionCode='5' versionName='1.4'" "$RUNNER_TEMP/studydesk-badging.txt"
+          "$BT/apksigner" verify --print-certs "$GITHUB_WORKSPACE/app-debug.apk" > "$RUNNER_TEMP/studydesk-signer.txt"
+          grep -F 'Signer #1 certificate SHA-1 digest: 41dc90e48308dfe1dfe831128bffa5e1853a83cb' "$RUNNER_TEMP/studydesk-signer.txt"
+          unzip -p "$GITHUB_WORKSPACE/app-debug.apk" assets/capacitor.plugins.json | grep -F 'com.capacitorjs.plugins.localnotifications.LocalNotificationsPlugin'
+          cd "$GITHUB_WORKSPACE"
+          sha256sum app-debug.apk | tee StudyDesk-1.4.sha256
+      - name: Merge the reviewed native and version changes to main
+        id: promote
         run: |
           set -euo pipefail
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
-          BT="$ANDROID_HOME/build-tools/35.0.0"
-          echo "== file =="
-          ls -l "$APK"
-          echo "== badging =="
-          "$BT/aapt" dump badging "$APK" | head -30
-          echo "== signature =="
-          "$BT/apksigner" verify --print-certs --verbose "$APK"
-          echo "== keystore =="
-          keytool -list -v -keystore "$STUDYDESK_KEYSTORE" -alias "$STUDYDESK_KEY_ALIAS" -storepass "$STUDYDESK_KEYSTORE_PASSWORD" | grep -E 'SHA1:|SHA256:'
-          # Google sign-in only works for a signing certificate registered on the
-          # Android OAuth client, so fail the build instead of shipping an APK
-          # whose SHA-1 the console does not know.
-          ACTUAL=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-          EXPECTED=$(printf '%s' "41:DC:90:E4:83:08:DF:E1:DF:E8:31:12:8B:FF:A5:E1:85:3A:83:CB" | tr -d ':' | tr '[:lower:]' '[:upper:]')
-          echo "APK signing SHA-1 : $ACTUAL"
-          echo "Registered SHA-1  : $EXPECTED"
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::The APK is signed with $ACTUAL but the Android OAuth client is registered for $EXPECTED. Google sign-in would fail with a developer error."
-            exit 1
-          fi
-
-      - name: Stage APK for testing without changing the public latest release
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk StudyDesk-1.3-reminder-test.apk
-          sha256sum StudyDesk-1.3-reminder-test.apk
-      - name: Upload test APK artifact
-        uses: actions/upload-artifact@v4
+          cd release-src
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add android/app/build.gradle android/app/capacitor.build.gradle android/app/src/main/AndroidManifest.xml android/app/src/main/res/raw/studydesk_bell.wav android/app/src/main/res/raw/studydesk_chime.wav android/capacitor.settings.gradle capacitor.config.json package.json package-lock.json
+          git diff --cached --check
+          git restore --worktree android/gradlew
+          git commit -m 'Ship StudyDesk 1.4 with on-device lesson reminders'
+          git fetch origin main
+          git rebase origin/main
+          oldtag=$(git ls-remote --refs origin refs/tags/apk-latest | awk '{print $1}')
+          git tag -f apk-latest HEAD
+          git push --atomic --force-with-lease="refs/tags/apk-latest:$oldtag" origin HEAD:refs/heads/main refs/tags/apk-latest:refs/tags/apk-latest
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Replace the canonical public APK
+        uses: softprops/action-gh-release@v2
         with:
-          name: StudyDesk-1.3-reminder-test
-          path: StudyDesk-1.3-reminder-test.apk
-          if-no-files-found: error
-          retention-days: 3
+          tag_name: apk-latest
+          name: StudyDesk Android 1.4
+          prerelease: false
+          make_latest: true
+          body: |
+            StudyDesk 1.4 (version code 5), built from ${{ steps.promote.outputs.commit }}.
+
+            Lesson reminders are now in the normal Android build. They run on the phone and let you choose a lead time and sound. Allow StudyDesk notifications and Android exact timing if prompted.
+
+            This APK uses the same signing key as 1.1 and the 1.3 trial. Install it over either one. Do not uninstall those versions first. The existing website and browser daily-summary behavior are unchanged.
+          files: |
+            app-debug.apk
+            StudyDesk-1.4.sha256
+          fail_on_unmatched_files: true
