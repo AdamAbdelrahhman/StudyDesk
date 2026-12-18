@@ -42,7 +42,15 @@ def shot(name):
 
 
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    # uiautomator refuses to dump while a dialog is animating, and then the
+    # file on the device is the previous screen. Delete it first so a failed
+    # dump can never be mistaken for the current one.
+    for attempt in range(3):
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")
+        out = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        if "dumped to" in out:
+            break
+        time.sleep(1)
     raw = adb("exec-out", "cat", "/sdcard/ui.xml")
     if not raw.strip():
         return []
@@ -300,19 +308,27 @@ def main():
     shot("10-import-dialog")
     dump("10-import-dialog")
 
-    # The import dialog is a tall sheet: the paste box sits under the hint and
-    # the choose-file row. Tap down the middle of it until the keyboard comes
-    # up, checking the dialog is still open each time (a tap on the backdrop
-    # would close it).
-    for share in (0.42, 0.47, 0.52, 0.57, 0.37, 0.62):
-        if not find("choose file"):
-            log("the import dialog is not open")
-            shot("10b-import-dialog-missing")
-            dump("10b-import-dialog-missing")
-            return 5
-        tap_xy(SCREEN[0] // 2, int(SCREEN[1] * share), wait=2.5, label="import paste box %.2f" % share)
-        if ime_shown():
-            break
+    # The import dialog is a tall sheet: the paste box sits under the file
+    # drop zone, so scroll inside it until the box is on screen, then tap it.
+    if not (find("drop a file here") or find("import schedule")):
+        log("the import dialog is not open")
+        shot("10b-import-dialog-missing")
+        dump("10b-import-dialog-missing")
+        return 5
+    for attempt in range(4):
+        box = find("date,start,end")
+        if box:
+            tap_xy(box["cx"], box["cy"], wait=2.5, label="import paste box")
+            if ime_shown():
+                break
+        log("paste box not on screen yet, scrolling the dialog")
+        swipe_up()
+        time.sleep(1.2)
+    else:
+        for share in (0.55, 0.62, 0.68):
+            tap_xy(SCREEN[0] // 2, int(SCREEN[1] * share), wait=2.5, label="import paste box %.2f" % share)
+            if ime_shown():
+                break
     keyboard_state("import")
     shot("11-import-keyboard")
     dump("11-import-keyboard")
