@@ -2770,7 +2770,7 @@ index 9a5fa87..127f1ac 100644
 +include ':capacitor-local-notifications'
 +project(':capacitor-local-notifications').projectDir = new File('../node_modules/@capacitor/local-notifications/android')
 diff --git a/index.html b/index.html
-index a792937..14ebf21 100644
+index a792937..a617739 100644
 --- a/index.html
 +++ b/index.html
 @@ -1491,6 +1491,7 @@ html[dir="rtl"] .field[aria-invalid="true"]{box-shadow:0 0 0 3px rgba(196,121,10
@@ -2810,7 +2810,7 @@ index a792937..14ebf21 100644
  /* settings row wiring */
  #sdSettings #lkSetRow{cursor:pointer;flex-wrap:nowrap}
  #sdSettings #lkSetRow .set-right{flex:0 0 36px;width:36px;display:grid;place-items:center;color:var(--muted)}
-@@ -12778,6 +12785,112 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12778,6 +12785,116 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
    };
    SD.reminder = reminder;
  
@@ -2903,9 +2903,13 @@ index a792937..14ebf21 100644
 +    SD.onLangChange=function(){ if(typeof previous==='function') previous(); refresh(); };
 +    if(plugin()) {
 +      refresh();
-+      plugin().addListener('localNotificationActionPerformed',function(event){
-+        if(event && event.notification && event.notification.extra && event.notification.extra.source==='lesson') SD.bridge.show('calendar');
-+      }).catch(function(){});
++      // The direct Android bridge returns a listener handle, while the web
++      // package can return a Promise. Neither should block reminder startup.
++      try {
++        Promise.resolve(plugin().addListener('localNotificationActionPerformed',function(event){
++          if(event && event.notification && event.notification.extra && event.notification.extra.source==='lesson') SD.bridge.show('calendar');
++        })).catch(function(){});
++      } catch(e) { /* Opening the calendar is optional; the alarms still work. */ }
 +    }
 +    return { supported:function(){return !!plugin();}, prefs:prefs, change:change,
 +      state:function(){return details;},
@@ -2923,7 +2927,7 @@ index a792937..14ebf21 100644
    var planTimer = null;
    function queuePlanSync(){
      if(!reminderPrefs().enabled) return;
-@@ -12819,7 +12932,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12819,7 +12936,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
    SD.settingsExtras = function(api){
      var stack = api.group(L('Notifications', 'الإشعارات'));
      var st = reminderPrefs();
@@ -2934,7 +2938,7 @@ index a792937..14ebf21 100644
      if(install.available() && !isStandalone()){
        api.row(stack, 'download', T('Install StudyDesk'), '', function(){
          api.close();
-@@ -12837,8 +12952,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12837,8 +12956,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
      var head = el('div', 'set-group');
      var status = el('p', 'set-note');
      status.textContent = st.enabled
@@ -2945,7 +2949,7 @@ index a792937..14ebf21 100644
      box.appendChild(head);
      box.appendChild(status);
  
-@@ -12851,8 +12966,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12851,8 +12970,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
          : (sup.why === 'ios-install'
            ? L2('On iPhone, add StudyDesk to your Home Screen first: Share → Add to Home Screen. Then open it from there and turn the reminder on.',
                 'على الآيفون، ضيف ستادي ديسك للشاشة الرئيسية الأول: مشاركة → إضافة إلى الشاشة الرئيسية. وبعدين افتحه من هناك وشغّل التذكير.')
@@ -2957,7 +2961,7 @@ index a792937..14ebf21 100644
        box.appendChild(why);
      }
  
-@@ -12903,6 +13020,64 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
+@@ -12903,6 +13024,64 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
      form.appendChild(actions);
      box.appendChild(form);
  
