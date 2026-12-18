@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>StudyDesk — Your study overview</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0A09'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%23C9A96A'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="./manifest.json">
@@ -467,10 +467,12 @@ select.field option{background:#141210;color:var(--text)}
 .empty{line-height:1.65}
 
 /* ---------- import modal ---------- */
-.overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,5,4,.74);backdrop-filter:blur(6px)}
+/* the overlay tracks the visual viewport, so an open dialog stays above the
+   on-screen keyboard instead of sitting under it */
+.overlay{position:fixed;left:0;right:0;top:var(--sd-vvtop,0px);bottom:auto;height:var(--sd-vvh,100%);z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,5,4,.74);backdrop-filter:blur(6px)}
 .overlay[hidden]{display:none}
 .modal{
-  width:100%;max-width:680px;max-height:88vh;overflow:auto;
+  width:100%;max-width:680px;max-height:min(88vh,100%);overflow:auto;overscroll-behavior:contain;
   background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
   padding:24px 24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.65);
 }
@@ -516,6 +518,38 @@ textarea.field{width:100%;min-height:92px;resize:vertical;font-family:ui-monospa
 .priv-form .field{width:100%}
 .priv-err{font-size:11.5px;color:var(--red);margin-top:10px}
 .priv-err:empty{display:none}
+/* the arrow on the subject field is a real button that opens the list */
+.priv-subject{position:relative;display:block}
+.priv-subject .field{padding-right:48px}
+.priv-pick{
+  position:absolute;top:0;right:0;height:100%;width:46px;min-height:36px;
+  display:grid;place-items:center;border:0;border-left:1px solid var(--line-soft);
+  border-radius:0 9px 9px 0;background:transparent;color:var(--muted);
+  font-size:10px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.priv-pick:hover,.priv-pick:focus-visible{color:var(--gold-bright);background:rgba(201,169,106,.1);outline:none}
+.priv-pick[aria-expanded="true"]{color:var(--gold-bright);background:rgba(201,169,106,.14)}
+html[dir="rtl"] .priv-subject .field{padding-right:12px;padding-left:48px}
+html[dir="rtl"] .priv-pick{right:auto;left:0;border-left:0;border-right:1px solid var(--line-soft);border-radius:9px 0 0 9px}
+.priv-picks{
+  position:absolute;z-index:6;left:0;right:0;top:calc(100% + 6px);display:none;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:6px;
+  box-shadow:0 22px 50px rgba(0,0,0,.55);max-height:min(224px,38vh);overflow:auto;overscroll-behavior:contain;
+}
+.priv-picks.open{display:block}
+.priv-picks.up{top:auto;bottom:calc(100% + 6px)}
+.priv-picks .hd{padding:6px 8px 8px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+.priv-picks button{
+  display:block;width:100%;text-align:start;padding:12px;border:0;border-radius:8px;
+  background:transparent;color:var(--text);font:400 13px/1.25 var(--sans);cursor:pointer;
+}
+.priv-picks button:hover,.priv-picks button:focus-visible{background:rgba(201,169,106,.12);outline:none}
+.priv-picks button[aria-selected="true"]{color:var(--gold-bright)}
+.priv-picks .none{padding:12px;color:var(--muted-2);font-size:12px;line-height:1.5}
+body[data-theme="signal"] .priv-picks{border:2px solid #0B0B0B;border-radius:0}
+body[data-theme="signal"] .priv-picks button{border-radius:0}
+/* a field being typed in keeps clear of the sticky footer and the keyboard */
+.overlay .modal .field,.overlay .dlg .field,.overlay .modal button,.overlay .dlg button{scroll-margin-block:72px}
 @media (max-width:640px){.priv-form{grid-template-columns:1fr}}
 input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cursor:pointer}
 .btn[disabled]{opacity:.38;cursor:not-allowed;transform:none;pointer-events:none}
@@ -539,7 +573,9 @@ input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;margin:0;cu
 }
 @media (max-width:640px){
   .overlay{padding:0;align-items:flex-end}
-  .modal{max-width:none;max-height:92vh;border-radius:16px 16px 0 0;padding:18px 16px 18px}
+  .modal{max-width:none;max-height:100%;border-radius:16px 16px 0 0;padding:18px 16px 18px}
+  .priv-form .field{min-height:44px;padding-top:11px;padding-bottom:11px}
+  .priv-pick{width:48px}
   .sess{gap:10px}
   .sess .t{flex:0 0 62px;font-size:13px}
   .sess .m b{font-size:12.5px}
@@ -1373,7 +1409,7 @@ body.has-overlay{overflow:hidden}
 .dlg{
   width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line);
   border-radius:16px;box-shadow:var(--elev-3);padding:22px 22px 18px;
-  max-height:calc(100vh - 48px);overflow:auto;
+  max-height:100%;overflow:auto;overscroll-behavior:contain;
 }
 .dlg-head{display:flex;gap:13px;align-items:flex-start}
 .dlg-med{
@@ -2675,8 +2711,11 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         </div>
         <div class="priv-form">
           <label class="full">Subject
-            <input class="field" id="privSubject" type="text" maxlength="80" placeholder="Physics" list="privSubjectList" autocomplete="off">
-            <datalist id="privSubjectList"></datalist>
+            <span class="priv-subject">
+              <input class="field" id="privSubject" type="text" maxlength="80" placeholder="Physics" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="privPicks" aria-autocomplete="list">
+              <button class="priv-pick" id="privSubjectPick" type="button" aria-label="Show subject choices" aria-haspopup="listbox" aria-controls="privPicks" aria-expanded="false" title="Show subject choices">▾</button>
+              <div class="priv-picks" id="privPicks" role="listbox" aria-label="Subjects"></div>
+            </span>
           </label>
           <label>Repeat
             <select class="field" id="privRepeat">
@@ -3380,18 +3419,83 @@ function initApp(){
     });
   }
 
-  function fillPrivSubjects(){
-    var list = $('privSubjectList');
-    if(!list) return;
+  /* The subject field is a text box with a real list button beside it: the
+     arrow opens the timetable subjects, and typing still adds a new one. */
+  function privSubjectNames(){
     var seen = {}, names = [];
     lessons.forEach(function(l){ if(l.subject && !seen[l.subject]){ seen[l.subject] = 1; names.push(l.subject); } });
     privateRules.forEach(function(r){ if(r.subject && !seen[r.subject]){ seen[r.subject] = 1; names.push(r.subject); } });
-    list.innerHTML = '';
-    names.sort().slice(0, 40).forEach(function(n){
-      var o = doc.createElement('option');
-      o.value = n;
-      list.appendChild(o);
+    return names.sort(function(a, b){ return a.localeCompare(b); });
+  }
+  function fillPrivSubjects(){
+    var box = $('privPicks');
+    if(!box) return;
+    var typed = String(($('privSubject') && $('privSubject').value) || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var names = privSubjectNames().filter(function(n){ return !typed || n.toLowerCase().indexOf(typed) !== -1; });
+    box.innerHTML = '';
+    var hd = doc.createElement('div');
+    hd.className = 'hd';
+    hd.textContent = pt('Your subjects');
+    if(names.length) box.appendChild(hd);
+    if(!names.length){
+      var none = doc.createElement('div');
+      none.className = 'none';
+      none.textContent = pt('No subject to pick yet. Type the subject name.');
+      box.appendChild(none);
+      return;
+    }
+    names.slice(0, 40).forEach(function(n){
+      var b = doc.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', ($('privSubject') && $('privSubject').value === n) ? 'true' : 'false');
+      b.textContent = n;
+      b.addEventListener('click', function(){ pickPrivSubject(n); });
+      box.appendChild(b);
     });
+  }
+  function privPicksOpen(){
+    var box = $('privPicks');
+    return !!(box && box.classList.contains('open'));
+  }
+  function openPrivPicks(){
+    var box = $('privPicks'), btn = $('privSubjectPick'), inp = $('privSubject');
+    if(!box || !btn) return;
+    box.classList.remove('up');
+    fillPrivSubjects();
+    box.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    if(inp) inp.setAttribute('aria-expanded', 'true');
+    /* the list stops short of the Save row, and opens upward when there is
+       more room above the field than below it */
+    box.style.maxHeight = '';
+    var panel = box.closest ? box.closest('.modal') : null;
+    if(panel && inp){
+      var mr = panel.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+      var foot = panel.querySelector('.modal-foot');
+      var limit = foot ? foot.getBoundingClientRect().top : mr.bottom;
+      var below = Math.max(0, limit - ir.bottom - 12);
+      var above = Math.max(0, ir.top - mr.top - 12);
+      if(below < 150 && above > below){
+        box.classList.add('up');
+        box.style.maxHeight = Math.min(above, 224) + 'px';
+      } else {
+        box.style.maxHeight = Math.min(below, 224) + 'px';
+      }
+    }
+    try { box.scrollIntoView({ block: 'nearest' }); } catch(e){}
+  }
+  function closePrivPicks(){
+    var box = $('privPicks'), btn = $('privSubjectPick'), inp = $('privSubject');
+    if(box) box.classList.remove('open');
+    if(btn) btn.setAttribute('aria-expanded', 'false');
+    if(inp) inp.setAttribute('aria-expanded', 'false');
+  }
+  function pickPrivSubject(name){
+    var inp = $('privSubject');
+    if(inp) inp.value = name;
+    closePrivPicks();
+    if(inp){ try { inp.focus({ preventScroll: true }); } catch(e){ try { inp.focus(); } catch(e2){} } }
   }
 
   function syncPrivForm(){
@@ -3416,6 +3520,7 @@ function initApp(){
     if($('privMins')) $('privMins').value = r ? String(r.mins) : '60';
     if($('privError')) $('privError').textContent = '';
     fillPrivSubjects();
+    closePrivPicks();
     syncPrivForm();
     ov.hidden = false;
     if($('privSubject')) setTimeout(function(){ try { $('privSubject').focus(); } catch(e){} }, 80);
@@ -3424,6 +3529,7 @@ function initApp(){
   function closePrivate(){
     var ov = $('privOverlay');
     if(ov) ov.hidden = true;
+    closePrivPicks();
     privEditing = null;
   }
 
@@ -3468,6 +3574,22 @@ function initApp(){
   if($('privCancel')) $('privCancel').addEventListener('click', closePrivate);
   if($('privSave')) $('privSave').addEventListener('click', commitPrivate);
   if($('privRepeat')) $('privRepeat').addEventListener('change', syncPrivForm);
+  if($('privSubjectPick')) $('privSubjectPick').addEventListener('click', function(e){
+    e.preventDefault();
+    if(privPicksOpen()) closePrivPicks(); else openPrivPicks();
+  });
+  if($('privSubject')){
+    $('privSubject').addEventListener('input', function(){ if(privPicksOpen()) fillPrivSubjects(); });
+    $('privSubject').addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && privPicksOpen()){ e.stopPropagation(); closePrivPicks(); }
+    });
+  }
+  doc.addEventListener('click', function(e){
+    if(!privPicksOpen()) return;
+    var t = e.target;
+    if(t && t.closest && (t.closest('#privPicks') || t.closest('#privSubjectPick') || t.closest('#privSubject'))) return;
+    closePrivPicks();
+  });
   (function(){
     var ov = $('privOverlay');
     if(ov) ov.addEventListener('click', function(e){ if(e.target === ov) closePrivate(); });
@@ -4556,6 +4678,7 @@ initApp();
     'Import schedule':'استيراد الجدول','Drop your timetable in once and the calendar fills itself. Choose a CSV or JSON file, or paste the rows below.':'ارمي جدولك هنا مرة واحدة والكالندر هيتعبأ لوحده. اختار ملف PDF أو CSV أو JSON، أو الصق السطور تحت.',
     'Private lessons':'دروس خصوصية','Private lesson':'درس خصوصي','Private':'خصوصي','private lesson':'درس خصوصي','private lessons':'دروس خصوصية','private':'خصوصي',
     '＋ Add private lesson':'＋ ضيف درس خصوصي','Add a private lesson':'ضيف درس خصوصي','Edit the private lesson':'عدّل الدرس الخصوصي',
+    'Show subject choices':'اعرض المواد','Subjects':'المواد','Your subjects':'المواد بتاعتك','No subject to pick yet. Type the subject name.':'مفيش مواد تختار منها لسه. اكتب اسم المادة.',
     'A lesson you take outside school. It sits on its own list, so importing your timetable never touches it.':'درس بتاخده بره المدرسة. ليه لستة لوحده، فاستيراد الجدول مش بيلمسه.',
     'The lessons you take outside school':'الدروس اللي بتاخدها بره المدرسة','From your private lessons':'من دروسك الخصوصية',
     'No private lessons yet':'لسه مفيش دروس خصوصية','Add your private lessons and they show up in your day and your calendar.':'ضيف دروسك الخصوصية وهتظهر في يومك وفي الكالندر.',
@@ -7758,6 +7881,56 @@ initApp();
     scan();
   }
 
+  /* ================= on-screen keyboard =================
+     The open dialog lives inside the visual viewport, so the keyboard cannot
+     cover it, and the field being typed in is scrolled clear of the footer. */
+  function keepDialogsInView(){
+    var root = doc.documentElement, vv = window.visualViewport;
+    function openOverlay(){
+      var list = doc.querySelectorAll('.overlay'), i;
+      for(i = 0; i < list.length; i++){ if(!list[i].hidden) return list[i]; }
+      return null;
+    }
+    function reveal(){
+      var ov = openOverlay();
+      if(!ov) return;
+      var a = doc.activeElement;
+      if(!a || a === doc.body || !ov.contains(a)) return;
+      if(!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+      var box = ov.querySelector('.modal, .dlg');
+      if(!box) return;
+      var foot = box.querySelector('.modal-foot, .dlg-foot');
+      var r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
+      var limit = foot ? Math.min(b.bottom, foot.getBoundingClientRect().top) : b.bottom;
+      var gap = 16;
+      if(r.bottom > limit - gap) box.scrollTop += (r.bottom - limit + gap);
+      else if(r.top < b.top + gap) box.scrollTop -= (b.top + gap - r.top);
+    }
+    function sync(){
+      var ov = openOverlay();
+      if(!ov){
+        root.style.removeProperty('--sd-vvh');
+        root.style.removeProperty('--sd-vvtop');
+        return;
+      }
+      root.style.setProperty('--sd-vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px');
+      root.style.setProperty('--sd-vvtop', Math.round(vv ? vv.offsetTop : 0) + 'px');
+      reveal();
+    }
+    function settle(){ sync(); setTimeout(sync, 260); }
+    if(vv){
+      vv.addEventListener('resize', settle);
+      vv.addEventListener('scroll', sync);
+    }
+    window.addEventListener('resize', settle);
+    doc.addEventListener('focusin', function(e){
+      if(e.target && e.target.closest && e.target.closest('.overlay')) settle();
+    });
+    doc.addEventListener('focusout', function(){ setTimeout(sync, 150); });
+    try { new MutationObserver(sync).observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch(e){}
+    sync();
+  }
+
   /* ================= dialogs ================= */
   function dialog(opts){
     opts = opts || {};
@@ -8080,6 +8253,7 @@ initApp();
   function init(){
     function safe(fn, name){ try { fn(); } catch(e){ if(window.console) console.warn('cmp:' + name, e); } }
     safe(watchOverlays, 'overlays');
+    safe(keepDialogsInView, 'dialogViewport');
     safe(initTooltips, 'tooltips');
     safe(initValidation, 'validation');
     safe(initToast, 'toast');
