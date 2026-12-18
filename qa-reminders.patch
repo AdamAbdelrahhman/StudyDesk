@@ -3194,20 +3194,22 @@ index 0000000..cdd256e
 +})();
 diff --git a/tests/android-lesson-logcat.cjs b/tests/android-lesson-logcat.cjs
 new file mode 100644
-index 0000000..8a2354c
+index 0000000..6fe0007
 --- /dev/null
 +++ b/tests/android-lesson-logcat.cjs
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,51 @@
 +/* Isolated emulator runner: real Android alarm, no WebView debugger dependency. */
 +const {execFileSync}=require('node:child_process');
 +const assert=require('node:assert/strict');
 +const fs=require('node:fs');
-+const app='com.adamabdelrahman.studydesk';
++const {appId:app}=require('../capacitor.config.json');
 +const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 +function adb(...args){return execFileSync('adb',args,{encoding:'utf8',timeout:20000,maxBuffer:12*1024*1024}).trim();}
 +function capture(path){fs.writeFileSync(path,execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000}));}
 +(async()=>{
-+  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');
++  const installed=adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');
++  assert(/Success/.test(installed) && adb('shell','pm','path',app).includes('package:'),'built package did not install: '+app);
++  console.log('Verified package installed:',app);
 +  adb('shell','wm','size','720x1560');adb('shell','wm','density','320');
 +  adb('shell','pm','grant',app,'android.permission.POST_NOTIFICATIONS');
 +  adb('shell','cmd','appops','set',app,'SCHEDULE_EXACT_ALARM','allow');
@@ -3249,19 +3251,21 @@ index 0000000..8a2354c
 +});
 diff --git a/tests/android-lesson-qa.cjs b/tests/android-lesson-qa.cjs
 new file mode 100644
-index 0000000..8948c71
+index 0000000..1022128
 --- /dev/null
 +++ b/tests/android-lesson-qa.cjs
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,102 @@
 +/* Runs only on an isolated CI emulator. No Google account or production timetable. */
 +const {execFileSync}=require('node:child_process');
 +const assert=require('node:assert/strict');
 +const fs=require('node:fs');
-+const app='com.adamabdelrahhman.studydesk';
++const {appId:app}=require('../capacitor.config.json');
 +const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 +function adb(...args){return execFileSync('adb',args,{encoding:'utf8',timeout:30000}).trim();}
 +(async()=>{
-+  adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');
++  const installed=adb('install','-r','android/app/build/outputs/apk/debug/app-debug.apk');
++  assert(/Success/.test(installed) && adb('shell','pm','path',app).includes('package:'),'built package did not install: '+app);
++  console.log('Verified package installed:',app);
 +  adb('shell','pm','grant',app,'android.permission.POST_NOTIFICATIONS');
 +  adb('shell','cmd','appops','set',app,'SCHEDULE_EXACT_ALARM','allow');
 +  adb('shell','am','start','-W','-n',app+'/.MainActivity');
@@ -3290,7 +3294,7 @@ index 0000000..8948c71
 +  console.log('CDP handshake:', await evaluate('protocol handshake','document.readyState'));
 +  let ready=false;
 +  for(let i=0;i<45&&!ready;i++){
-+    ready=await evaluate('StudyDesk readiness',`!!(window.SD?.lessonAlarms?.supported() && window.SDLessons && SD.auth?.ready() !== 'loading' && SD.bridge)`);
++    ready=await evaluate('StudyDesk readiness',`!!(window.SD?.lessonAlarms?.supported() && window.SDLessons && typeof SD.auth?.uid==='function' && SD.auth.ready() !== 'loading' && SD.bridge)`);
 +    if(!ready) await sleep(1000);
 +  }
 +  assert(ready,'local reminder feature and guest workspace not ready');
@@ -3306,17 +3310,17 @@ index 0000000..8948c71
 +  })()`);
 +  console.log('Isolated guest timetable:',JSON.stringify(prep));
 +  assert.equal(prep.added,2);assert.equal(prep.selected,false);
-+  const p='Capacitor.Plugins.LocalNotifications', app='SD.lessonAlarms';
++  const p='Capacitor.Plugins.LocalNotifications', lessonControl='SD.lessonAlarms';
 +  async function probe(label, expr){const r=await evaluate(label,expr); console.log(label+': '+JSON.stringify(r));return r;}
 +  assert.equal((await probe('initial pending count',p+'.getPending()')).notifications.length,0);
 +  assert.equal((await probe('notification permission',p+'.checkPermissions()')).display,'granted');
 +  assert.equal((await probe('exact alarm permission',p+'.checkExactNotificationSetting()')).exact_alarm,'granted');
-+  await probe('set lead and bell before opting in',app+'.change({lead:10,sound:SDLessons.SOUNDS[2].id})');
-+  await probe('explicitly enable lesson reminders',app+'.change({enabled:true})');
++  await probe('set lead and bell before opting in',lessonControl+'.change({lead:10,sound:SDLessons.SOUNDS[2].id})');
++  await probe('explicitly enable lesson reminders',lessonControl+'.change({enabled:true})');
 +  assert.equal((await probe('two real pending alarms',p+'.getPending()')).notifications.length,2);
-+  await probe('opt out',app+'.change({enabled:false})');
++  await probe('opt out',lessonControl+'.change({enabled:false})');
 +  assert.equal((await probe('no alarms remain after opt out',p+'.getPending()')).notifications.length,0);
-+  await probe('opt back in, muting Math',app+".change({enabled:true,muted:['Math']})");
++  await probe('opt back in, muting Math',lessonControl+".change({enabled:true,muted:['Math']})");
 +  const evidence=await probe('planned demonstration alarm',`(()=>{
 +    const expected=SDLessons.plan(SD.bridge.lessons(),SD.lessonAlarms.prefs(),'en')[0];
 +    return {title:expected.title,body:expected.body,at:expected.schedule.at.getTime(),id:expected.id,channelId:expected.channelId,exactAlarm:'granted',guest:true};
