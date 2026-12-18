@@ -3791,6 +3791,9 @@ function initApp(){
     var log = $('chatLog');
     if(!log) return null;
     var n = el('div', 'msg ' + (role === 'user' ? 'me' : 'bot'));
+    /* per-message direction: an Arabic reply inside an English UI was laid out
+       left-to-right and its text ran past the bubble's right edge */
+    n.setAttribute('dir', 'auto');
     richText(n, text);
     if(sources && sources.length){
       var s = el('div', 'src');
