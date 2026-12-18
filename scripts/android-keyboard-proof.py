@@ -262,11 +262,19 @@ def main():
     shot("10-import-dialog")
     dump("10-import-dialog")
 
-    node = find("date,start,end")
-    if node:
-        tap_xy(node["cx"], node["cy"], wait=3, label="import textarea")
-    else:
-        tap_xy(SCREEN[0] // 2, int(SCREEN[1] * 0.62), wait=3, label="import textarea (fallback)")
+    # The import dialog is a tall sheet: the paste box sits under the hint and
+    # the choose-file row. Tap down the middle of it until the keyboard comes
+    # up, checking the dialog is still open each time (a tap on the backdrop
+    # would close it).
+    for share in (0.42, 0.47, 0.52, 0.57, 0.37, 0.62):
+        if not find("choose file"):
+            log("the import dialog is not open")
+            shot("10b-import-dialog-missing")
+            dump("10b-import-dialog-missing")
+            return 5
+        tap_xy(SCREEN[0] // 2, int(SCREEN[1] * share), wait=2.5, label="import paste box %.2f" % share)
+        if ime_shown():
+            break
     keyboard_state("import")
     shot("11-import-keyboard")
     dump("11-import-keyboard")
