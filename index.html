@@ -11572,13 +11572,18 @@ body[data-theme="signal"] #lkCard .lk-tile::before{border-radius:0}
    behind a black sheet. Pin the overlay to the visible viewport instead, and
    let its panel and buttons shrink. Declared as html #sdFocus because the
    overlay's own stylesheet is injected at runtime and would otherwise win. */
-html #sdFocus{width:100vw;max-width:100vw;box-sizing:border-box;overflow-x:hidden}
-html #sdFocus .fm-shell{width:100%;max-width:min(560px,100%);min-width:0;box-sizing:border-box}
-html #sdFocus .fm-top{flex-wrap:wrap;gap:8px}
-html #sdFocus .fm-top>*{min-width:0}
-html #sdFocus .fm-actions{max-width:100%}
+html #sdFocus{width:auto;max-width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;padding:16px}
+html #sdFocus .fm-shell{width:100%;max-width:min(560px,100%);min-width:0;box-sizing:border-box;margin:0 auto}
+html #sdFocus .fm-shell>*{max-width:100%;min-width:0;box-sizing:border-box}
+html #sdFocus .fm-top{flex-wrap:wrap;gap:8px;justify-content:space-between}
+html #sdFocus .fm-top>*{min-width:0;max-width:100%}
+html #sdFocus .fm-kicker{flex:1 1 auto;min-width:0}
+html #sdFocus .fm-min{flex:0 0 auto;max-width:100%;white-space:nowrap}
+html #sdFocus .fm-ring{max-width:min(300px,74vw);max-height:74vw}
+html #sdFocus .fm-clock{font-size:clamp(38px,12vw,64px)}
+html #sdFocus .fm-actions{max-width:100%;width:100%}
 html #sdFocus .fm-actions .btn{min-width:0;flex:1 1 120px}
-html #sdFocus .fm-foot{max-width:100%}
+html #sdFocus .fm-foot{max-width:100%;flex-wrap:wrap}
 
 /* The timer digits are built from flip spans; in RTL on a 320px screen their
    max-content width (522px) leaked out of the ring and stretched the layout
