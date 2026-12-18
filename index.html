@@ -8948,6 +8948,11 @@ initApp();
     var last = text;
     h.__dec = 1;
     h.classList.add('is-decoding');
+    /* If requestAnimationFrame is throttled (Android WebView in the background),
+       put the real heading back instead of leaving scrambled glyphs on screen. */
+    setTimeout(function(){
+      if(h.__dec){ h.__dec = 0; h.classList.remove('is-decoding'); h.textContent = text; }
+    }, dur + 600);
     function frame(now){
       if(!h.isConnected){ h.__dec = 0; return; }
       if(h.textContent !== last){ h.__dec = 0; h.classList.remove('is-decoding'); return; }
