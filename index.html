@@ -9348,7 +9348,11 @@ initApp();
     safe(checkDraw);
     safe(deckDepth);
     safe(dragLift);
-    safe(flipClock);
+    /* The per-digit flip on the focus clock is gone: it kept two glyphs per cell
+       (current + next) stacked with 3D transforms and backface-visibility, and
+       Android WebView does not composite that the way desktop Chrome does, so
+       every digit the timer had ever shown stayed visible on top of the next.
+       The clock is now one plain text node with tabular numerals. */
     safe(decodeVisible);
     var prevShow = SD.onShow;
     SD.onShow = function(id){
