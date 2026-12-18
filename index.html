@@ -11579,6 +11579,13 @@ html #sdFocus .fm-top>*{min-width:0}
 html #sdFocus .fm-actions{max-width:100%}
 html #sdFocus .fm-actions .btn{min-width:0;flex:1 1 120px}
 html #sdFocus .fm-foot{max-width:100%}
+
+/* The timer digits are built from flip spans; in RTL on a 320px screen their
+   max-content width (522px) leaked out of the ring and stretched the layout
+   viewport, which shifted the whole page. Keep them inside the ring. */
+.big-ring .in{max-width:100%;min-width:0}
+.big-ring .clock{max-width:100%;min-width:0}
+#p-focus .timer{max-width:100%;min-width:0}
 </style>
 <script id="lkJs">
 /* ==========================================================================
