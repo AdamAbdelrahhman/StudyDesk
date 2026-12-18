@@ -1,23 +1,78 @@
-name: Check the APK in an Android emulator
+name: Keyboard proof in the Android app
 
-# Boots a Google-APIs emulator, installs the published APK, opens it and
-# captures what the screen looks like plus what the app logged. This is how the
-# status-bar inset fix and the native Google sign-in path get looked at on a
-# real Android runtime instead of on a desktop browser.
+# Builds the APK from this commit, installs it in an emulator and drives the
+# private lesson form and the import dialog with real taps, so the on-screen
+# keyboard is the emulator's own IME, not a browser simulation. Every step
+# leaves a screenshot and a UI dump behind.
 #
-# Manual only: it takes ~10 minutes and produces screenshots, not an APK.
+# Two emulator legs, because the window behaves differently on them:
+#   api 34 - the window still fits the system bars, so adjustResize resizes it.
+#   api 35 - edge-to-edge is enforced, the window is never resized for the IME.
+#
+# Manual run: Actions -> "Keyboard proof in the Android app" -> Run workflow.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'scripts/android-keyboard-proof.py'
+      - '.github/workflows/android-emulator-check.yml'
 
 permissions:
   contents: read
 
 jobs:
-  emulator:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK for the emulator jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: studydesk-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  keyboard:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 35]
     steps:
+      - uses: actions/checkout@v4
+
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -25,44 +80,31 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
-      - name: Download the published APK
-        run: |
-          curl -sSL -o app-debug.apk https://github.com/AdamAbdelrahhman/StudyDesk/releases/download/apk-latest/app-debug.apk
-          ls -l app-debug.apk
+      - name: Download the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: studydesk-apk
 
-      - name: Boot the emulator and open StudyDesk
+      - name: Boot the emulator and drive the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect
           script: |
+            set -x
             adb shell wm size
             adb install -r app-debug.apk
-            adb logcat -c || true
-            adb shell am start -W -n com.adamabdelrahhman.studydesk/.MainActivity
-            sleep 35
-            adb exec-out screencap -p > shot-1-launch.png
-            adb shell uiautomator dump /sdcard/ui1.xml || true
-            adb pull /sdcard/ui1.xml ui1.xml || true
-            echo "=== UI dump (first screen) ==="
-            cat ui1.xml || true
-            echo
-            echo "=== capacitor / plugin log ==="
-            adb logcat -d | grep -i -E "capacitor|googlesignin|credential" | tail -60 || true
-            echo "=== crashes ==="
-            adb logcat -d | grep -i -E "AndroidRuntime|FATAL" | tail -20 || true
-            adb logcat -d > logcat-full.txt || true
+            adb shell settings put secure show_ime_with_hard_keyboard 1 || true
+            python3 scripts/android-keyboard-proof.py com.adamabdelrahhman.studydesk "proof-api${{ matrix.api-level }}"
+            adb logcat -d > "proof-api${{ matrix.api-level }}/logcat-full.txt" || true
 
-      - name: Upload screenshots and logs
+      - name: Upload the proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-check
-          path: |
-            shot-*.png
-            ui*.xml
-            logcat-full.txt
+          name: keyboard-proof-api${{ matrix.api-level }}
+          path: proof-api${{ matrix.api-level }}/
           if-no-files-found: warn
