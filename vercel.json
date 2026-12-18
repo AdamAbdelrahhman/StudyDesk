@@ -7,6 +7,9 @@
     },
     "api/photo.js": {
       "maxDuration": 60
+    },
+    "api/push.js": {
+      "maxDuration": 60
     }
   },
   "routes": [
