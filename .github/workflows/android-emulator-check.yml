@@ -1,10 +1,10 @@
-name: Isolated local lesson notification check
+name: Verify the published StudyDesk 1.4 APK offline
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  check:
+  verify:
     if: github.ref_name == 'qa/local-reminders'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -12,36 +12,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
-      - name: Apply candidate and bundle the same page locally for QA
+      - name: Download and verify the public release APK, with no rebuild
         run: |
-          git apply --check qa-reminders.patch
-          git apply qa-reminders.patch
-          npm ci --no-audit --no-fund
-          mkdir -p www
-          cp index.html reminder-schedule.js www/
-          cp tests/android-lesson-fixture.js www/android-lesson-fixture.js
-          sed -i 's|</body>|<script src="./android-lesson-fixture.js"></script></body>|' www/index.html
-          node -e 'const fs=require("fs"), p="capacitor.config.json", a=require("./"+p); delete a.server; fs.writeFileSync(p, JSON.stringify(a))'
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-      - name: Enable emulator acceleration
+          set -euo pipefail
+          release='https://github.com/AdamAbdelrahhman/StudyDesk/releases/download/apk-latest'
+          curl -fsSL --retry 2 "$release/app-debug.apk" -o published.apk
+          curl -fsSL --retry 2 "$release/StudyDesk-1.4.sha256" -o published.sha256
+          echo "$(awk '{print $1}' published.sha256)  published.apk" | sha256sum --check --strict
+          sha256sum published.apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/aapt" dump badging published.apk > badging.txt
+          head -1 badging.txt
+          grep -q "name='com.adamabdelrahhman.studydesk' versionCode='5' versionName='1.4'" badging.txt
+          "$BT/apksigner" verify --print-certs published.apk > signer.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 41dc90e48308dfe1dfe831128bffa5e1853a83cb' signer.txt
+          unzip -p published.apk assets/capacitor.config.json | jq -e '.server.url=="https://adamabdelrahhman.github.io/StudyDesk/?app=1.4"'
+      - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Observe notification on a closed, offline emulator
+      - name: Tap the real release UI and observe the actual reminder
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -49,18 +43,16 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect
-          script: node tests/android-lesson-logcat.cjs
-      - name: Collect test evidence, not an APK
+          script: python3 test-published-apk.py
+      - name: Upload the observed proof or the failure diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: local-lesson-qa
+          name: published-study-desk-1.4-qa
           path: |
-            qa-evidence.json
-            qa-notification.png
-            qa-failure.png
+            published-settings.png
+            published-offline-notification.png
+            published-qa-evidence.json
+            published-qa-failure.png
+            published-qa-log.txt
           if-no-files-found: warn
-      - name: Copy the synthetic screenshot to the test log for inspection
-        if: success()
-        run: |
-          base64 -w 120 qa-notification.png | sed 's/^/QA_SCREENSHOT:/'
