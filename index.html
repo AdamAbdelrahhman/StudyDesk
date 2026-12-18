@@ -12881,23 +12881,35 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     function pendingIds(p){
       return p.getPending().then(function(x){ return (x.notifications || []).filter(function(n){return core.ours(n.id);}).map(function(n){return {id:n.id};}); });
     }
+    /* The channel is where Android keeps the sound: it is fixed the moment the
+       channel is first created, so a build that later changed the sound could
+       never take effect on a phone that already had the channel. The native
+       side owns the channel now (LessonChannelPlugin): it creates it with the
+       chosen sound, replaces one an older build left behind, and hands back the
+       id the notification must be posted on. */
+    async function ensureChannel(p, sound){
+      var native=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LessonChannels;
+      if(native && native.ensureChannel){
+        try { var info=await native.ensureChannel({sound:sound}); if(info && info.id) return info.id; } catch(e){}
+      }
+      var chan=core.SOUNDS.find(function(x){return x.id===sound;}) || core.SOUNDS[0];
+      var cfg={id:chan.id, name:L('Lessons: '+chan.en, 'الحصص: '+chan.ar), importance:4, visibility:0, vibration:true};
+      if(chan.asset) cfg.sound=chan.asset;
+      try { await p.createChannel(cfg); } catch(e){}
+      return chan.id;
+    }
     async function reconcile(override){
       var p=plugin();
       if(!p || !trustedWorkspace()) return details;
       var preference=override || prefs(), workspace=key();
       var display=(await p.checkPermissions()).display;
       var exact=p.checkExactNotificationSetting ? (await p.checkExactNotificationSetting()).exact_alarm : 'granted';
-      var plan=preference.enabled && display==='granted' && exact==='granted' ? core.plan(SD.bridge.lessons(),preference,SD.lang()) : [];
+      var channelId=preference.enabled && display==='granted' && exact==='granted' ? await ensureChannel(p,preference.sound) : null;
+      var plan=channelId ? core.plan(SD.bridge.lessons(),preference,SD.lang(),null,channelId) : [];
       var signature=JSON.stringify([workspace,exact,plan]);
       var old=await pendingIds(p), oldIds=new Set(old.map(function(n){return n.id;}));
       if(workspace !== key()) return details;
       if(signature!==lastSignature || oldIds.size!==plan.length || plan.some(function(n){return !oldIds.has(n.id);} )){
-        var chan=core.SOUNDS.find(function(x){return x.id===preference.sound;});
-        if(plan.length){
-          var cfg={id:chan.id, name:L('Lessons: '+chan.en, 'الحصص: '+chan.ar), importance:4, visibility:0, vibration:true};
-          if(chan.asset) cfg.sound=chan.asset;
-          await p.createChannel(cfg);
-        }
         if(old.length) await p.cancel({notifications:old});
         if(workspace!==key()) return details;
         if(plan.length){
@@ -12949,6 +12961,17 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       } catch(e) { /* Opening the calendar is optional; the alarms still work. */ }
     }
     return { supported:function(){return !!plugin();}, prefs:prefs, change:change,
+      /* The test button has to fire the very channel a lesson reminder uses,
+         otherwise it proves nothing about the sound. */
+      test:async function(){
+        var native=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LessonChannels;
+        if(!native || !native.postTest) return null;
+        var preference=prefs(), ar=SD.lang()==='ar';
+        var res=await native.postTest({sound:preference.sound,
+          title:ar?'تذكير الحصص':'Lesson reminder',
+          body:ar?'اختبار الصوت · الحصة الساعة ٩:٠٠':'Sound check · the 9:00 lesson'});
+        return {posted:!!(res && res.id), channelId:res && res.id, sound:res && res.sound, importance:res && res.importance};
+      },
       state:function(){return details;},
       openExact:async function(){
         var p=plugin();
@@ -13149,7 +13172,18 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     }
 
     var testStack = api.group('');
-    if(st.enabled) api.row(testStack, 'info', L2('Send a test notification', 'ابعت إشعار تجربة'), '', async function(){
+    if(st.enabled || lessonAlarms.supported()) api.row(testStack, 'info', L2('Send a test notification', 'ابعت إشعار تجربة'), '', async function(){
+      if(lessonAlarms.supported()){
+        try {
+          var sent = await lessonAlarms.test();
+          SD.toast(sent && sent.posted
+            ? L2('Test notification sent', 'إشعار التجربة اتبعت') + ' · ' + L2('Check your phone now', 'بص على تليفونك دلوقتي')
+            : L2('Reminder failed', 'التذكير فشل'), sent && sent.posted ? 'ok' : 'err');
+        } catch(e){
+          SD.toast(L2('Reminder failed', 'التذكير فشل'), 'err');
+        }
+        return;
+      }
       try {
         var res = await reminder.test();
         SD.toast(res && res.sent

@@ -30,7 +30,7 @@
     return h >>> 0;
   }
   function ours(id){ return Number.isInteger(id) && id>=MIN_ID && id<=MAX_ID; }
-  function plan(rows, prefs, lang, now){
+  function plan(rows, prefs, lang, now, channelId){
     var p=normalise(prefs);
     if(!p.enabled || !Array.isArray(rows)) return [];
     now = now || new Date();
@@ -54,7 +54,7 @@
       return {
         id:id, title:x.name, body:ar?'الساعة '+at+' · فاضل '+p.lead+' دقيقة'+(x.subject&&x.subject!==x.name?' · '+x.subject:'')
           : 'Starts at '+at+' · '+p.lead+' min to go'+(x.subject&&x.subject!==x.name?' · '+x.subject:''),
-        channelId:p.sound, schedule:{at:x.alarm,allowWhileIdle:true},
+        channelId:channelId || p.sound, schedule:{at:x.alarm,allowWhileIdle:true},
         extra:{source:'lesson',startsAt:x.d.toISOString()}
       };
     });
