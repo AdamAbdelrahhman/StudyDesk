@@ -1,10 +1,15 @@
 {
-  "name": "studydesk-backend",
-  "private": true,
+  "name": "studydesk",
   "version": "1.0.0",
-  "description": "Vercel functions for StudyDesk: AI tutor, photo reader, password reset, daily reminder.",
+  "private": true,
+  "description": "StudyDesk: the Capacitor Android wrapper plus the Vercel functions (AI tutor, photo reader, password reset, daily reminder).",
   "dependencies": {
     "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
   },
   "engines": {
     "node": ">=20"
