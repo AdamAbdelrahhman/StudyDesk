@@ -1,0 +1,13 @@
+{
+  "appId": "com.adamabdelrahhman.studydesk",
+  "appName": "StudyDesk",
+  "webDir": "www",
+  "server": {
+    "url": "https://adamabdelrahhman.github.io/StudyDesk/"
+  },
+  "android": {
+    "backgroundColor": "#0B0A09",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

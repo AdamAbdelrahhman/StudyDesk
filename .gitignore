@@ -1,0 +1,10 @@
+# Node / Capacitor wrapper
+node_modules/
+npm-debug.log*
+
+# Android build output (the android project itself is committed)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
