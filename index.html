@@ -11595,6 +11595,20 @@ html #sdFocus .fm-actions{max-width:100%;width:100%}
 html #sdFocus .fm-actions .btn{min-width:0;flex:1 1 120px}
 html #sdFocus .fm-foot{max-width:100%;flex-wrap:wrap}
 
+/* ---------- right-to-left header order ----------
+   html[dir="rtl"] .top-actions{order:0} put the control row before the brand,
+   so in Arabic the brand dropped below the controls and left a dead band under
+   the status bar. Keep the brand first and the controls under it, as in English. */
+html[dir="rtl"] .topbar-row .top-actions{order:4}
+@media (max-width:900px){
+  html[dir="rtl"] .topbar-row .top-actions{order:2}
+  /* keep the language toast clear of the floating AI pill */
+  .toast{bottom:78px}
+}
+/* the floating pill docks away while scrolling down and comes back on scroll up */
+.ai-fab{transition:transform .22s ease,opacity .22s ease,border-color .2s,color .2s}
+.ai-fab.fab-dock{transform:translateY(150%);opacity:0;pointer-events:none}
+
 /* The timer digits are built from flip spans; in RTL on a 320px screen their
    max-content width (522px) leaked out of the ring and stretched the layout
    viewport, which shifted the whole page. Keep them inside the ring. */
@@ -12929,6 +12943,28 @@ html #sdFocus .fm-foot{max-width:100%;flex-wrap:wrap}
   else boot();
 })();
 
+</script>
+<script>
+/* APP-INDEPENDENT: dock the floating StudyDesk AI pill while the page scrolls
+   down, so it stops sitting over the control at the bottom right, and bring it
+   back as soon as the page scrolls up or stops moving. */
+(function(){
+  var fab = document.getElementById('aiFab');
+  if(!fab) return;
+  var last = window.scrollY || 0, queued = false, idle = null;
+  function apply(){
+    queued = false;
+    var y = window.scrollY || 0;
+    if(Math.abs(y - last) < 6) return;
+    fab.classList.toggle('fab-dock', y > last && y > 60);
+    last = y;
+    clearTimeout(idle);
+    idle = setTimeout(function(){ fab.classList.remove('fab-dock'); }, 700);
+  }
+  window.addEventListener('scroll', function(){
+    if(!queued){ queued = true; requestAnimationFrame(apply); }
+  }, { passive: true });
+})();
 </script>
 </body>
  </html>
