@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build signed lesson-reminders test APK
 
 # Builds a sideloadable StudyDesk APK from the Capacitor wrapper.
 # The wrapper loads the live site (see capacitor.config.json), so no web assets
@@ -13,23 +13,13 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'capacitor.config.json'
-      - 'www/**'
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
-
-concurrency:
-  group: android-apk
-  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
+    if: github.ref_name == 'qa/local-reminders'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -52,7 +42,11 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
 
       - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          git apply --check qa-reminders.patch
+          git apply qa-reminders.patch
+          npm ci --no-audit --no-fund
+          node -e 'const fs=require("fs"), p="capacitor.config.json", c=require("./"+p); const u=new URL(c.server.url); u.searchParams.set("app","1.3"); c.server.url=u.toString(); fs.writeFileSync(p,JSON.stringify(c));' 
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
@@ -108,23 +102,14 @@ jobs:
             exit 1
           fi
 
-      - name: Upload APK artifact
+      - name: Stage APK for testing without changing the public latest release
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk StudyDesk-1.3-reminder-test.apk
+          sha256sum StudyDesk-1.3-reminder-test.apk
+      - name: Upload test APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: studydesk-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: StudyDesk-1.3-reminder-test
+          path: StudyDesk-1.3-reminder-test.apk
           if-no-files-found: error
-
-      - name: Publish APK to release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: apk-latest
-          name: StudyDesk Android APK (latest)
-          body: |
-            StudyDesk 1.1 (versionCode 2), built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
-
-            Native Google sign-in through Android's Credential Manager, signed with the project's stable keystore.
-
-            Install: allow "install unknown apps" for your browser or file manager, then open the APK. If an older StudyDesk is installed, uninstall it first: this build uses a different signing key.
-          prerelease: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
