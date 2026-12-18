@@ -1,0 +1,29 @@
+# Fires the StudyDesk daily reminder check every five minutes.
+#
+# Vercel's free tier only allows a daily cron and it can drift by up to an hour,
+# which would make a reminder at a time the student picks arrive unpredictably.
+# This repository is public, so a scheduled workflow costs nothing and lands
+# within a few minutes of the chosen time. The endpoint is idempotent: it only
+# sends to a device whose reminder is due today and has not gone out yet.
+name: Daily reminder
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: daily-reminder
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the reminder endpoint to send what is due
+        run: |
+          curl -sS --fail-with-body -m 40 \
+            -X POST 'https://studydesk-ai-zeta.vercel.app/api/push' \
+            -H 'Content-Type: application/json' \
+            -d '{"action":"tick"}'
