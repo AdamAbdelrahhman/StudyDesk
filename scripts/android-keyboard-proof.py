@@ -99,26 +99,43 @@ def swipe_down():
     adb("shell", "input", "swipe", str(w // 2), str(int(h * 0.30)), str(w // 2), str(int(h * 0.72)), "300")
 
 
+def scroll_to_top(times=4):
+    for _ in range(times):
+        swipe_down()
+        time.sleep(0.7)
+    time.sleep(0.6)
+
+
+def tap_steady(needle, wait=1.6, label=None):
+    """Taps the element carrying this text, re-reading the screen once so a
+    page that is still scrolling cannot move the target out from under the
+    tap."""
+    label = label or needle
+    node = find(needle)
+    if not node:
+        return False
+    time.sleep(0.5)
+    again = find(needle)
+    if again:
+        node = again
+    adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
+    log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
+    time.sleep(wait)
+    return True
+
+
 def tap_text(needle, scrolls=5, wait=1.6, label=None):
     """Taps the smallest visible element carrying this text, scrolling down
     first and then back up, so a control is found wherever it sits."""
     label = label or needle
-    node = find(needle)
-    if node:
-        adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
-        log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
-        time.sleep(wait)
+    if tap_steady(needle, wait=wait, label=label):
         return True
     for direction, scroll in (("down", swipe_up), ("up", swipe_down)):
         for attempt in range(scrolls):
             log("'%s' not on screen, scrolling %s" % (label, direction))
             scroll()
             time.sleep(0.8)
-            node = find(needle)
-            if node:
-                adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
-                log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
-                time.sleep(wait)
+            if tap_steady(needle, wait=wait, label=label):
                 return True
     log("MISS '%s' not found" % label)
     return False
@@ -255,6 +272,7 @@ def main():
     hide_keyboard()
     shot("08-keyboard-hidden")
     tap_text("cancel", wait=2)
+    scroll_to_top()
     shot("09-private-closed")
     dump("09-private-closed")
 
