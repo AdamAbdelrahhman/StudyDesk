@@ -252,12 +252,40 @@ final class LessonChannels {
 
     /** Drives every sound once, posting a notification on each channel. */
     static void selfTest(Context context) {
+        // Reproduce what an older build left on the phone: a channel with the
+        // lesson id and no sound at all, i.e. silent. ensure() must replace it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = manager(context);
+            if (nm != null) {
+                NotificationChannel legacy = new NotificationChannel(
+                    "sd_lesson_system_v1", "Lessons: System default (older build)",
+                    NotificationManager.IMPORTANCE_DEFAULT);
+                legacy.setSound(null, null);
+                nm.createNotificationChannel(legacy);
+                NotificationChannel readBack = nm.getNotificationChannel("sd_lesson_system_v1");
+                Log.i(TAG, "SELFTEST-LEGACY created sd_lesson_system_v1 sound="
+                    + (readBack != null && readBack.getSound() != null ? readBack.getSound().toString() : "null")
+                    + " importance=" + (readBack != null ? readBack.getImportance() : -1));
+            }
+        }
         String[] sounds = {"sd_lesson_system_v1", "sd_lesson_chime_v1", "sd_lesson_bell_v1"};
         for (int i = 0; i < sounds.length; i++) {
             JSObject info = ensure(context, sounds[i]);
             Log.i(TAG, "SELFTEST " + sounds[i] + " -> " + (info != null ? info.toString() : "null"));
             post(context, sounds[i], "Lesson reminder", "Starts at 09:00 · 15 min to go", TEST_ID + i);
             Log.i(TAG, "SELFTEST-POST " + sounds[i] + " -> channel " + channelId(sounds[i]));
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = manager(context);
+            if (nm != null) {
+                for (NotificationChannel ch : nm.getNotificationChannels()) {
+                    if (ch.getId().startsWith("sd_lesson") || ch.getId().startsWith("studydesk_")) {
+                        Log.i(TAG, "SELFTEST-CHANNEL id=" + ch.getId()
+                            + " sound=" + (ch.getSound() != null ? ch.getSound().toString() : "null")
+                            + " importance=" + ch.getImportance());
+                    }
+                }
+            }
         }
     }
 }
