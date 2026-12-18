@@ -94,19 +94,32 @@ def swipe_up():
     adb("shell", "input", "swipe", str(w // 2), str(int(h * 0.72)), str(w // 2), str(int(h * 0.30)), "300")
 
 
-def tap_text(needle, scrolls=6, wait=1.6, label=None):
+def swipe_down():
+    w, h = SCREEN
+    adb("shell", "input", "swipe", str(w // 2), str(int(h * 0.30)), str(w // 2), str(int(h * 0.72)), "300")
+
+
+def tap_text(needle, scrolls=5, wait=1.6, label=None):
+    """Taps the smallest visible element carrying this text, scrolling down
+    first and then back up, so a control is found wherever it sits."""
     label = label or needle
-    for attempt in range(scrolls + 1):
-        node = find(needle)
-        if node:
-            adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
-            log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
-            time.sleep(wait)
-            return True
-        if attempt < scrolls:
-            log("'%s' not on screen, scrolling" % label)
-            swipe_up()
+    node = find(needle)
+    if node:
+        adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
+        log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
+        time.sleep(wait)
+        return True
+    for direction, scroll in (("down", swipe_up), ("up", swipe_down)):
+        for attempt in range(scrolls):
+            log("'%s' not on screen, scrolling %s" % (label, direction))
+            scroll()
             time.sleep(0.8)
+            node = find(needle)
+            if node:
+                adb("shell", "input", "tap", str(node["cx"]), str(node["cy"]))
+                log("tap '%s' at %d,%d" % (label, node["cx"], node["cy"]))
+                time.sleep(wait)
+                return True
     log("MISS '%s' not found" % label)
     return False
 
