@@ -2131,8 +2131,8 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         </div>
         <div class="stat">
           <div class="label"><i>◈</i> Study streak</div>
-          <div class="value">0<small>days</small></div>
-          <div class="foot">No streak yet</div>
+          <div class="value"><span id="statStreak">0</span><small>days</small></div>
+          <div class="foot" id="statStreakFoot">No streak yet</div>
         </div>
       </div>
 
@@ -2270,7 +2270,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       <div class="stats" style="margin-bottom:22px">
         <div class="stat"><div class="label"><i>◷</i> Total focus</div><div class="value"><span id="progFocusH">0</span><small>h</small></div><div class="foot" id="progFocusFoot">No focus logged yet</div></div>
         <div class="stat"><div class="label"><i>✓</i> Tasks done</div><div class="value" id="progDone">0</div><div class="foot">Nothing finished yet</div></div>
-        <div class="stat"><div class="label"><i>◈</i> Best streak</div><div class="value">0<small>days</small></div><div class="foot">No streak yet</div></div>
+        <div class="stat"><div class="label"><i>◈</i> Best streak</div><div class="value"><span id="progBestStreak">0</span><small>days</small></div><div class="foot" id="progBestStreakFoot">No streak yet</div></div>
         <div class="stat"><div class="label"><i>◑</i> Avg / day</div><div class="value"><span id="progAvg">0</span><small>min</small></div><div class="foot" id="progAvgFoot">Goal: 240 min</div></div>
       </div>
       <div class="two">
@@ -2305,7 +2305,9 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
               <button class="btn solid" id="startBtn">Start session</button>
               <button class="btn quiet" id="focusModeBtn" type="button" data-i18n="Focus mode">Focus mode</button>
               <select class="field fm-len" id="focusLen" aria-label="Session length">
-                <option value="25" data-i18n="25 min">25 min</option>
+                <option value="5" data-i18n="5 min">5 min</option>
+                <option value="10" data-i18n="10 min">10 min</option>
+                <option value="25" data-i18n="25 min" selected>25 min</option>
                 <option value="45" data-i18n="45 min">45 min</option>
                 <option value="60" data-i18n="60 min">60 min</option>
               </select>
@@ -8896,7 +8898,7 @@ initApp();
   }
 
   /* ---------- 2. number odometer: every stat digit rolls to its new value ---------- */
-  var ODO_IDS = ['statTasks', 'statDone', 'statFocus', 'progDone', 'goalRingNow', 'goalPct', 'cardDue'];
+  var ODO_IDS = ['statTasks', 'statDone', 'statFocus', 'statStreak', 'progDone', 'progBestStreak', 'goalRingNow', 'goalPct', 'cardDue'];
   function odoParts(txt){
     var m = /^(\s*)(\d[\d.,]*)([\s\S]*)$/.exec(txt || '');
     return m ? { pre: m[1], num: m[2], post: m[3] } : null;
@@ -9802,6 +9804,8 @@ body:has(#sdSettings[open]){overflow:hidden}
 #sdSettings .set-row{cursor:pointer}
 #sdSettings .set-row + .set-row,#sdSettings .set-account + .set-row{border-block-start:1px solid var(--line-soft)}
 #sdSettings .set-row:hover,#sdSettings .set-ctl:hover{background:color-mix(in srgb,var(--gold) 10%,var(--panel-2))}
+#sdSettings a.set-row{text-decoration:none;color:var(--text);-webkit-tap-highlight-color:transparent}
+#sdSettings a.set-row:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #sdSettings button:focus-visible,#sdSettings input:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 #sdSettings .set-account{padding-block:13px}
 #sdSettings .set-avatar{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:var(--bg);font-size:22px;font-weight:750;overflow:hidden}
@@ -9867,6 +9871,7 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     add(b,[lead,mk('span','set-label',label),detail && mk('span','set-detail',detail),trail]);stack.appendChild(b);return b;
   }
   function focus(n){if(n)try{n.focus({preventScroll:true});}catch(e){n.focus();}}
+  var APK_URL='https://github.com/AdamAbdelrahhman/StudyDesk/releases/download/apk-latest/app-debug.apk';
   var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],about:['About StudyDesk','عن StudyDesk'],remind:['Reminders','التذكيرات']};
   var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
   var sizes=['90%','95%','100%','108%','116%'];
@@ -9920,6 +9925,22 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     var goal=SD.$('goalTarget');
     if(focusLink&&goal)row(study,'goal',L('Daily focus goal','هدف التركيز اليومي'),goal.textContent+' '+L('min','دقيقة'),function(){close();focusLink.click();focus(document.querySelector('#startBtn'));});
     if(SD.settingsExtras)SD.settingsExtras({group:group,row:row,L:L,go:go,close:close,render:render});
+    /* the published APK, next to the browser's own install row. A plain anchor
+       so the phone downloads it the normal way; inside the Android app itself
+       there is nothing to download. */
+    if(!document.documentElement.classList.contains('sd-native')){
+      var appStack=group(L('Android app','تطبيق أندرويد'));
+      var apk=mk('a','set-row');
+      apk.id='sdAndroidApk';
+      apk.href=APK_URL;
+      apk.rel='noopener';
+      apk.setAttribute('download','studydesk.apk');
+      apk.setAttribute('data-own','1');
+      add(apk,[add(mk('span','set-leading'),[icon('download')]),
+        mk('span','set-label',L('Download for Android','نزّل نسخة أندرويد')),
+        mk('span','set-detail',L('APK','ملف APK'))]);
+      appStack.appendChild(apk);
+    }
     if(SD.openBackup)row(group(L('Data','البيانات')),'data',L('Backup and restore','النسخ الاحتياطي والاسترجاع'),null,function(){close();SD.openBackup();var modal=SD.$('sdBackup');if(modal)focus(modal.querySelector('button'));});
     if(p)row(group(L('Security and sign-in','الدخول والأمان')),'reset',L('Sign out','تسجيل الخروج'),null,go('reset'),'next','set-danger');
     row(group(L('About','عن التطبيق')),'info',L('About StudyDesk','عن StudyDesk'),null,go('about'));
@@ -12073,7 +12094,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       'Today so far':'النهاردة لحد دلوقتي','Nothing on your timetable today':'مفيش حصص النهاردة',
       'Open StudyDesk and plan the day':'افتح ستادي ديسك وظبّط يومك','Your plan for today':'خطة النهاردة',
       'Reminder failed':'التذكير فشل','Try again':'جرّب تاني','Working':'بشتغل','Ended early':'خلصتها بدري',
-      '25 min':'٢٥ دقيقة','45 min':'٤٥ دقيقة','60 min':'٦٠ دقيقة','Save':'احفظ','Devices':'الأجهزة','Last sent':'آخر إرسال',
+      '5 min':'٥ دقايق','10 min':'١٠ دقايق','25 min':'٢٥ دقيقة','45 min':'٤٥ دقيقة','60 min':'٦٠ دقيقة','Save':'احفظ','Devices':'الأجهزة','Last sent':'آخر إرسال',
       'All focus sessions':'كل حصص التركيز','Other':'غير محدد','Too short to save':'قصيرة أوي على ما تتسجل'
     };
     Object.keys(add).forEach(function(k){ D[k] = add[k]; });
@@ -12118,6 +12139,41 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var n = g ? parseInt(String(g.textContent).replace(/[^\d]/g, ''), 10) : 240;
     if(!n || n < 5 || n > 1440) n = 240;
     return n;
+  }
+
+  /* Streaks are counted from the focus history, never stored separately.
+     A day counts when it holds at least one completed focus session; a session
+     he ended early still shows up in the minutes and the charts, but it does
+     not keep the streak alive. The current streak runs back from today, and
+     from yesterday when today has no session yet, so a streak is not lost
+     before the day is over. */
+  function dayNumber(iso){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if(!m) return null;
+    return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+  }
+  function streakDays(){
+    var seen = {};
+    readAll().forEach(function(s){
+      if(!s || s.done === false) return;
+      var n = dayNumber(s.date);
+      if(n !== null) seen[n] = 1;
+    });
+    return seen;
+  }
+  function streaks(){
+    var seen = streakDays();
+    var nums = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; });
+    var best = 0, run = 0, prev = null;
+    nums.forEach(function(n){
+      run = (prev !== null && n === prev + 1) ? run + 1 : 1;
+      if(run > best) best = run;
+      prev = n;
+    });
+    var today = dayNumber(isoOf(new Date()));
+    var current = 0, from = seen[today] ? today : (seen[today - 1] ? today - 1 : null);
+    if(from !== null){ current = 1; while(seen[from - current]) current++; }
+    return { current: current, best: best, days: nums.length };
   }
 
   /* ---------- charts ---------- */
@@ -12172,6 +12228,11 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var today = isoOf(new Date());
     var list = onDate(today), mins = minsOn(today), goal = goalMins();
 
+    var st = streaks();
+    if($('statStreak')) $('statStreak').textContent = String(st.current);
+    if($('statStreakFoot')) $('statStreakFoot').textContent = st.current
+      ? L(st.current + (st.current === 1 ? ' day in a row' : ' days in a row'), st.current + (st.current === 1 ? ' يوم متواصل' : ' أيام متواصلة'))
+      : T('No streak yet');
     if($('statFocus')) $('statFocus').textContent = String(mins);
     if($('statFocusFoot')) $('statFocusFoot').textContent = mins
       ? L(list.length + (list.length === 1 ? ' session today' : ' sessions today'), list.length + ' حصة النهاردة')
@@ -12218,6 +12279,11 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if($('progFocusH')) $('progFocusH').textContent = totalSec ? (hours >= 10 ? String(Math.round(hours)) : hours.toFixed(1)) : '0';
     if($('progFocusFoot')) $('progFocusFoot').textContent = totalSec ? T('All focus sessions') : T('No focus logged yet');
     var days = Object.keys(activeDays).length;
+    var st = streaks();
+    if($('progBestStreak')) $('progBestStreak').textContent = String(st.best);
+    if($('progBestStreakFoot')) $('progBestStreakFoot').textContent = st.best
+      ? L(st.best + (st.best === 1 ? ' day best' : ' days best'), st.best + (st.best === 1 ? ' يوم' : ' أيام'))
+      : T('No streak yet');
     if($('progAvg')) $('progAvg').textContent = days ? String(Math.round(totalSec / 60 / days)) : '0';
     if($('progAvgFoot')) $('progAvgFoot').textContent = L('Goal: ' + goalMins() + ' min', 'الهدف: ' + goalMins() + ' دقيقة');
 
@@ -12509,7 +12575,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     return box;
   }
 
-  var DURATIONS = [25, 45, 60];
+  var DURATIONS = [5, 10, 25, 45, 60];
 
   function paintOverlay(){
     var box = buildOverlay();
