@@ -28,6 +28,9 @@ public class MainActivity extends BridgeActivity {
     private static final String INSET_TAG = "StudyDeskInsets";
     private static final String PROBE_TAG = "StudyDeskProbe";
 
+    static final String EXTRA_BUILD_CHECK_TEST_MODE = "studydesk_build_check_test_mode";
+    static final String EXTRA_BUILD_CHECK_TEST_ENABLED = "studydesk_build_check_test_enabled";
+
     private boolean viewportProbe = false;
     private boolean activityResumed = false;
     private boolean buildCheckInFlight = false;
@@ -53,8 +56,19 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         activityResumed = true;
+        if (shouldHoldBuildCheckForTest()) {
+            Log.i("StudyDeskBuild", "Automatic build check held for resume test setup");
+            return;
+        }
         final WebView web = bridge == null ? null : bridge.getWebView();
         if (web != null) web.postDelayed(() -> checkRemoteBuild(web, 0), 350);
+    }
+
+    private boolean shouldHoldBuildCheckForTest() {
+        Intent intent = getIntent();
+        return BuildConfig.DEBUG && intent != null
+            && intent.getBooleanExtra(EXTRA_BUILD_CHECK_TEST_MODE, false)
+            && !intent.getBooleanExtra(EXTRA_BUILD_CHECK_TEST_ENABLED, false);
     }
 
     @Override
