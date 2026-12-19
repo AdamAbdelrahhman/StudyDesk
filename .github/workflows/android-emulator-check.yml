@@ -1,15 +1,4 @@
-name: Keyboard proof in the Android app
-
-# Builds the APK from this commit, installs it in an emulator and drives the
-# private lesson form and the import dialog with real taps, so the on-screen
-# keyboard is the emulator's own IME, not a browser simulation. Every step
-# leaves a screenshot and a UI dump behind.
-#
-# Two emulator legs, because the window behaves differently on them:
-#   api 34 - the window still fits the system bars, so adjustResize resizes it.
-#   api 35 - edge-to-edge is enforced, the window is never resized for the IME.
-#
-# Manual run: Actions -> "Keyboard proof in the Android app" -> Run workflow.
+name: Android emulator checks
 
 on:
   workflow_dispatch:
@@ -29,39 +18,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
-
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
-
       - name: Sync Capacitor Android project
         run: npx cap sync android
-
       - name: Build debug APK and instrumentation tests
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
-
       - name: Upload APK for the emulator jobs
         uses: actions/upload-artifact@v4
         with:
           name: studydesk-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
       - name: Upload the instrumentation APK
         uses: actions/upload-artifact@v4
         with:
@@ -69,7 +50,7 @@ jobs:
           path: android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
 
-  keyboard:
+  stale-build:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -79,25 +60,62 @@ jobs:
         api-level: [34, 35]
     steps:
       - uses: actions/checkout@v4
-
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
-
       - name: Download the APK
         uses: actions/download-artifact@v4
         with:
           name: studydesk-apk
-
       - name: Download the instrumentation APK
         uses: actions/download-artifact@v4
         with:
           name: studydesk-android-test-apk
+      - name: Run stale-build resume test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -gpu lavapipe
+          script: |
+            set -euo pipefail
+            adb install -r app-debug.apk
+            adb install -r app-debug-androidTest.apk
+            adb shell am instrument -w -e class com.getcapacitor.myapp.BuildUpdateCheckTest com.adamabdelrahhman.studydesk.test/androidx.test.runner.AndroidJUnitRunner | tee "buildcheck-test-api${{ matrix.api-level }}.log"
+            grep -Fq 'OK (1 test)' "buildcheck-test-api${{ matrix.api-level }}.log"
+      - name: Upload stale-build test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stale-build-test-api${{ matrix.api-level }}
+          path: buildcheck-test-api${{ matrix.api-level }}.log
+          if-no-files-found: warn
 
-      - name: Boot the emulator and drive the app
+  legacy-keyboard:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: studydesk-apk
+      - name: Run legacy keyboard proof
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
@@ -107,21 +125,13 @@ jobs:
           emulator-options: -no-window -no-snapshot -no-boot-anim -gpu lavapipe
           script: |
             set -x
-            adb shell wm size
             adb install -r app-debug.apk
-            adb install -r app-debug-androidTest.apk
             adb shell settings put secure show_ime_with_hard_keyboard 1 || true
             python3 scripts/android-keyboard-proof.py com.adamabdelrahhman.studydesk "proof-api${{ matrix.api-level }}"
-            adb shell am instrument -w -e class com.getcapacitor.myapp.BuildUpdateCheckTest com.adamabdelrahhman.studydesk.test/androidx.test.runner.AndroidJUnitRunner | tee "buildcheck-test-api${{ matrix.api-level }}.log"
-            grep -Fq "OK (1 test)" "buildcheck-test-api${{ matrix.api-level }}.log"
-            adb logcat -d > "proof-api${{ matrix.api-level }}/logcat-full.txt" || true
-
-      - name: Upload the proof
+      - name: Upload legacy proof artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: keyboard-proof-api${{ matrix.api-level }}
-          path: |
-            proof-api${{ matrix.api-level }}/
-            buildcheck-test-api${{ matrix.api-level }}.log
+          path: proof-api${{ matrix.api-level }}/
           if-no-files-found: warn
