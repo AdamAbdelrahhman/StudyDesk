@@ -2155,6 +2155,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         <a href="#overview" class="active">Overview</a>
         <a href="#calendar">Calendar</a>
         <a href="#progress">Progress</a>
+        <a href="#intel">Intelligence</a>
         <a href="#focus">Focus timer</a>
         <a href="#flashcards">Flashcards</a>
         <a href="#exams">Exams</a>
@@ -2215,6 +2216,17 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
           <div class="value"><span id="statStreak">0</span><small>days</small></div>
           <div class="foot" id="statStreakFoot">No streak yet</div>
         </div>
+      </div>
+
+      <div class="panel" id="intelStrip" data-own="1" style="margin-bottom:22px">
+        <div class="panel-head">
+          <div>
+            <h2 id="intelStripTitle">Subject levels</h2>
+            <div class="sub" id="intelStripSub">From your sessions, focus minutes and exam scores</div>
+          </div>
+          <button class="btn quiet sm" id="intelOpenBtn" type="button">Open intelligence</button>
+        </div>
+        <div id="intelStripBody"></div>
       </div>
 
       <div class="panel" style="margin-bottom:22px">
@@ -2376,6 +2388,19 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       </div>
     </section>
 
+    <!-- ================= STUDENT INTELLIGENCE ================= -->
+    <section class="page" id="p-intel" data-own="1">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow" id="intelEyebrow">Stage 1 · rules only</div>
+          <h1 id="intelH1">Student intelligence</h1>
+          <p id="intelP">Every subject gets a level from what you actually did.</p>
+        </div>
+        <span class="pill" id="intelPill">Last 21 days</span>
+      </div>
+      <div id="intelBody"></div>
+    </section>
+
     <!-- ================= FOCUS ================= -->
     <section class="page" id="p-focus">
       <div class="page-head">
@@ -2519,6 +2544,10 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
           <input class="field" id="examDate" type="date">
           <input class="field" id="examTime" type="time">
           <input class="field" id="examRoom" placeholder="Room (optional)">
+        </div>
+        <div class="frow">
+          <input class="field" id="examScore" type="number" min="0" step="any" inputmode="decimal" placeholder="Score (optional)">
+          <input class="field" id="examOutOf" type="number" min="1" step="any" inputmode="numeric" placeholder="Out of" value="100">
         </div>
         <div class="frow">
           <textarea class="field wide" id="examNotes" rows="2" placeholder="What to revise (optional)"></textarea>
@@ -2962,7 +2991,7 @@ function initApp(){
   }
 
   /* ================= pages ================= */
-  var pages = ['overview','calendar','progress','focus','flashcards','exams','notes','curriculum','chat'];
+  var pages = ['overview','calendar','progress','intel','focus','flashcards','exams','notes','curriculum','chat'];
   var links = all('#nav a');
 
   function show(id){
@@ -5470,6 +5499,10 @@ initApp();
     if(e.title) bits.push(e.title);
     if(e.room) bits.push(SD.T('Room') + ' ' + e.room);
     if(e.notes) bits.push(e.notes);
+    if(e.score !== undefined && e.score !== null && e.score !== ''){
+      var scn = Number(e.score), outn = Number(e.outOf) || 100;
+      if(isFinite(scn) && outn > 0) bits.push(Math.round(scn / outn * 100) + '%');
+    }
     if(bits.length) info.appendChild(SD.el('div', 'name', bits.join(' · ')));
     row.appendChild(info);
 
@@ -5605,6 +5638,8 @@ initApp();
     SD.$('examTime').value = e ? (e.time || '') : '';
     SD.$('examRoom').value = e ? (e.room || '') : '';
     SD.$('examNotes').value = e ? (e.notes || '') : '';
+    if(SD.$('examScore')) SD.$('examScore').value = (e && e.score !== undefined && e.score !== null) ? String(e.score) : '';
+    if(SD.$('examOutOf')) SD.$('examOutOf').value = (e && e.outOf) ? String(e.outOf) : '';
     SD.$('examDelete').hidden = !e;
     var note = SD.$('examSaved');
     if(note){ note.hidden = true; note.textContent = ''; }
@@ -5630,7 +5665,19 @@ initApp();
       date: date,
       time: SD.$('examTime').value,
       room: SD.$('examRoom').value.trim(),
-      notes: SD.$('examNotes').value.trim()
+      notes: SD.$('examNotes').value.trim(),
+      /* a score is optional: the level page reads it as a percentage */
+      score: (function(){
+        var raw = SD.$('examScore') ? SD.$('examScore').value.trim() : '';
+        if(raw === '') return null;
+        var n = Number(raw);
+        return (isFinite(n) && n >= 0) ? n : null;
+      })(),
+      outOf: (function(){
+        var raw = SD.$('examOutOf') ? SD.$('examOutOf').value.trim() : '';
+        var n = raw === '' ? 100 : Number(raw);
+        return (isFinite(n) && n > 0) ? n : 100;
+      })()
     };
     var existing = findExam(editingId);
     var wasEditing = !!existing;
@@ -5646,6 +5693,8 @@ initApp();
     SD.$('examTime').value = '';
     SD.$('examRoom').value = '';
     SD.$('examNotes').value = '';
+    if(SD.$('examScore')) SD.$('examScore').value = '';
+    if(SD.$('examOutOf')) SD.$('examOutOf').value = '100';
     var note = SD.$('examSaved');
     if(note){ note.textContent = SD.T('Saved. Add the next exam, or press Done.'); note.hidden = false; }
     SD.$('examSubject').focus();
@@ -14021,6 +14070,846 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   window.addEventListener('scroll', function(){
     if(!queued){ queued = true; requestAnimationFrame(apply); }
   }, { passive: true });
+})();
+</script>
+<style id="sdIntelCss">
+/* ================= student intelligence (stage 1) ================= */
+#p-intel .int-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--r);overflow:hidden;margin-bottom:24px}
+#p-intel .int-grid .cell{background:var(--panel);padding:16px 16px 14px}
+#p-intel .int-grid .cap{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);display:flex;align-items:center;gap:7px}
+#p-intel .int-grid .cap i{font-style:normal;color:var(--gold);font-size:10px;opacity:.85}
+#p-intel .int-grid .big{font-family:var(--serif);font-size:30px;line-height:1;margin:10px 0 6px;display:flex;align-items:baseline;gap:6px}
+#p-intel .int-grid .big small{font-family:var(--sans);font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+#p-intel .int-grid .foot{font-size:11px;color:var(--muted-2);line-height:1.5}
+#p-intel .int-sub{font-size:11px;color:var(--muted-2);margin-top:2px}
+
+/* level chip: subject, level, bar to the next level */
+.lv-card{border:1px solid var(--line);border-radius:13px;padding:13px 14px 12px;background:linear-gradient(180deg,rgba(201,169,106,.055),rgba(201,169,106,0) 62%);display:flex;flex-direction:column;gap:9px;min-width:0}
+.lv-card.weak{border-color:rgba(196,121,107,.38);background:linear-gradient(180deg,rgba(196,121,107,.075),rgba(196,121,107,0) 62%)}
+.lv-card .top{display:flex;align-items:center;gap:9px;min-width:0}
+.lv-card .nm{font-size:12.5px;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0}
+.lv-badge{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold-dim);color:var(--gold-bright);font-family:var(--serif);font-size:14px;background:rgba(201,169,106,.07)}
+.lv-badge.l1,.lv-badge.l2{border-color:rgba(196,121,107,.55);color:#E0A092;background:rgba(196,121,107,.09)}
+.lv-badge.l4,.lv-badge.l5{border-color:rgba(143,176,138,.5);color:#A9C4A3;background:rgba(143,176,138,.09)}
+.lv-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;display:block}
+.lv-bar i{display:block;height:100%;border-radius:99px;background:var(--gold);transition:width .5s var(--ease-out, ease)}
+.lv-card.weak .lv-bar i{background:var(--red)}
+.lv-card .meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted-2);letter-spacing:.01em}
+.lv-card .meta .up{color:var(--green)}
+.lv-card .meta .down{color:var(--red)}
+.lv-card .meta .flat{color:var(--muted-2)}
+.lv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}
+
+/* weak points */
+.wk{display:flex;gap:14px;padding:18px 0;border-top:1px solid var(--line-soft)}
+.wk:first-child{border-top:0;padding-top:2px}
+.wk .side{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:44px}
+.wk .body{flex:1 1 auto;min-width:0}
+.wk .hd{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.wk .hd h3{font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.wk .tag{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:#E0A092;border:1px solid rgba(196,121,107,.4);border-radius:999px;padding:3px 9px}
+.wk .ev{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.wk .ev li{font-size:12px;color:var(--muted);line-height:1.5;display:flex;gap:8px}
+.wk .ev li::before{content:"—";color:var(--gold-dim);flex:0 0 auto}
+.wk .act{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:rgba(255,255,255,.015);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wk .act p{flex:1 1 220px;min-width:0;font-size:12.5px;color:var(--text);line-height:1.5}
+.wk .act .hint{display:block;font-size:10.5px;color:var(--muted-2);margin-top:3px}
+
+/* what moved */
+.mv{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-top:1px solid var(--line-soft);font-size:12px}
+.mv:first-child{border-top:0;padding-top:2px}
+.mv .nm{color:var(--text);font-weight:500;min-width:96px}
+.mv .txt{color:var(--muted);flex:1 1 auto;min-width:0}
+.mv .d{font-family:var(--serif);font-size:14px}
+.mv .d.up{color:var(--green)}
+.mv .d.down{color:var(--red)}
+
+/* post-exam score prompt */
+.score-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.score-in input{width:74px;text-align:center}
+.score-in .of{font-size:11px;color:var(--muted-2)}
+
+/* how it works */
+#p-intel details.how{border:1px solid var(--line-soft);border-radius:var(--r);padding:0 16px;margin-top:22px;background:rgba(255,255,255,.012)}
+#p-intel details.how summary{cursor:pointer;padding:14px 0;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;align-items:center;gap:9px}
+#p-intel details.how summary::-webkit-details-marker{display:none}
+#p-intel details.how summary::before{content:"◇";color:var(--gold);font-size:11px}
+#p-intel details.how[open] summary{border-bottom:1px solid var(--line-soft)}
+#p-intel details.how .how-body{padding:14px 0 16px;font-size:12px;color:var(--muted);line-height:1.7}
+#p-intel details.how .how-body b{color:var(--text);font-weight:600}
+#p-intel details.how .how-body ul{margin:8px 0 0;padding-inline-start:18px}
+#p-intel details.how .how-body li{margin-top:5px}
+
+/* overview strip */
+#intelStrip .lvs{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#intelStrip .lvs::-webkit-scrollbar{display:none}
+#intelStrip .lv-card{flex:0 0 178px;cursor:pointer;transition:border-color .16s ease,transform .16s ease}
+#intelStrip .lv-card:hover{border-color:var(--gold-dim);transform:translateY(-1px)}
+#intelStrip .empty-line{font-size:12px;color:var(--muted-2);line-height:1.6}
+
+@media (max-width:900px){
+  #p-intel .int-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  #p-intel .int-grid .big{font-size:24px}
+  .lv-cards{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+  .lv-card{padding:11px 12px 10px}
+  .wk{gap:10px}
+  .wk .side{width:36px}
+  .wk .act{padding:10px 11px}
+}
+</style>
+<script id="sdIntelJs">
+/* ---- features-intelligence.js ---- */
+/* ================= Student intelligence (stage 1) =================
+   Rules and arithmetic over what the app already stores. No AI, no network
+   call, no key: every number below can be recomputed from the saved data, and
+   every level says what moved it.
+
+   THE LEVEL RULE (kept in one place so it can be explained out loud):
+   For each subject, over the last 21 days, four signals are measured. A
+   signal only counts when it has data behind it.
+     1. Sessions   - of the timetable and private lessons already due, how
+                     many were ticked. Counts once at least 3 were due.  weight 3
+     2. Focus      - minutes focused on that subject against the minutes the
+                     plan asked for it (never less than 60).          weight 2
+     3. Exams      - the newest recorded score, as a percentage.      weight 3
+     4. Lessons    - lessons ticked in the curriculum, when the subject has
+                     at least 3 of them.                             weight 1
+   Strength = the weighted average of the signals that exist, 0-100.
+   Level    = 5 at 85+, 4 at 70+, 3 at 55+, 2 at 40+, 1 below 40.
+   Weak     = strength under 55 (level 1 or 2) AND the evidence is thick
+              enough to trust: 4+ sessions due, or a recorded exam, or 60+
+              focus minutes. A subject with two days of data is "collecting",
+              never accused. A curriculum-only subject is never called weak.
+
+   MOVEMENT: the same rule is run again for the 21 days that ended a week
+   ago. The difference between the two strengths is the change, and the
+   signal that moved most is what the page names.
+*/
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  /* the nav label and the two new exam fields are painted by the shared i18n
+     pass, so they need their Arabic here */
+  if(SD.i18n && SD.i18n.dict){
+    var D = SD.i18n.dict;
+    D['Intelligence'] = 'ذكاء الطالب';
+    D['Score (optional)'] = 'الدرجة (اختياري)';
+    D['Out of'] = 'من';
+    D['out of'] = 'من';
+    D['Collecting'] = 'بيتجمع';
+    D['Exam'] = 'امتحان';
+    D['Score'] = 'الدرجة';
+    D['Save score'] = 'سجّل الدرجة';
+    D['Not now'] = 'مش دلوقتي';
+    D['How did the exam go?'] = 'الامتحان جاب كام؟';
+    D['Your grades set the levels, so a score changes the picture right away.'] = 'درجاتك هي اللي بتحدد المستويات، فالدرجة بتغيّر الصورة على طول.';
+    D['Log one session and this subject gets a level.'] = 'سجّل حصة واحدة والمادة دي هتاخد مستوى.';
+  }
+
+  var WIN = 21, MOVE = 7, MIN_DUE = 3, WEAK_AT = 55, WEAK_DUE = 4, WEAK_FOCUS = 60;
+  var W = { sessions:3, focus:2, exams:3, lessons:1 };
+
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayIso(){ return isoOf(new Date()); }
+  function dayNum(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; }
+  function shiftIso(iso, n){ var t = dayNum(iso); return t === null ? iso : new Date((t + n) * 86400000).toISOString().slice(0, 10); }
+  function keyOf(s){ return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function nameOf(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function clamp(v){ return Math.max(0, Math.min(100, v)); }
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function T(s){ return SD.T ? SD.T(s) : s; }
+
+  /* ---------- what the app already keeps ---------- */
+  function sessionsAll(){ try { return (SD.bridge && SD.bridge.sessions) ? (SD.bridge.sessions() || []) : []; } catch(e){ return []; } }
+  function focusAll(){ try { return (SD.focus && SD.focus.read) ? (SD.focus.read() || []) : []; } catch(e){ return []; } }
+  function examsAll(){ try { return (SD.exams && SD.exams.list) ? (SD.exams.list() || []) : []; } catch(e){ return []; } }
+  function currAll(){ try { return (SD.curriculum && SD.curriculum.list) ? (SD.curriculum.list() || []) : []; } catch(e){ return []; } }
+  function tasksAll(){ try { return (SD.bridge && SD.bridge.tasks) ? (SD.bridge.tasks() || []) : []; } catch(e){ return []; } }
+
+  /* a score is a number, and "out of" defaults to 100 when it is missing */
+  function scoreOf(e){
+    if(!e) return null;
+    var sc = Number(e.score), out = Number(e.outOf);
+    if(e.score === '' || e.score === null || e.score === undefined || !isFinite(sc) || sc < 0) return null;
+    if(!isFinite(out) || out <= 0) out = 100;
+    return { score:sc, out:out, pct:clamp(sc / out * 100) };
+  }
+
+  function blank(name){
+    return { key:keyOf(name), name:nameOf(name), due:0, done:0, plannedMin:0, doneMin:0,
+      focusMin:0, focusSessions:0, upcoming:0, exam:null, examsUnscored:0,
+      lessons:{ total:0, done:0 }, tasks:{ total:0, done:0, late:0 } };
+  }
+
+  /* one pass over the stores for the window [from, end]; "today" decides what
+     is already due, so a session later today is never counted as missed */
+  function collect(from, end){
+    var today = todayIso(), horizon = shiftIso(today, 14);
+    var map = {}, order = [];
+    function get(name){
+      var k = keyOf(name);
+      if(!k) return null;
+      if(!map[k]){ map[k] = blank(name); order.push(map[k]); }
+      return map[k];
+    }
+    var totals = { focusMin:0, unattributed:0, sessions:0 };
+
+    sessionsAll().forEach(function(l){
+      if(!l || !l.date) return;
+      var s = get(l.subject);
+      if(!s) return;
+      if(l.date >= today){
+        if(l.date <= horizon) s.upcoming++;
+        return;
+      }
+      if(l.date < from || l.date > end) return;
+      s.due++;
+      s.plannedMin += Number(l.mins) || 0;
+      if(l.done){ s.done++; s.doneMin += Number(l.mins) || 0; }
+    });
+
+    focusAll().forEach(function(r){
+      if(!r || !r.date) return;
+      if(r.date < from || r.date > end) return;
+      var sec = Number(r.focused) || 0;
+      totals.focusMin += sec / 60;
+      var s = get(r.subject);
+      if(!s){ totals.unattributed += sec / 60; return; }
+      s.focusMin += sec / 60;
+      s.focusSessions++;
+    });
+
+    /* a score outlives the window: the newest recorded exam is the one that
+       counts, however old it is */
+    examsAll().forEach(function(e){
+      if(!e || !e.date) return;
+      var s = get(e.subject);
+      if(!s) return;
+      var sc = scoreOf(e);
+      if(!sc){ if(e.date <= today) s.examsUnscored++; return; }
+      if(e.date > today) return;
+      if(!s.exam || e.date > s.exam.date) s.exam = { date:e.date, pct:sc.pct, score:sc.score, out:sc.out };
+    });
+
+    currAll().forEach(function(c){
+      if(!c || !c.name) return;
+      var s = get(c.name), n = 0, d = 0;
+      (c.units || []).forEach(function(u){
+        (u.lessons || []).forEach(function(x){ n++; if(x && x.done) d++; });
+      });
+      s.lessons.total += n;
+      s.lessons.done += d;
+    });
+
+    tasksAll().forEach(function(t){
+      if(!t || !t.title) return;
+      var s = get(t.subject);
+      if(!s) return;
+      s.tasks.total++;
+      if(t.done) s.tasks.done++;
+      else if(t.due && t.due < today) s.tasks.late++;
+    });
+
+    order.forEach(function(s){
+      s.comps = components(s);
+      s.strength = strength(s.comps);
+      s.level = levelOf(s.strength);
+      /* a level needs one substantial signal; accusing a subject of being
+         weak needs a little more (see trust) */
+      s.rated = s.strength !== null && (s.due >= MIN_DUE || !!s.exam || s.focusMin >= WEAK_FOCUS);
+      s.weak = s.strength !== null && s.strength < WEAK_AT && s.rated && activity(s.comps);
+    });
+
+    return { subjects:order, totals:totals };
+  }
+
+  function components(s){
+    var out = [];
+    if(s.due >= MIN_DUE) out.push({ k:'sessions', w:W.sessions, v:clamp(s.done / s.due * 100) });
+    if(s.focusMin > 0) out.push({ k:'focus', w:W.focus, v:clamp(s.focusMin / Math.max(s.plannedMin, WEAK_FOCUS) * 100) });
+    if(s.exam) out.push({ k:'exams', w:W.exams, v:clamp(s.exam.pct) });
+    if(s.lessons.total >= 3) out.push({ k:'lessons', w:W.lessons, v:clamp(s.lessons.done / s.lessons.total * 100) });
+    return out;
+  }
+  function strength(comps){
+    var tw = 0, ts = 0;
+    comps.forEach(function(c){ tw += c.w; ts += c.w * c.v; });
+    return tw ? Math.round(ts / tw) : null;
+  }
+  function levelOf(v){ return v === null ? 0 : (v >= 85 ? 5 : (v >= 70 ? 4 : (v >= 55 ? 3 : (v >= 40 ? 2 : 1)))); }
+  function levelName(lv){
+    if(lv === 5) return L('Excellent', 'ممتاز');
+    if(lv === 4) return L('Strong', 'قوي');
+    if(lv === 3) return L('Steady', 'ثابت');
+    if(lv === 2) return L('Building', 'بيتبني');
+    if(lv === 1) return L('Needs work', 'محتاج شغل');
+    return L('No level yet', 'لسه مفيش مستوى');
+  }
+  function trust(s, comps){
+    if(!comps.length) return false;
+    return s.due >= WEAK_DUE || !!s.exam || s.focusMin >= WEAK_FOCUS;
+  }
+  function activity(comps){
+    return comps.some(function(c){ return c.k !== 'lessons'; });
+  }
+
+  function analyse(){
+    var today = todayIso();
+    var now = collect(shiftIso(today, -(WIN - 1)), today);
+    var then = collect(shiftIso(today, -(WIN - 1) - MOVE), shiftIso(today, -MOVE));
+    var prev = {};
+    then.subjects.forEach(function(s){ prev[s.key] = s; });
+
+    now.subjects.forEach(function(s){
+      var p = prev[s.key];
+      s.prev = (p && p.strength !== null) ? p.strength : null;
+      s.delta = (s.prev === null || s.strength === null) ? null : s.strength - s.prev;
+      s.movers = movers(s, p);
+    });
+    now.subjects.sort(function(a, b){
+      if(a.rated !== b.rated) return a.rated ? -1 : 1;
+      if(!a.rated) return a.name < b.name ? -1 : 1;
+      if(a.weak !== b.weak) return a.weak ? -1 : 1;
+      return a.strength - b.strength;
+    });
+    now.prevOf = prev;
+    now.today = today;
+    return now;
+  }
+
+  /* what actually changed between the two windows, biggest weighted move first */
+  function movers(now, then){
+    if(!then || now.strength === null || then.strength === null) return [];
+    var out = [];
+    function push(k, txt, impact){
+      if(!txt) return;
+      out.push({ k:k, text:txt, impact:Math.abs(impact) });
+    }
+    if(now.due || then.due){
+      push('sessions', L(now.done + ' of ' + now.due + ' sessions done, was ' + then.done + ' of ' + then.due,
+                         now.done + ' من ' + now.due + ' حصة اتخلصت، قبل كده ' + then.done + ' من ' + then.due),
+           (now.due ? now.done / now.due : 0) - (then.due ? then.done / then.due : 0));
+    }
+    var nf = Math.round(now.focusMin), tf = Math.round(then.focusMin);
+    if(nf || tf){
+      push('focus', L('Focus ' + nf + ' of ' + Math.round(now.plannedMin) + ' planned min, was ' + tf + ' of ' + Math.round(then.plannedMin),
+                      'التركيز ' + nf + ' من ' + Math.round(now.plannedMin) + ' دقيقة مخططة، كان ' + tf + ' من ' + Math.round(then.plannedMin)),
+           (nf - tf) / 120);
+    }
+    if(now.exam && then.exam){
+      push('exams', L('Exam ' + Math.round(now.exam.pct) + '%, was ' + Math.round(then.exam.pct) + '%',
+                      'الامتحان ' + Math.round(now.exam.pct) + '٪، كان ' + Math.round(then.exam.pct) + '٪'),
+           (now.exam.pct - then.exam.pct) / 40);
+    } else if(now.exam && !then.exam){
+      push('exams', L('First score recorded: ' + Math.round(now.exam.pct) + '%', 'أول درجة اتسجلت: ' + Math.round(now.exam.pct) + '٪'), 1);
+    }
+    if(now.lessons.total && then.lessons.total){
+      push('lessons', L('Lessons ' + now.lessons.done + ' of ' + now.lessons.total + ', was ' + then.lessons.done + ' of ' + then.lessons.total,
+                        'الدروس ' + now.lessons.done + ' من ' + now.lessons.total + '، كانت ' + then.lessons.done + ' من ' + then.lessons.total),
+           (now.lessons.done / now.lessons.total) - (then.lessons.done / then.lessons.total));
+    }
+    out.sort(function(a, b){ return b.impact - a.impact; });
+    return out.slice(0, 2);
+  }
+
+  /* ---------- words the page uses ---------- */
+  function el(tag, cls, text){ return SD.el(tag, cls, text); }
+  function shortDate(iso){ var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return p ? (p[3] + '/' + p[2]) : (iso || ''); }
+  function mins(v){ return Math.round(v); }
+  function durText(min){
+    var m = Math.round(min);
+    if(m < 60) return L(m + ' min', m + ' دقيقة');
+    return L(Math.floor(m / 60) + 'h ' + (m % 60) + 'm', Math.floor(m / 60) + ' ساعة ' + (m % 60) + ' دقيقة');
+  }
+
+  function evidence(s){
+    var lines = [];
+    s.comps.forEach(function(c){
+      var txt = null;
+      if(c.k === 'sessions'){
+        var missed = s.due - s.done;
+        txt = missed > 0
+          ? L(missed + ' of ' + s.due + ' sessions missed, ' + Math.round(c.v) + '% done',
+              'فوّت ' + missed + ' من ' + s.due + ' حصة، خلّص ' + Math.round(c.v) + '٪')
+          : L(s.done + ' of ' + s.due + ' sessions done', s.done + ' من ' + s.due + ' حصة اتخلصت');
+      } else if(c.k === 'focus'){
+        txt = L(mins(s.focusMin) + ' min focused against ' + mins(s.plannedMin) + ' min planned',
+                mins(s.focusMin) + ' دقيقة تركيز من ' + mins(s.plannedMin) + ' دقيقة مخططة');
+      } else if(c.k === 'exams'){
+        txt = L('Last exam ' + Math.round(s.exam.pct) + '% (' + s.exam.score + ' of ' + s.exam.out + ') on ' + shortDate(s.exam.date),
+                'آخر امتحان ' + Math.round(s.exam.pct) + '٪ (' + s.exam.score + ' من ' + s.exam.out + ') يوم ' + shortDate(s.exam.date));
+      } else if(c.k === 'lessons'){
+        txt = L(s.lessons.done + ' of ' + s.lessons.total + ' lessons ticked', s.lessons.done + ' من ' + s.lessons.total + ' درس اتخلص');
+      }
+      if(txt) lines.push({ v:c.v, text:txt });
+    });
+    var bad = lines.filter(function(l){ return l.v < 70; });
+    if(!bad.length && lines.length){
+      bad = [lines.slice().sort(function(a, b){ return a.v - b.v; })[0]];
+    }
+    var out = bad.map(function(l){ return l.text; });
+    if(s.tasks.late > 0){
+      out.push(L(s.tasks.late + ' task' + (s.tasks.late === 1 ? '' : 's') + ' past the date',
+                 s.tasks.late + ' مهمة عدّت ميعادها'));
+    }
+    return out;
+  }
+
+  /* one concrete next step, taken from the weakest signal, never a lesson */
+  function actionFor(s){
+    var worst = null;
+    s.comps.forEach(function(c){ if(c.k !== 'lessons' && (!worst || c.v < worst.v)) worst = c; });
+    if(!worst && s.comps.length) worst = s.comps[0];
+    if(!worst) return { text:T('Log one session and this subject gets a level.'), hint:'' };
+
+    var nextExam = nextExamFor(s.name);
+    if(worst.k === 'sessions'){
+      var missed = s.due - s.done;
+      var len = 25;
+      return {
+        text:L('Do ' + missed + ' session' + (missed === 1 ? '' : 's') + ' of ' + s.name + ' you skipped. Start with ' + len + ' focused minutes.',
+               'اعمل ' + missed + ' حصة ' + s.name + ' اللي فوّتها. ابدأ ' + len + ' دقيقة تركيز.'),
+        hint:s.upcoming ? L(s.upcoming + ' more on your timetable in the next two weeks', s.upcoming + ' حصة كمان في الجدول خلال أسبوعين') : ''
+      };
+    }
+    if(worst.k === 'focus'){
+      var gap = Math.max(0, Math.max(s.plannedMin, WEAK_FOCUS) - s.focusMin);
+      var need = Math.min(100, Math.max(25, Math.round(gap / 25) * 25));
+      return {
+        text:L('Focus ' + durText(need) + ' on ' + s.name + ' this week to close the gap.',
+               'ركّز ' + durText(need) + ' في ' + s.name + ' الأسبوع ده عشان تقفل الفرق.'),
+        hint:L('You planned ' + mins(s.plannedMin) + ' min for it and focused ' + mins(s.focusMin) + ' min.',
+               'خطتك كانت ' + mins(s.plannedMin) + ' دقيقة وأنت ركّزت ' + mins(s.focusMin) + ' دقيقة.')
+      };
+    }
+    if(worst.k === 'exams'){
+      return {
+        text:nextExam
+          ? L('Two 25-min reviews of ' + s.name + ' before the exam in ' + nextExam.days + ' days.', 'مراجعتين ٢٥ دقيقة لـ' + s.name + ' قبل الامتحان بعد ' + nextExam.days + ' يوم.')
+          : L('Two 25-min reviews of ' + s.name + ' this week, then redo what you got wrong.', 'مراجعتين ٢٥ دقيقة لـ' + s.name + ' الأسبوع ده، وصلّح اللي غلطت فيه.'),
+        hint:L('Your last score was ' + Math.round(s.exam.pct) + '%.', 'آخر درجة كانت ' + Math.round(s.exam.pct) + '٪.')
+      };
+    }
+    return {
+      text:L('Tick off the next lesson in ' + s.name + ' so the subject moves again.', 'علّم الدرس اللي بعده في ' + s.name + ' عشان المادة تتحرك.'),
+      hint:''
+    };
+  }
+
+  function nextExamFor(name){
+    var today = todayIso(), best = null, k = keyOf(name);
+    examsAll().forEach(function(e){
+      if(!e || !e.date || keyOf(e.subject) !== k) return;
+      if(e.date < today) return;
+      var d = dayNum(e.date) - dayNum(today);
+      if(!best || d < best.days) best = { days:d, date:e.date };
+    });
+    return best;
+  }
+
+  function deltaChip(s){
+    if(s.delta === null) return el('span', 'flat', s.strength === null ? '' : '—');
+    if(s.delta >= 3) return el('span', 'up', '▲ +' + s.delta);
+    if(s.delta <= -3) return el('span', 'down', '▼ ' + Math.abs(s.delta));
+    return el('span', 'flat', '· 0');
+  }
+
+  function collectHint(s){
+    if(s.due > 0 && s.due < MIN_DUE) return L(s.due + '/' + MIN_DUE + ' sessions', s.due + '/' + MIN_DUE + ' حصص');
+    if(s.focusMin > 0 && s.focusMin < WEAK_FOCUS) return L(Math.round(s.focusMin) + '/' + WEAK_FOCUS + ' min', Math.round(s.focusMin) + '/' + WEAK_FOCUS + ' دقيقة');
+    return L('no data yet', 'لسه مفيش بيانات');
+  }
+
+  function levelCard(s){
+    var rated = !!s.rated;
+    var c = el('div', 'lv-card' + (s.weak ? ' weak' : ''));
+    var top = el('div', 'top');
+    top.appendChild(el('span', 'nm', s.name));
+    top.appendChild(el('span', 'lv-badge' + (rated ? ' l' + s.level : ''), rated ? String(s.level) : '·'));
+    c.appendChild(top);
+    var bar = el('span', 'lv-bar');
+    var fill = el('i');
+    fill.style.width = (rated ? Math.max(4, s.strength) : 0) + '%';
+    bar.appendChild(fill);
+    c.appendChild(bar);
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', '', rated ? levelName(s.level) : T('Collecting')));
+    meta.appendChild(rated ? deltaChip(s) : el('span', 'flat', collectHint(s)));
+    c.appendChild(meta);
+    return c;
+  }
+
+  function startFocus(subject, minutes){
+    var f = SD.focus;
+    if(!f || !f.start){ go('focus'); return; }
+    var st = f.state ? f.state() : 'idle';
+    if(st === 'running' || st === 'paused'){
+      SD.toast(L('A session is already running.', 'فيه حصة شغالة بالفعل.'));
+      go('focus');
+      return;
+    }
+    f.start(minutes || 25, subject);
+    if(SD.paintFocusPage) SD.paintFocusPage();
+    if(f.open) f.open();
+  }
+
+  function go(page){
+    if(SD.bridge && SD.bridge.show){ SD.bridge.show(page); if(history.pushState) history.pushState(null, '', '#' + page); }
+    else location.hash = '#' + page;
+  }
+
+  /* ---------- the post-exam score prompt ----------
+     After an exam date is gone and no score is saved, the page asks for the
+     grade once, quietly, and keeps asking on later days until it is entered.
+     A missing score never blocks anything else on the page. */
+  var DKEY = 'studydesk.intel.dismiss.v1';
+  function dismissed(){ try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch(e){ return {}; } }
+  function dismiss(id){ var d = dismissed(); d[id] = todayIso(); try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch(e){} }
+  function examId(e){ return e.id || (e.date + '|' + keyOf(e.subject)); }
+  function isDismissed(e){ var d = dismissed(); return d[examId(e)] === todayIso(); }
+
+  function pendingScores(){
+    var today = todayIso(), out = [];
+    examsAll().forEach(function(e){
+      if(!e || !e.date || !e.subject) return;
+      if(e.date >= today) return;
+      if(scoreOf(e)) return;
+      if(isDismissed(e)) return;
+      out.push(e);
+    });
+    out.sort(function(a, b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    return out.slice(0, 3);
+  }
+
+  function saveScore(exam, score, outOf){
+    var list = examsAll(), found = null;
+    list.forEach(function(x){ if(x && examId(x) === examId(exam)) found = x; });
+    if(!found) return false;
+    found.score = score;
+    found.outOf = outOf;
+    SD.write('studydesk.exams.v1', list);
+    if(SD.exams && SD.exams.render) SD.exams.render();
+    return true;
+  }
+
+  function scorePanel(rows){
+    var p = el('div', 'panel gold');
+    p.style.marginBottom = '22px';
+    var head = el('div', 'panel-head');
+    var box = el('div');
+    box.appendChild(el('h2', '', T('How did the exam go?')));
+    box.appendChild(el('div', 'sub', T('Your grades set the levels, so a score changes the picture right away.')));
+    head.appendChild(box);
+    p.appendChild(head);
+    rows.forEach(function(e){
+      var row = el('div', 'wk');
+      row.style.padding = '14px 0';
+      var body = el('div', 'body');
+      var hd = el('div', 'hd');
+      hd.appendChild(el('h3', '', e.subject || T('Exam')));
+      hd.appendChild(el('span', 'tag', L('Score missing', 'الدرجة ناقصة')));
+      body.appendChild(hd);
+      body.appendChild(el('div', 'int-sub', (e.title ? e.title + ' · ' : '') + shortDate(e.date)));
+      var line = el('div', 'score-in');
+      var inp = el('input', 'field');
+      inp.type = 'number'; inp.min = '0'; inp.step = 'any'; inp.setAttribute('inputmode', 'decimal');
+      inp.setAttribute('aria-label', T('Score'));
+      inp.placeholder = T('Score');
+      var of = el('span', 'of', T('out of'));
+      var inp2 = el('input', 'field');
+      inp2.type = 'number'; inp2.min = '1'; inp2.step = 'any'; inp2.setAttribute('inputmode', 'numeric');
+      inp2.value = '100';
+      inp2.setAttribute('aria-label', T('Out of'));
+      var save = el('button', 'btn solid sm', T('Save score'));
+      save.type = 'button';
+      var later = el('button', 'btn quiet sm', T('Not now'));
+      later.type = 'button';
+      later.addEventListener('click', function(){ dismiss(examId(e)); renderAll(); });
+      save.addEventListener('click', function(){
+        var sc = Number(inp.value);
+        if(inp.value === '' || !isFinite(sc) || sc < 0){ inp.focus(); return; }
+        var out = Number(inp2.value);
+        if(!isFinite(out) || out <= 0) out = 100;
+        if(sc > out){ SD.toast(L('The score cannot be above the total.', 'الدرجة مش أكبر من النهاية العظمى.')); inp.focus(); return; }
+        if(saveScore(e, sc, out)){
+          SD.toast(L('Score saved. The level moved.', 'الدرجة اتسجلت. المستوى اتحرك.'));
+          renderAll();
+        }
+      });
+      inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') save.click(); });
+      line.appendChild(inp); line.appendChild(of); line.appendChild(inp2); line.appendChild(save); line.appendChild(later);
+      body.appendChild(line);
+      row.appendChild(body);
+      p.appendChild(row);
+    });
+    return p;
+  }
+
+  /* ---------- the page ---------- */
+  function cell(cap, icon, big, small, foot){
+    var c = el('div', 'cell');
+    var capEl = el('div', 'cap');
+    capEl.appendChild(el('i', '', icon));
+    capEl.appendChild(document.createTextNode(cap));
+    c.appendChild(capEl);
+    var b = el('div', 'big', big);
+    if(small) b.appendChild(el('small', '', small));
+    c.appendChild(b);
+    c.appendChild(el('div', 'foot', foot));
+    return c;
+  }
+
+  function emptyPanel(title, body, buttons){
+    var p = el('div', 'panel');
+    var e = el('div', 'empty');
+    e.appendChild(el('b', '', title));
+    e.appendChild(document.createTextNode(body));
+    if(buttons && buttons.length){
+      var wrap = el('div');
+      wrap.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px';
+      buttons.forEach(function(b){
+        var btn = el('button', 'btn ' + (b.solid ? 'solid' : 'quiet') + ' sm', b.label);
+        btn.type = 'button';
+        btn.addEventListener('click', b.onClick);
+        wrap.appendChild(btn);
+      });
+      e.appendChild(wrap);
+    }
+    p.appendChild(e);
+    return p;
+  }
+
+  function panelWith(title, sub, pill, body){
+    var p = el('div', 'panel');
+    p.style.marginBottom = '22px';
+    var head = el('div', 'panel-head');
+    var box = el('div');
+    box.appendChild(el('h2', '', title));
+    if(sub) box.appendChild(el('div', 'sub', sub));
+    head.appendChild(box);
+    if(pill) head.appendChild(el('span', 'pill', pill));
+    p.appendChild(head);
+    p.appendChild(body);
+    return p;
+  }
+
+  function setHead(){
+    var t = SD.$('intelEyebrow'), h = SD.$('intelH1'), p = SD.$('intelP'), pill = SD.$('intelPill');
+    if(t) t.textContent = L('Stage 1 · rules only', 'المرحلة الأولى · قواعد بس');
+    if(h) h.textContent = L('Student intelligence', 'ذكاء الطالب');
+    if(p) p.textContent = L('Every subject gets a level from what you actually did: sessions ticked, minutes focused, exam scores. The weak ones come first, with what to do next.',
+                            'كل مادة ليها مستوى من اللي عملته فعلاً: حصص خلصتها، دقايق ركّزت فيها، ودرجات امتحانات. الضعيف بيطلع الأول، ومعه تعمل إيه.');
+    if(pill) pill.textContent = L('Last 21 days', 'آخر ٢١ يوم');
+  }
+
+  function renderPage(){
+    var host = SD.$('intelBody');
+    if(!host) return;
+    setHead();
+    var a = analyse();
+    var scored = a.subjects.filter(function(s){ return s.rated; });
+    var weak = scored.filter(function(s){ return s.weak; });
+    var collecting = a.subjects.filter(function(s){ return !s.rated; });
+    host.replaceChildren();
+
+    var pend = pendingScores();
+    if(pend.length) host.appendChild(scorePanel(pend));
+
+    if(!a.subjects.length){
+      host.appendChild(emptyPanel(
+        L('No subjects yet', 'لسه مفيش مواد'),
+        L(' Import your timetable, add a private lesson, or run one focus session. A subject gets a level from the sessions you tick, the minutes you focus, and the exam scores you enter.',
+          ' استورد جدولك، ضيف درس خصوصي، أو شغّل حصة تركيز واحدة. المادة بتاخد مستوى من الحصص اللي بتعلّمها، الدقايق اللي بتركز فيها، ودرجات الامتحانات اللي بتكتبها.'),
+        [{ label:L('Import timetable', 'استورد الجدول'), solid:true, onClick:function(){ if(SD.bridge && SD.bridge.openImport) SD.bridge.openImport(); } },
+         { label:L('Start a focus session', 'ابدأ حصة تركيز'), onClick:function(){ startFocus('', 25); } }]
+      ));
+      return;
+    }
+
+    var avg = 0;
+    if(scored.length) scored.forEach(function(s){ avg += s.level; });
+    var grid = el('div', 'int-grid');
+    grid.appendChild(cell(L('Subjects', 'المواد'), '◈', String(scored.length), L('with a level', 'بمستوى'),
+      collecting.length ? L(collecting.length + ' still collecting', collecting.length + ' لسه بتجمع بيانات')
+                        : L(a.subjects.length + ' in total', a.subjects.length + ' إجمالاً')));
+    grid.appendChild(cell(L('Weak points', 'نقاط ضعف'), '△', String(weak.length), '',
+      weak.length ? L('lowest: ' + weak[0].name, 'الأقل: ' + weak[0].name) : L('none right now', 'مفيش دلوقتي')));
+    grid.appendChild(cell(L('Average level', 'متوسط المستوى'), '✦', scored.length ? (avg / scored.length).toFixed(1) : '–', L('of 5', 'من ٥'),
+      scored.length ? levelName(Math.round(avg / scored.length)) : L('no level yet', 'لسه مفيش مستوى')));
+    var fm = a.totals.focusMin;
+    grid.appendChild(cell(L('Focus logged', 'التركيز'), '◷',
+      fm < 60 ? String(Math.round(fm)) : (fm / 60).toFixed(1), fm < 60 ? L('min', 'دقيقة') : L('h', 'ساعة'),
+      L('in the last 21 days', 'في آخر ٢١ يوم')));
+    host.appendChild(grid);
+
+    var cards = el('div', 'lv-cards');
+    scored.forEach(function(s){ cards.appendChild(levelCard(s)); });
+    collecting.forEach(function(s){ cards.appendChild(levelCard(s)); });
+    host.appendChild(panelWith(
+      L('Your subjects', 'موادك'),
+      collecting.length
+        ? L('Weakest first. A level appears at 3 sessions due, one exam score, or 60 focus minutes.',
+            'الأضعف الأول. المستوى بيظهر عند ٣ حصص عدّت، أو درجة امتحان، أو ٦٠ دقيقة تركيز.')
+        : L('Weakest first. A bar is the subject strength behind its level.', 'الأضعف الأول. الشريط هو قوة المادة اللي جاية منها المستوى.'),
+      String(a.subjects.length),
+      cards
+    ));
+
+    if(weak.length){
+      var wbox = el('div');
+      weak.forEach(function(s){ wbox.appendChild(weakRow(s)); });
+      host.appendChild(panelWith(
+        L('Weak points', 'نقاط الضعف'),
+        L('Each one says why, and what to do about it.', 'كل واحدة بتقول السبب، وتعمل إيه.'),
+        String(weak.length),
+        wbox
+      ));
+    } else if(scored.length){
+      host.appendChild(emptyPanel(
+        L('No weak points right now', 'مفيش نقاط ضعف دلوقتي'),
+        L(' Every subject with enough data is at level 3 or above. The page updates as you tick sessions and enter scores.',
+          ' كل مادة عندها بيانات كفاية مستواها ٣ أو أكتر. الصفحة بتتحدث أول ما تعلّم حصص أو تكتب درجات.'),
+        null
+      ));
+    }
+
+    var moved = scored.filter(function(s){ return s.delta !== null && s.delta !== 0; })
+      .sort(function(x, y){ return Math.abs(y.delta) - Math.abs(x.delta); });
+    if(moved.length){
+      var mbox = el('div');
+      moved.slice(0, 5).forEach(function(s){
+        var row = el('div', 'mv');
+        row.appendChild(el('span', 'nm', s.name));
+        var txt = (s.movers && s.movers.length) ? s.movers.map(function(m){ return m.text; }).join(' · ')
+          : L('no signal changed', 'مفيش حاجة اتغيرت');
+        row.appendChild(el('span', 'txt', txt));
+        var d = el('span', 'd ' + (s.delta > 0 ? 'up' : (s.delta < 0 ? 'down' : '')),
+          (s.delta > 0 ? '+' : (s.delta < 0 ? '−' : '±')) + Math.abs(s.delta));
+        row.appendChild(d);
+        mbox.appendChild(row);
+      });
+      host.appendChild(panelWith(
+        L('What moved', 'إيه اللي اتحرك'),
+        L('The last 21 days against the 21 before them. Same rule, both windows.', 'آخر ٢١ يوم مقابل الـ٢١ اللي قبلهم. نفس القاعدة على الفترتين.'),
+        L('7 days', '٧ أيام'),
+        mbox
+      ));
+    } else if(scored.length){
+      host.appendChild(emptyPanel(
+        L('Nothing to compare yet', 'لسه مفيش مقارنة'),
+        L(' The first comparison shows up a week after your first session or score, and then it says exactly what pushed a level up or down.',
+          ' أول مقارنة هتظهر بعد أسبوع من أول حصة أو أول درجة، وساعتها هتقولك بالظبط إيه اللي طلّع المستوى أو نزّله.'),
+        null
+      ));
+    }
+
+    host.appendChild(howPanel());
+  }
+
+  function weakRow(s){
+    var row = el('div', 'wk');
+    var side = el('div', 'side');
+    side.appendChild(el('span', 'lv-badge l' + s.level, String(s.level)));
+    row.appendChild(side);
+    var body = el('div', 'body');
+    var hd = el('div', 'hd');
+    hd.appendChild(el('h3', '', s.name));
+    hd.appendChild(el('span', 'tag', L('Weak point', 'نقطة ضعف')));
+    body.appendChild(hd);
+    var ev = el('ul', 'ev');
+    evidence(s).forEach(function(t){ ev.appendChild(el('li', '', t)); });
+    body.appendChild(ev);
+    var act = el('div', 'act');
+    var a = actionFor(s);
+    var p = el('p', '', a.text);
+    if(a.hint) p.appendChild(el('span', 'hint', a.hint));
+    act.appendChild(p);
+    var btn = el('button', 'btn solid sm', L('Start 25 min', 'ابدأ ٢٥ دقيقة'));
+    btn.type = 'button';
+    btn.addEventListener('click', function(){ startFocus(s.name, 25); });
+    act.appendChild(btn);
+    body.appendChild(act);
+    row.appendChild(body);
+    return row;
+  }
+
+  function howPanel(){
+    var d = el('details', 'how');
+    d.appendChild(el('summary', '', L('How a level is worked out', 'المستوى بيتحسب إزاي')));
+    var b = el('div', 'how-body');
+    b.appendChild(document.createTextNode(L('No AI and no guesswork: four numbers from your own data, over the last 21 days.', 'مفيش AI ومفيش تخمين: أربع أرقام من بياناتك أنت، على آخر ٢١ يوم.')));
+    var ul = el('ul');
+    [
+      L('Sessions (weight 3): of the timetable and private lessons already due, how many you ticked. Counts once 3 were due.', 'الحصص (وزن ٣): من الحصص اللي عدّت في الجدول والدروس الخصوصية، علّمت كام. بتتحسب من ٣ حصص وطالع.'),
+      L('Focus (weight 2): minutes focused on the subject against the minutes your plan gave it.', 'التركيز (وزن ٢): الدقايق اللي ركزت فيها في المادة مقابل اللي خطتك حددتهالها.'),
+      L('Exams (weight 3): your newest score for that subject, as a percentage.', 'الامتحانات (وزن ٣): آخر درجة للمادة، بالنسبة المئوية.'),
+      L('Lessons (weight 1): lessons ticked in your curriculum, when the subject has at least 3.', 'الدروس (وزن ١): الدروس اللي علّمتها في المنهج، لو المادة فيها ٣ دروس على الأقل.'),
+      L('Strength is their weighted average (0-100). Level 5 at 85+, 4 at 70+, 3 at 55+, 2 at 40+, 1 below.', 'القوة هي المتوسط الموزون (٠-١٠٠). المستوى ٥ من ٨٥، ٤ من ٧٠، ٣ من ٥٥، ٢ من ٤٠، و١ تحت كده.'),
+      L('A subject is a weak point only when it is level 1 or 2 and there is enough evidence: 4+ sessions due, an exam score, or 60+ focus minutes. Two days of data never gets a subject accused.', 'المادة تبقى نقطة ضعف بس لو مستواها ١ أو ٢ وفيه دليل كفاية: ٤ حصص عدّت، أو درجة امتحان، أو ٦٠ دقيقة تركيز. يومين بيانات مش كفاية عشان نحكم على مادة.')
+    ].forEach(function(t){ ul.appendChild(el('li', '', t)); });
+    b.appendChild(ul);
+    d.appendChild(b);
+    return d;
+  }
+
+  /* ---------- the strip on the overview ---------- */
+  function renderStrip(){
+    var host = SD.$('intelStripBody');
+    if(!host) return;
+    var t = SD.$('intelStripTitle'), s = SD.$('intelStripSub'), btn = SD.$('intelOpenBtn');
+    if(t) t.textContent = L('Subject levels', 'مستوى المواد');
+    if(s) s.textContent = L('From your sessions, focus minutes and exam scores', 'من حصصك ودقايق تركيزك ودرجاتك');
+    if(btn) btn.textContent = L('Open intelligence', 'افتح التحليل');
+    var a = analyse();
+    var scored = a.subjects.filter(function(x){ return x.rated; });
+    host.replaceChildren();
+    if(!scored.length){
+      var line = el('div', 'empty-line');
+      line.textContent = a.subjects.length
+        ? L('Your subjects are here. Tick a session, log 25 focused minutes or add an exam score and each one gets a level.', 'موادك موجودة. علّم حصة، سجّل ٢٥ دقيقة تركيز، أو ضيف درجة امتحان وكل مادة هتاخد مستوى.')
+        : L('Import your timetable or run one focus session, and every subject gets a level here.', 'استورد جدولك أو شغّل حصة تركيز، وكل مادة هتاخد مستوى هنا.');
+      host.appendChild(line);
+      return;
+    }
+    var box = el('div', 'lvs');
+    scored.slice(0, 8).forEach(function(x){
+      var c = levelCard(x);
+      c.addEventListener('click', function(){ go('intel'); });
+      c.setAttribute('role', 'button');
+      c.setAttribute('tabindex', '0');
+      c.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go('intel'); } });
+      box.appendChild(c);
+    });
+    host.appendChild(box);
+  }
+
+  function renderAll(){ renderPage(); renderStrip(); }
+
+  /* ---------- wiring ---------- */
+  var timer = null;
+  function queue(){ clearTimeout(timer); timer = setTimeout(renderAll, 140); }
+
+  function init(){
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){ if(prevShow) prevShow(id); if(id === 'intel' || id === 'overview') renderAll(); };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(prevLang) prevLang(); renderAll(); };
+    var btn = SD.$('intelOpenBtn');
+    if(btn) btn.addEventListener('click', function(){ go('intel'); });
+    ['studydesk-sync', 'studydesk-workspace', 'studydesk-timetable'].forEach(function(ev){
+      document.addEventListener(ev, queue);
+    });
+    renderAll();
+  }
+
+  SD.intel = { analyse:analyse, render:renderAll, levelOf:levelOf, pendingScores:pendingScores };
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
 })();
 </script>
 </body>
