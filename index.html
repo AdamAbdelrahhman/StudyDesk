@@ -14301,7 +14301,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       (SD.quiz && SD.quiz.all ? SD.quiz.all() : []).forEach(function(q){
         var s = get(q.subject);
         if(!s || !q.date) return;
-        if(!s.quiz || q.date >= s.quiz.date) s.quiz = { date:q.date, pct:Number(q.pct) || 0, correct:q.correct, total:q.total };
+        if(!s.quiz || q.date >= s.quiz.date) s.quiz = { date:q.date, pct:Number(q.pct) || 0, correct:q.correct, total:q.total, chapters:q.chapters || null };
       });
     } catch(e){}
 
@@ -14510,6 +14510,19 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     }
     if(worst.k === 'quiz'){
       var missed = Math.max(0, (s.quiz.total || 0) - (s.quiz.correct || 0));
+      /* name the chapter that cost the most, when the test was a chapter test */
+      var weak = null;
+      (s.quiz.chapters || []).forEach(function(c){
+        if(!c || !c.total || c.correct >= c.total) return;
+        if(!weak || (c.correct / c.total) < (weak.correct / weak.total)) weak = c;
+      });
+      if(weak){
+        return {
+          text:L('Review ' + weak.name + ' in ' + s.name + ' (' + weak.correct + ' of ' + weak.total + ' right), then test that chapter again.',
+                 'راجع ' + weak.name + ' في ' + s.name + ' (' + weak.correct + ' من ' + weak.total + ' صح)، وبعدها اختبر الفصل ده تاني.'),
+          hint:L('Last level test ' + Math.round(s.quiz.pct) + '%.', 'آخر اختبار مستوى ' + Math.round(s.quiz.pct) + '٪.')
+        };
+      }
       return {
         text:L('Review the ' + missed + ' quiz question' + (missed === 1 ? '' : 's') + ' you missed in ' + s.name + ', then test again.',
                'راجع ' + missed + ' سؤال غلطت فيهم في ' + s.name + '، وبعدها اختبر تاني.'),
