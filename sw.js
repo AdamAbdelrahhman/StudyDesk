@@ -3,7 +3,7 @@
    Everything else (tasks, timetable, focus history) stays in the page. */
 
 /* Bumped when the worker changes, so a browser replaces the old one. */
-var SW_VERSION = '20261219-2315';
+var SW_VERSION = '20261219-2320';
 
 self.addEventListener('install', function(){
   self.skipWaiting();
@@ -19,7 +19,7 @@ self.addEventListener('activate', function(event){
    manifest both carry a version query, but for these files only we also force
    a revalidation, so a cached copy can never be handed to an installer.
    Every other request passes straight through untouched. */
-var ICON_RE = /(^|\/)(manifest\.json|favicon\.ico|icon-[^\/]*\.png)$/;
+var ICON_RE = /(^|\/)(manifest\.json|favicon[^\/]*\.ico|icon-[^\/]*\.png)$/;
 self.addEventListener('fetch', function(event){
   var req = event.request;
   if (req.method !== 'GET') return;
