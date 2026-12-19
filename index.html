@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>StudyDesk — Your study overview</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0A09'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%23C9A96A'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#0B0A09">
 <meta name="mobile-web-app-capable" content="yes">
@@ -79,10 +80,9 @@ a{color:inherit;text-decoration:none}
 }
 .brand{display:flex;align-items:center;gap:11px;flex:0 0 auto}
 .brand-mark{
-  width:30px;height:30px;display:grid;place-items:center;flex:0 0 30px;
-  border:1px solid var(--line);border-radius:50%;
-  color:var(--gold);font-size:12px;
-  box-shadow:0 0 0 3px rgba(201,169,106,.05) inset;
+  width:30px;height:30px;display:block;flex:0 0 30px;
+  border-radius:8px;object-fit:cover;
+  box-shadow:0 0 0 1px rgba(201,169,106,.20),0 4px 12px rgba(0,0,0,.45);
 }
 .brand-name{font-family:var(--serif);font-size:19px;letter-spacing:.015em;display:block}
 .brand-sub{
@@ -1859,11 +1859,9 @@ body[data-theme="signal"] .task .box .drawmark path{stroke:#FFF}
 
 .gl-brand{display:flex;align-items:center;gap:11px;margin-bottom:20px}
 .gl-mark{
-  width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;
-  font-family:var(--serif);font-size:15px;color:var(--gold-bright);
-  background:radial-gradient(circle at 50% 30%,rgba(227,200,143,.28),rgba(201,169,106,.05));
-  border:1px solid var(--gold-dim);
-  box-shadow:0 0 0 4px rgba(201,169,106,.05);
+  width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:block;
+  object-fit:cover;
+  box-shadow:0 0 0 1px rgba(201,169,106,.22),0 0 0 5px rgba(201,169,106,.05);
 }
 .gl-bw{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .gl-bw b{font-family:var(--serif);font-weight:500;font-size:16px;letter-spacing:.01em}
@@ -2148,7 +2146,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
   <header class="topbar">
     <div class="topbar-row">
       <a class="brand" href="#overview">
-        <span class="brand-mark">✦</span>
+        <img class="brand-mark" src="./icon-180.png" alt="" width="30" height="30">
         <span>
           <span class="brand-name">StudyDesk</span>
           <span class="brand-sub">Study workspace</span>
@@ -10599,7 +10597,7 @@ initApp();
     n.innerHTML='<span class="gl-orb a" aria-hidden="true"></span><span class="gl-orb b" aria-hidden="true"></span><div class="gl-in gl-auth-card"><div class="gl-flip" id="glFlip">'+
       '<div class="gl-face gl-front" id="glFront"><div class="gl-card">'+
       '<button type="button" class="gl-x" id="glX">✕</button><button type="button" class="gl-lang" id="glLang"></button>'+
-      '<div class="gl-brand"><span class="gl-mark" aria-hidden="true">✦</span><span class="gl-bw"><b>StudyDesk</b><i id="glTag"></i></span></div>'+
+      '<div class="gl-brand"><img class="gl-mark" src="./icon-180.png" alt="" aria-hidden="true" width="34" height="34"><span class="gl-bw"><b>StudyDesk</b><i id="glTag"></i></span></div>'+
       '<h2 class="gl-title" id="glTitle" tabindex="-1"></h2><p class="gl-sub" id="glSub"></p>'+
       '<form id="glForm" novalidate><div class="gl-f"><input id="glMail" type="email" autocomplete="username" dir="ltr" required><label for="glMail" id="glMailL"></label></div>'+
       '<div class="gl-f has-eye"><input id="glPass" type="password" autocomplete="current-password" required><label for="glPass" id="glPassL"></label><button id="glEye" class="gl-eye" aria-pressed="false" type="button">'+icons+'</button></div>'+
@@ -12126,7 +12124,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261219-1846';
+  var BUILD_ID = '20261219-2300';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
