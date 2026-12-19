@@ -1,0 +1,3759 @@
+{
+"meta": {
+"generated": "2026-12-19",
+"grade": "sec1",
+"grade_en": "First Secondary",
+"grade_ar": "الصف الأول الثانوي",
+"term": "1",
+"school_year": "2026/2027",
+"source": "Official Ministry of Education student books, 2026/2027 Term 1 (elearnningcontent.blob.core.windows.net); chapters and lessons from each book's own table of contents",
+"note_en": "Questions are written against the chapters of the book for this grade and term. A subject with no chapter bank keeps the general bank.",
+"note_ar": "الأسئلة مكتوبة على فصول كتاب الصف والترم. أي مادة ملهاش بنك بالفصول بتفضل على البنك العام."
+},
+"grades": {
+"sec1": {
+"terms": {
+"1": {
+"subjects": {
+"programming-and-artificial-intelligence-in-english": {
+"lang": "en",
+"name_en": "Programming and Artificial Intelligence in English",
+"name_ar": "البرمجة والذكاء الاصطناعي (إنجليزي)",
+"chapters": [
+{
+"id": "c1",
+"name_en": "Chapter 1: What is Information?",
+"name_ar": "الوحدة الأولى: المعلومات والوسائط",
+"q": [
+{
+"l": "1-1",
+"q": "Facts or matters represented using numbers, characters or symbols are called:",
+"o": [
+"Data",
+"Information",
+"Knowledge",
+"Media"
+],
+"a": 0,
+"e": "The book defines data as facts or matters represented using numbers, characters or symbols."
+},
+{
+"l": "1-1",
+"q": "Which of these is NOT one of the characteristics of information given in the book?",
+"o": [
+"It has a physical form like an object",
+"Persistence",
+"Reproducibility",
+"Propagation"
+],
+"a": 0,
+"e": "The book says information, unlike objects, has no form. Persistence, reproducibility and propagation are its characteristics."
+},
+{
+"l": "1-1",
+"q": "Information that has been analysed and systematised so that it helps solve problems is called:",
+"o": [
+"Knowledge",
+"Data",
+"Media",
+"A geotag"
+],
+"a": 0,
+"e": "Knowledge is information that has been analysed and systematised to aid problem-solving."
+},
+{
+"l": "1-1",
+"q": "Results of an experiment you carried out yourself are an example of:",
+"o": [
+"Primary information",
+"Secondary information",
+"Knowledge",
+"Disinformation"
+],
+"a": 0,
+"e": "Primary information is obtained by direct experience, research or experiment."
+},
+{
+"l": "1-2",
+"q": "A photo taken with a smartphone that carries latitude and longitude inside the file contains a:",
+"o": [
+"Geotag",
+"Hashtag",
+"Cookie",
+"Hyperlink"
+],
+"a": 0,
+"e": "A geotag is location information (latitude and longitude) embedded in a photo or video."
+}
+]
+},
+{
+"id": "c2",
+"name_en": "Chapter 2: Regulations and Rights in the Information Society",
+"name_ar": "الوحدة الثانية: القوانين والحقوق في مجتمع المعلومات",
+"q": [
+{
+"l": "2-1",
+"q": "The 'Four Basic Items' of personal information are:",
+"o": [
+"Name, address, date of birth and gender",
+"Name, phone number, passport number and nationality",
+"Race, creed, medical history and criminal record",
+"Name, email, password and ID"
+],
+"a": 0,
+"e": "The book names name, address, date of birth and gender as the four basic items; passport and ID numbers are personal identification codes."
+},
+{
+"l": "2-1",
+"q": "Personal information that needs special care to avoid prejudice, such as race, creed, medical history or criminal record, is called:",
+"o": [
+"Special care-required personal information",
+"A personal identification code",
+"Secondary information",
+"Public information"
+],
+"a": 0,
+"e": "The book calls this special care-required personal information."
+},
+{
+"l": "2-2",
+"q": "According to the book, how long does a patent right last?",
+"o": [
+"20 years from the application",
+"10 years from the registration",
+"7 years from the application",
+"5 years from the registration"
+],
+"a": 0,
+"e": "Patent rights last 20 years from the application; utility models 7 years, designs 10 years, trademarks 10 years from registration."
+},
+{
+"l": "2-2",
+"q": "Industrial property rights come into effect only after an application is filed and registered. This principle is called:",
+"o": [
+"The formality principle",
+"The fair-use principle",
+"The quotation principle",
+"The publicity principle"
+],
+"a": 0,
+"e": "The book calls it the formality principle."
+},
+{
+"l": "2-3",
+"q": "Which use may be allowed without the copyright holder's permission?",
+"o": [
+"Reproduction for private use",
+"Selling copies of a bought book",
+"Uploading a film for anyone to watch",
+"Translating a book and selling it"
+],
+"a": 0,
+"e": "Exceptions include reproduction for private use, reproduction inside educational institutions and non-profit performances."
+}
+]
+},
+{
+"id": "c3",
+"name_en": "Chapter 3: Information Security",
+"name_ar": "الوحدة الثالثة: أمن المعلومات",
+"q": [
+{
+"l": "3-1",
+"q": "Which element of information security means that only authorised people can access the information?",
+"o": [
+"Confidentiality",
+"Integrity",
+"Availability",
+"Reproducibility"
+],
+"a": 0,
+"e": "Confidentiality means only authorised individuals can access the information."
+},
+{
+"l": "3-1",
+"q": "Information can be accessed at any time when needed. This element is called:",
+"o": [
+"Availability",
+"Confidentiality",
+"Integrity",
+"Authentication"
+],
+"a": 0,
+"e": "Availability is the state in which information can be accessed whenever it is needed."
+},
+{
+"l": "3-1",
+"q": "A general term for malicious programs designed to harm computers is:",
+"o": [
+"Malware",
+"Cracking",
+"Phishing",
+"Encryption"
+],
+"a": 0,
+"e": "Malware covers viruses and other malicious programs; it can arrive through websites, email attachments, USB drives or networks."
+},
+{
+"l": "3-2",
+"q": "Which of these is a good password guideline from the book?",
+"o": [
+"Use a long password mixing upper and lower case letters, numbers and symbols",
+"Use your date of birth so you never forget it",
+"Reuse the same password everywhere",
+"Use your user ID as the password"
+],
+"a": 0,
+"e": "The book advises long passwords with mixed character types, and warns against personal information, reuse and using the user ID."
+},
+{
+"l": "3-2",
+"q": "Authentication using a fingerprint, iris or vein pattern is called:",
+"o": [
+"Biometric authentication",
+"Knowledge-based authentication",
+"Possession-based authentication",
+"One-time-password authentication"
+],
+"a": 0,
+"e": "Biometrics use physical or behavioural characteristics of the person."
+},
+{
+"l": "3-2",
+"q": "A password that changes at regular intervals and can be used only once is called:",
+"o": [
+"A one-time password",
+"A private key",
+"A hash value",
+"A PIN"
+],
+"a": 0,
+"e": "That is the definition of a one-time password in the book."
+},
+{
+"l": "3-3",
+"q": "A scam that uses a fake website imitating a bank to steal a PIN or account details is called:",
+"o": [
+"Phishing",
+"One-click fraud",
+"Shoulder surfing",
+"Dumpster diving"
+],
+"a": 0,
+"e": "Phishing uses fake sites disguised as financial institutions or public agencies."
+},
+{
+"l": "3-3",
+"q": "Peeking over someone's shoulder to steal a password or PIN is called:",
+"o": [
+"Shoulder surfing",
+"Impersonation",
+"Dumpster diving",
+"Cracking"
+],
+"a": 0,
+"e": "Shoulder surfing is one form of social engineering listed in the book."
+},
+{
+"l": "3-4",
+"q": "In symmetric key encryption:",
+"o": [
+"The same shared key is used for encryption and decryption",
+"A public key encrypts and a private key decrypts",
+"The key is never shared with the receiver",
+"Only the sender knows any key"
+],
+"a": 0,
+"e": "Symmetric key encryption uses one shared key for both directions."
+},
+{
+"l": "3-5",
+"q": "A digital signature is made by encrypting the hash value with:",
+"o": [
+"The sender's private key",
+"The sender's public key",
+"The receiver's private key",
+"A shared symmetric key"
+],
+"a": 0,
+"e": "The sender encrypts the hash value with their private key; the receiver checks it with the sender's public key."
+},
+{
+"l": "3-5",
+"q": "A hash function:",
+"o": [
+"Produces a value from the input data, and the original data cannot be restored from it",
+"Restores the original data from the hash value",
+"Encrypts data with a shared key",
+"Stores the data in a database"
+],
+"a": 0,
+"e": "The hash value is computed from the data and cannot be turned back into the original."
+}
+]
+},
+{
+"id": "c4",
+"name_en": "Chapter 4: Information Technology and Society",
+"name_ar": "الوحدة الرابعة: تكنولوجيا المعلومات والمجتمع",
+"q": [
+{
+"l": "4-1",
+"q": "Society 5.0 in the book is a society where:",
+"o": [
+"Virtual space (cyberspace) and real space are highly integrated",
+"People live by hunting and gathering",
+"Mass production is done with steam engines",
+"Information is spread only by newspapers"
+],
+"a": 0,
+"e": "Society 5.0 integrates cyberspace and physical space, building on the information society."
+},
+{
+"l": "4-1",
+"q": "Mass production using machinery after the invention of the steam engine belongs to the:",
+"o": [
+"Industrialised society",
+"Agrarian society",
+"Hunter-gatherer society",
+"Information society"
+],
+"a": 0,
+"e": "The industrialised society began in the mid-18th century with the steam engine and electricity."
+},
+{
+"l": "4-1",
+"q": "The information society began:",
+"o": [
+"In the latter half of the 20th century",
+"Around 13,000 BCE",
+"In the mid-18th century",
+"In the 15th century"
+],
+"a": 0,
+"e": "The book dates the information society from the latter half of the 20th century, with computers and the internet."
+}
+]
+},
+{
+"id": "c5",
+"name_en": "Chapter 5: Communication",
+"name_ar": "الوحدة الخامسة: الاتصالات",
+"q": [
+{
+"l": "5-1",
+"q": "Who invented the telephone in 1876?",
+"o": [
+"Bell",
+"Morse",
+"Marconi",
+"Edison"
+],
+"a": 0,
+"e": "Bell invented the telephone in 1876; Morse invented the Morse telegraph in 1837 and Marconi the wireless telegraph in 1895."
+},
+{
+"l": "5-1",
+"q": "The modern postal system was established in:",
+"o": [
+"1840",
+"1837",
+"1876",
+"1946"
+],
+"a": 0,
+"e": "The book dates the modern postal system to 1840."
+},
+{
+"l": "5-2",
+"q": "Collecting answers from many people through a survey is which form of communication?",
+"o": [
+"Many-to-one (reverse mass media type)",
+"One-to-one (individual type)",
+"One-to-many (mass media type)",
+"Many-to-many (conference type)"
+],
+"a": 0,
+"e": "Many senders and one receiver is the many-to-one type, as in survey tabulation."
+},
+{
+"l": "5-2",
+"q": "Video conferencing, group calls and social media are examples of:",
+"o": [
+"Many-to-many (conference type)",
+"One-to-many (mass media type)",
+"Many-to-one (reverse mass media type)",
+"Direct communication"
+],
+"a": 0,
+"e": "Multiple senders to multiple receivers is the many-to-many type."
+},
+{
+"l": "5-3",
+"q": "In email, the recipients whose addresses must stay hidden from the other recipients are entered in:",
+"o": [
+"BCC",
+"To",
+"CC",
+"Subject"
+],
+"a": 0,
+"e": "BCC shares the email with recipients whose addresses the others cannot see."
+}
+]
+},
+{
+"id": "c6",
+"name_en": "Chapter 6: Information Design",
+"name_ar": "الوحدة السادسة: تصميم المعلومات",
+"q": [
+{
+"l": "6-1",
+"q": "Converting analog data into digital data is called:",
+"o": [
+"A/D conversion (digitisation)",
+"D/A conversion",
+"Compression",
+"Quantisation of characters"
+],
+"a": 0,
+"e": "A/D conversion turns analog data into digital data; D/A conversion is the reverse."
+},
+{
+"l": "6-2",
+"q": "How many different pieces of information can 4 bits represent?",
+"o": [
+"16",
+"4",
+"8",
+"32"
+],
+"a": 0,
+"e": "n bits represent 2 to the power n states, so 4 bits give 2⁴ = 16."
+},
+{
+"l": "6-2",
+"q": "1 KB equals:",
+"o": [
+"1,024 bytes",
+"1,000 bytes",
+"1,024 bits",
+"8 bytes"
+],
+"a": 0,
+"e": "The book uses binary units: 1 KB = 1,024 B, 1 MB = 1,024 KB, 1 GB = 1,024 MB."
+},
+{
+"l": "6-2",
+"q": "One byte consists of:",
+"o": [
+"8 bits",
+"4 bits",
+"16 bits",
+"1,024 bits"
+],
+"a": 0,
+"e": "A byte is 8 bits and represents 256 possibilities."
+},
+{
+"l": "6-3",
+"q": "The binary number 10011010 equals which hexadecimal number?",
+"o": [
+"9A",
+"A9",
+"19",
+"96"
+],
+"a": 0,
+"e": "Split into 1001 and 1010: 1001 = 9 and 1010 = A, giving 9A."
+},
+{
+"l": "6-4",
+"q": "ASCII code covers:",
+"o": [
+"Alphanumeric characters, symbols and control characters",
+"Arabic and English letters only",
+"All characters of every language",
+"Images and sounds"
+],
+"a": 0,
+"e": "ASCII has no characters beyond alphanumerics, symbols and control characters."
+},
+{
+"l": "6-5",
+"q": "0101 + 1001 in binary equals:",
+"o": [
+"1110",
+"1100",
+"1010",
+"10010"
+],
+"a": 0,
+"e": "5 + 9 = 14, and 14 in binary is 1110."
+},
+{
+"l": "6-7",
+"q": "In PCM digitisation of sound, the number of samples taken per second is called the:",
+"o": [
+"Sampling frequency",
+"Sampling period",
+"Gradation",
+"Frame rate"
+],
+"a": 0,
+"e": "The sampling frequency is the number of samples per second; the sampling period is the time between samples."
+},
+{
+"l": "6-8",
+"q": "The smallest unit that composes a digital image is the:",
+"o": [
+"Pixel",
+"Frame",
+"Bit",
+"Pictogram"
+],
+"a": 0,
+"e": "An image is represented by an arrangement of pixels."
+},
+{
+"l": "6-8",
+"q": "The unit of resolution when an image is sampled is the:",
+"o": [
+"dpi",
+"fps",
+"bps",
+"Hz"
+],
+"a": 0,
+"e": "Resolution is measured in dpi, sometimes written as vertical pixels × horizontal pixels."
+},
+{
+"l": "6-9",
+"q": "Image data is 2 MB per frame, the frame rate is 30 fps and the video is 10 seconds. The video data volume is:",
+"o": [
+"600 MB",
+"60 MB",
+"320 MB",
+"6,000 MB"
+],
+"a": 0,
+"e": "Data volume = image data × frame rate × time = 2 × 30 × 10 = 600 MB."
+},
+{
+"l": "6-10",
+"q": "A pictorial symbol that conveys information without words, used for signs at stations and airports, is called a:",
+"o": [
+"Pictogram",
+"Icon",
+"Table",
+"Graph"
+],
+"a": 0,
+"e": "Pictograms convey information without words; icons represent a program's content on a screen."
+}
+]
+},
+{
+"id": "c7",
+"name_en": "Chapter 7: Computers",
+"name_ar": "الوحدة السابعة: الكمبيوترات",
+"q": [
+{
+"l": "7-1",
+"q": "The five major components of a computer are the control unit, the arithmetic unit, the memory unit, the input unit and:",
+"o": [
+"The output unit",
+"The storage unit",
+"The network unit",
+"The display unit"
+],
+"a": 0,
+"e": "The five components are control, arithmetic, memory, input and output units."
+},
+{
+"l": "7-1",
+"q": "The control unit and the arithmetic unit together are called the:",
+"o": [
+"CPU (central processing unit)",
+"Main memory",
+"Operating system",
+"Device driver"
+],
+"a": 0,
+"e": "The control and arithmetic units together form the CPU."
+},
+{
+"l": "7-2",
+"q": "Which software manages tasks, memory and files and is the base of the computer's basic functions?",
+"o": [
+"The operating system",
+"A word processor",
+"A device driver",
+"Application software"
+],
+"a": 0,
+"e": "The OS handles task, memory and file management; Windows, macOS and Android OS are examples."
+},
+{
+"l": "7-2",
+"q": "A program that controls communication between a connected device and the software on a computer is called a:",
+"o": [
+"Device driver",
+"Spreadsheet",
+"System software",
+"Compiler"
+],
+"a": 0,
+"e": "That is the book's definition of a device driver."
+},
+{
+"l": "7-3",
+"q": "An AND gate outputs 1:",
+"o": [
+"Only when all its inputs are 1",
+"When at least one input is 1",
+"Only when all its inputs are 0",
+"Always"
+],
+"a": 0,
+"e": "AND is 1 only when every input is 1; OR is 1 when at least one input is 1."
+},
+{
+"l": "7-3",
+"q": "A NOT gate with input 1 outputs:",
+"o": [
+"0",
+"1",
+"2",
+"Nothing"
+],
+"a": 0,
+"e": "The NOT gate (inverter) outputs the opposite of its input."
+}
+]
+},
+{
+"id": "c8",
+"name_en": "Chapter 8: Networks",
+"name_ar": "الوحدة الثامنة: الشبكات",
+"q": [
+{
+"l": "8-1",
+"q": "A network that connects devices within a limited area such as a school or a home is a:",
+"o": [
+"LAN",
+"WAN",
+"The internet",
+"A DNS server"
+],
+"a": 0,
+"e": "LAN covers a limited area; WAN covers a broader area and the internet connects LANs and WANs globally."
+},
+{
+"l": "8-1",
+"q": "A company that provides the connection to the internet is called:",
+"o": [
+"An ISP",
+"A DNS",
+"A web server",
+"A LAN"
+],
+"a": 0,
+"e": "The ISP (provider) is the company that facilitates the connection to the internet."
+},
+{
+"l": "8-2",
+"q": "An IPv4 address is:",
+"o": [
+"32 bits, written as four 8-bit blocks in decimal from 0 to 255",
+"64 bits, written as eight blocks",
+"16 bits written in hexadecimal",
+"A name such as www.mext.go.jp"
+],
+"a": 0,
+"e": "IPv4 uses 32 bits in four 8-bit blocks separated by dots, each from 0 to 255."
+},
+{
+"l": "8-2",
+"q": "An IP address used only inside a local network such as a LAN is a:",
+"o": [
+"Private IP address",
+"Global IP address",
+"Domain name",
+"Scheme name"
+],
+"a": 0,
+"e": "Private addresses stay inside the local network; global addresses are used on the internet."
+},
+{
+"l": "8-3",
+"q": "The system that finds the IP address that corresponds to a domain name is:",
+"o": [
+"DNS",
+"ISP",
+"WWW",
+"HTML"
+],
+"a": 0,
+"e": "The browser asks the DNS server for the IP address before contacting the web server."
+},
+{
+"l": "8-4",
+"q": "In the URL https://www.mext.go.jp/index.html, the part 'https' is the:",
+"o": [
+"Scheme (protocol) name",
+"Domain name",
+"Host name",
+"File name"
+],
+"a": 0,
+"e": "A URL gives the scheme (protocol) name and the host (server) name."
+},
+{
+"l": "8-5",
+"q": "1 Mbps equals:",
+"o": [
+"1,000 kbps",
+"1,024 kbps",
+"100 kbps",
+"1,000,000 kbps"
+],
+"a": 0,
+"e": "In transfer speed the book uses 1 kbps = 1,000 bps and 1 Mbps = 1,000 kbps."
+},
+{
+"l": "8-5",
+"q": "Transfer time in seconds equals:",
+"o": [
+"Data volume in bits ÷ transfer speed in bps",
+"Transfer speed in bps × data volume",
+"Data volume in bytes × 8",
+"Transfer speed ÷ data volume"
+],
+"a": 0,
+"e": "Transfer time = data volume (bits) ÷ transfer speed (bps)."
+}
+]
+},
+{
+"id": "c9",
+"name_en": "Chapter 9: Databases",
+"name_ar": "الوحدة التاسعة: قواعد البيانات",
+"q": [
+{
+"l": "9-1",
+"q": "Ensuring that concurrent operations on shared data do not cause inconsistencies is called data:",
+"o": [
+"Consistency",
+"Integrity",
+"Independence",
+"Confidentiality"
+],
+"a": 0,
+"e": "Consistency keeps concurrent operations from producing contradictions."
+},
+{
+"l": "9-1",
+"q": "Preventing duplication, tampering and unauthorised updating of data is called data:",
+"o": [
+"Integrity",
+"Consistency",
+"Independence",
+"Availability"
+],
+"a": 0,
+"e": "Integrity protects the data from duplication, tampering and unauthorised registration or updating."
+},
+{
+"l": "9-2",
+"q": "In a relational database table, a row is called a:",
+"o": [
+"Record",
+"Field",
+"Key",
+"Query"
+],
+"a": 0,
+"e": "Rows are records and columns are fields."
+},
+{
+"l": "9-2",
+"q": "The language used to register, retrieve and delete data in a relational database is:",
+"o": [
+"SQL",
+"HTML",
+"Python",
+"CSS"
+],
+"a": 0,
+"e": "SQL is the language used to manipulate relational databases."
+},
+{
+"l": "9-2",
+"q": "Extracting only the rows that meet a given condition is the relational operation called:",
+"o": [
+"Selection",
+"Projection",
+"Join",
+"Union"
+],
+"a": 0,
+"e": "Selection keeps rows that meet a condition."
+},
+{
+"l": "9-3",
+"q": "A system that records and processes the company's routine daily transactions, such as a POS system, is a:",
+"o": [
+"TPS (transaction processing system)",
+"MIS (management information system)",
+"DSS (decision support system)",
+"EIS (executive information system)"
+],
+"a": 0,
+"e": "TPS handles routine daily transactions such as POS and airline reservations."
+}
+]
+},
+{
+"id": "c10",
+"name_en": "Chapter 10: Data Analysis",
+"name_ar": "الوحدة العاشرة: تحليل البيانات",
+"q": [
+{
+"l": "10-1",
+"q": "Temperature measured in degrees Celsius is an example of:",
+"o": [
+"Interval scale",
+"Ratio scale",
+"Nominal scale",
+"Ordinal scale"
+],
+"a": 0,
+"e": "On an interval scale the intervals have meaning but the ratios do not, as with temperature and calendar year."
+},
+{
+"l": "10-1",
+"q": "Length and weight are examples of:",
+"o": [
+"Ratio scale",
+"Interval scale",
+"Nominal scale",
+"Ordinal scale"
+],
+"a": 0,
+"e": "On a ratio scale both the intervals and the ratios of the numbers have meaning."
+},
+{
+"l": "10-1",
+"q": "Blood type is an example of:",
+"o": [
+"Nominal scale",
+"Ordinal scale",
+"Interval scale",
+"Ratio scale"
+],
+"a": 0,
+"e": "Nominal data only distinguishes categories."
+},
+{
+"l": "10-1",
+"q": "Test rankings are an example of:",
+"o": [
+"Ordinal scale",
+"Nominal scale",
+"Ratio scale",
+"Interval scale"
+],
+"a": 0,
+"e": "On an ordinal scale the order matters but the intervals do not."
+},
+{
+"l": "10-2",
+"q": "A table that organises and summarises data by dividing it into classes is called a:",
+"o": [
+"Frequency distribution table",
+"Scatter plot",
+"Quartile table",
+"Cross tabulation"
+],
+"a": 0,
+"e": "The frequency distribution table summarises data in classes with their frequencies."
+},
+{
+"l": "10-2",
+"q": "The midpoint value of a class in a frequency distribution table is called the:",
+"o": [
+"Class mark",
+"Class width",
+"Median",
+"Quartile"
+],
+"a": 0,
+"e": "The width of the interval is the class width, and its midpoint is the class mark."
+},
+{
+"l": "10-3",
+"q": "The second quartile of a data set is the same as the:",
+"o": [
+"Median",
+"First quartile",
+"Third quartile",
+"Mode"
+],
+"a": 0,
+"e": "Quartiles divide the data into four equal parts, and the second quartile is the median."
+},
+{
+"l": "10-4",
+"q": "When x increases and y also tends to increase, the correlation is:",
+"o": [
+"Positive",
+"Negative",
+"None",
+"Zero"
+],
+"a": 0,
+"e": "Both increasing together is a positive correlation; one increasing while the other decreases is negative."
+}
+]
+},
+{
+"id": "c11",
+"name_en": "Chapter 11: Simulations",
+"name_ar": "الوحدة الحادية عشر: المحاكاة",
+"q": [
+{
+"l": "11-1",
+"q": "A model that does not change over time is called a:",
+"o": [
+"Static model",
+"Dynamic model",
+"Probabilistic model",
+"Deterministic model"
+],
+"a": 0,
+"e": "A static model does not undergo changes over time, such as a room layout diagram."
+},
+{
+"l": "11-1",
+"q": "The outcome of rolling a dice is an example of a:",
+"o": [
+"Probabilistic model",
+"Deterministic model",
+"Static model",
+"Model of a room layout"
+],
+"a": 0,
+"e": "A probabilistic model includes irregular behaviour, so the result is not a single outcome."
+},
+{
+"l": "11-1",
+"q": "A simplified representation of a target phenomenon is called a:",
+"o": [
+"Model",
+"Simulation",
+"Queue",
+"Algorithm"
+],
+"a": 0,
+"e": "A model simplifies the phenomenon; making models is modelling."
+},
+{
+"l": "11-4",
+"q": "The waiting time in a queue equals:",
+"o": [
+"Service start time minus arrival time",
+"Service end time minus service start time",
+"Service duration plus arrival time",
+"Arrival time minus service start time"
+],
+"a": 0,
+"e": "Waiting time = service start time − arrival time."
+},
+{
+"l": "11-4",
+"q": "The service end time equals:",
+"o": [
+"Service start time plus service duration",
+"Arrival time plus waiting time",
+"The previous customer's arrival time",
+"Service duration minus waiting time"
+],
+"a": 0,
+"e": "Service end time = service start time + service duration."
+}
+]
+},
+{
+"id": "c12",
+"name_en": "Chapter 12: Programming (Python)",
+"name_ar": "الوحدة الثانية عشر: البرمجة",
+"q": [
+{
+"l": "12-1",
+"q": "A method or procedure for solving a particular problem is called an:",
+"o": [
+"Algorithm",
+"Application",
+"Array",
+"Argument"
+],
+"a": 0,
+"e": "The book defines an algorithm as a method or procedure for solving a problem."
+},
+{
+"l": "12-1",
+"q": "In a flowchart, branching according to a condition is drawn with:",
+"o": [
+"A diamond",
+"A rectangle",
+"A parallelogram",
+"An oval"
+],
+"a": 0,
+"e": "The conditional branch symbol is the diamond; process is a rectangle and data input/output a parallelogram."
+},
+{
+"l": "12-2",
+"q": "In Python, print(2023) displays:",
+"o": [
+"2023 without quotation marks",
+"The text 2023 with quotation marks",
+"An error",
+"Nothing"
+],
+"a": 0,
+"e": "Numerical values are written without quotation marks, so the number is displayed."
+},
+{
+"l": "12-2",
+"q": "In programming, the '=' symbol means:",
+"o": [
+"Assign the right side to the left side",
+"The two sides are equal",
+"Compare the two sides",
+"Print the left side"
+],
+"a": 0,
+"e": "In programming '=' assigns the value on the right to the variable on the left."
+},
+{
+"l": "12-3",
+"q": "In a Python for statement, range(5) gives the values:",
+"o": [
+"0, 1, 2, 3, 4",
+"1, 2, 3, 4, 5",
+"0, 1, 2, 3, 4, 5",
+"5"
+],
+"a": 0,
+"e": "range(end value) starts from 0 and stops at end value − 1."
+},
+{
+"l": "12-4",
+"q": "In a Python list, the index of the first element is:",
+"o": [
+"0",
+"1",
+"-1",
+"The length of the list"
+],
+"a": 0,
+"e": "Indexes start from 0, not 1."
+},
+{
+"l": "12-4",
+"q": "To add an element to the end of a Python list you use:",
+"o": [
+"list name.append(data)",
+"list name.add(data)",
+"list name.push(data)",
+"list name.insert(data)"
+],
+"a": 0,
+"e": "The book shows list name.append(data) for adding an element at the end."
+}
+]
+},
+{
+"id": "c13",
+"name_en": "Chapter 13: AI Programming",
+"name_ar": "الوحدة الثالثة عشر: الذكاء الاصطناعي التوليدي",
+"q": [
+{
+"l": "13-1",
+"q": "The book advises that generative AI output should be:",
+"o": [
+"Checked against reliable sources, because it can be wrong",
+"Used without checking, because it is always right",
+"Copied exactly as it is",
+"Used only for images"
+],
+"a": 0,
+"e": "The book tells students to verify the AI's answers with search engines or a teacher."
+},
+{
+"l": "13-2",
+"q": "HTML and CSS are used to:",
+"o": [
+"Describe the structure of a web page and style its appearance",
+"Store a database",
+"Send email",
+"Run a network"
+],
+"a": 0,
+"e": "HTML gives the page its structure and CSS controls how it looks."
+},
+{
+"l": "13-3",
+"q": "document.getElementById('name').textContent = 'Ohtani'; does what?",
+"o": [
+"Changes the text of an element on the page with JavaScript",
+"Creates a new web page",
+"Styles the page with CSS",
+"Saves the page to the server"
+],
+"a": 0,
+"e": "JavaScript finds the element by its id and replaces its text content."
+}
+]
+}
+]
+},
+"programming-and-artificial-intelligence-in-arabic": {
+"lang": "ar",
+"name_en": "Programming and Artificial Intelligence in Arabic",
+"name_ar": "البرمجة والذكاء الاصطناعي (عربي)",
+"chapters": [
+{
+"id": "c1",
+"name_en": "Chapter 1: What is Information?",
+"name_ar": "الوحدة الأولى: المعلومات والوسائط",
+"q": [
+{
+"l": "1-1",
+"q": "الحقائق أو الأمور الممثلة بالأرقام أو الحروف أو الرموز تسمى:",
+"o": [
+"بيانات",
+"معلومات",
+"معرفة",
+"وسائط"
+],
+"a": 0,
+"e": "البيانات هي الحقائق أو الأمور الممثلة بالأرقام أو الحروف أو الرموز."
+},
+{
+"l": "1-1",
+"q": "المعلومات التي تم تحليلها وتنظيمها لتساعد في حل المشكلات تسمى:",
+"o": [
+"معرفة",
+"بيانات",
+"وسائط",
+"وسمًا جغرافيًا"
+],
+"a": 0,
+"e": "المعرفة هي المعلومات بعد تحليلها وتنظيمها لتخدم حل المشكلات."
+}
+]
+},
+{
+"id": "c2",
+"name_en": "Chapter 2: Regulations and Rights in the Information Society",
+"name_ar": "الوحدة الثانية: القوانين والحقوق في مجتمع المعلومات",
+"q": [
+{
+"l": "2-1",
+"q": "العناصر الأساسية الأربعة للبيانات الشخصية هي:",
+"o": [
+"الاسم والعنوان وتاريخ الميلاد والنوع",
+"الاسم ورقم الهاتف ورقم جواز السفر والجنسية",
+"العرق والعقيدة والتاريخ المرضي والسجل الجنائي",
+"الاسم والبريد الإلكتروني وكلمة المرور والرقم القومي"
+],
+"a": 0,
+"e": "الاسم والعنوان وتاريخ الميلاد والنوع هي العناصر الأساسية الأربعة، أما أرقام جواز السفر والرقم القومي فهي رموز تعريفية شخصية."
+},
+{
+"l": "2-2",
+"q": "مدة حماية حق براءة الاختراع طبقًا للكتاب:",
+"o": [
+"٢٠ سنة من تاريخ تقديم الطلب",
+"١٠ سنوات من التسجيل",
+"٧ سنوات من تقديم الطلب",
+"٥ سنوات من التسجيل"
+],
+"a": 0,
+"e": "براءة الاختراع ٢٠ سنة من تقديم الطلب، ونموذج المنفعة ٧ سنوات، والتصميم ١٠ سنوات."
+}
+]
+},
+{
+"id": "c3",
+"name_en": "Chapter 3: Information Security",
+"name_ar": "الوحدة الثالثة: أمن المعلومات",
+"q": [
+{
+"l": "3-1",
+"q": "العنصر الذي يعني أن الأفراد المصرح لهم فقط يمكنهم الوصول إلى المعلومات هو:",
+"o": [
+"السرية",
+"السلامة",
+"التوافر",
+"قابلية الاستنساخ"
+],
+"a": 0,
+"e": "السرية تعني أن الوصول للمعلومات مقصور على المصرح لهم."
+},
+{
+"l": "3-2",
+"q": "المصادقة التي تعتمد على بصمة الإصبع أو قزحية العين تسمى:",
+"o": [
+"المصادقة الحيوية",
+"المصادقة المعرفية",
+"المصادقة بالحيازة",
+"كلمة مرور لمرة واحدة"
+],
+"a": 0,
+"e": "المصادقة الحيوية تستخدم خصائص جسمية أو سلوكية للفرد."
+},
+{
+"l": "3-3",
+"q": "الاحتيال الذي يستخدم موقعًا مزيفًا يشبه موقع بنك لسرقة البيانات يسمى:",
+"o": [
+"التصيد",
+"الاحتيال بنقرة واحدة",
+"التنصت على الكتف",
+"التنقيب في القمامة"
+],
+"a": 0,
+"e": "التصيد يعتمد على مواقع مزيفة تحاكي المؤسسات المالية أو الحكومية."
+},
+{
+"l": "3-4",
+"q": "في التشفير المتماثل:",
+"o": [
+"يُستخدم مفتاح مشترك واحد للتشفير وفك التشفير",
+"يُشفَّر بالمفتاح العام ويُفك بالمفتاح الخاص",
+"لا يُشارَك المفتاح مع المستقبل",
+"يعرف المرسل المفتاح وحده"
+],
+"a": 0,
+"e": "التشفير المتماثل يستخدم مفتاحًا مشتركًا واحدًا في الاتجاهين."
+}
+]
+},
+{
+"id": "c4",
+"name_en": "Chapter 4: Information Technology and Society",
+"name_ar": "الوحدة الرابعة: تكنولوجيا المعلومات والمجتمع",
+"q": [
+{
+"l": "4-1",
+"q": "مجتمع ٥.٠ كما يصفه الكتاب هو مجتمع:",
+"o": [
+"يتكامل فيه الفضاء الافتراضي مع الفضاء الحقيقي",
+"يعيش أفراده بالصيد والجمع",
+"يقوم على الإنتاج الكمي بالآلات البخارية",
+"تنتشر فيه المعلومات بالصحف وحدها"
+],
+"a": 0,
+"e": "مجتمع ٥.٠ يدمج الفضاء الإلكتروني بالفضاء المادي بعد مجتمع المعلومات."
+},
+{
+"l": "4-1",
+"q": "الإنتاج الكمي بالآلات بعد اختراع المحرك البخاري يخص:",
+"o": [
+"المجتمع الصناعي",
+"المجتمع الزراعي",
+"مجتمع الصيد والجمع",
+"مجتمع المعلومات"
+],
+"a": 0,
+"e": "المجتمع الصناعي بدأ في منتصف القرن الثامن عشر بالمحرك البخاري والكهرباء."
+}
+]
+},
+{
+"id": "c5",
+"name_en": "Chapter 5: Communication",
+"name_ar": "الوحدة الخامسة: الاتصالات",
+"q": [
+{
+"l": "5-1",
+"q": "من اخترع الهاتف عام ١٨٧٦؟",
+"o": [
+"بيل",
+"مورس",
+"ماركوني",
+"أديسون"
+],
+"a": 0,
+"e": "بيل اخترع الهاتف ١٨٧٦، ومورس التلغراف ١٨٣٧، وماركوني التلغراف اللاسلكي ١٨٩٥."
+},
+{
+"l": "5-2",
+"q": "جمع إجابات كثير من الأشخاص في استبيان يمثل اتصالًا من نوع:",
+"o": [
+"متعدد إلى واحد",
+"واحد إلى واحد",
+"واحد إلى متعدد",
+"متعدد إلى متعدد"
+],
+"a": 0,
+"e": "مرسلون متعددون ومستقبل واحد هو النوع «متعدد إلى واحد»."
+},
+{
+"l": "5-3",
+"q": "في البريد الإلكتروني، المستلمون الذين يجب ألا تظهر عناوينهم لباقي المستلمين يُكتبون في:",
+"o": [
+"BCC",
+"To",
+"CC",
+"Subject"
+],
+"a": 0,
+"e": "BCC يشارك الرسالة مع مستلمين لا يرى الآخرون عناوينهم."
+}
+]
+},
+{
+"id": "c6",
+"name_en": "Chapter 6: Information Design",
+"name_ar": "الوحدة السادسة: تصميم المعلومات",
+"q": [
+{
+"l": "6-2",
+"q": "كم عدد الحالات المختلفة التي يمكن تمثيلها بـ٤ بتات؟",
+"o": [
+"١٦",
+"٤",
+"٨",
+"٣٢"
+],
+"a": 0,
+"e": "عدد الحالات = ٢ أس عدد البتات، و٢⁴ = ١٦."
+},
+{
+"l": "6-2",
+"q": "الكيلوبايت الواحد يساوي:",
+"o": [
+"١٠٢٤ بايت",
+"١٠٠٠ بايت",
+"١٠٢٤ بت",
+"٨ بايت"
+],
+"a": 0,
+"e": "الكتاب يستخدم ١ ك.ب = ١٠٢٤ بايت، و١ م.ب = ١٠٢٤ ك.ب."
+},
+{
+"l": "6-3",
+"q": "العدد الثنائي ١٠٠١١٠١٠ يساوي في النظام السادس عشر:",
+"o": [
+"9A",
+"A9",
+"19",
+"96"
+],
+"a": 0,
+"e": "نقسم إلى ١٠٠١ و١٠١٠: ١٠٠١ = ٩ و١٠١٠ = A، فيكون الناتج 9A."
+},
+{
+"l": "6-5",
+"q": "ناتج جمع 0101 + 1001 في النظام الثنائي:",
+"o": [
+"1110",
+"1100",
+"1010",
+"10010"
+],
+"a": 0,
+"e": "٥ + ٩ = ١٤، و١٤ في النظام الثنائي 1110."
+},
+{
+"l": "6-8",
+"q": "أصغر وحدة تكوّن الصورة الرقمية هي:",
+"o": [
+"البكسل",
+"الإطار",
+"البت",
+"الرسم التخطيطي"
+],
+"a": 0,
+"e": "الصورة الرقمية تُمثَّل بترتيب من البكسلات."
+},
+{
+"l": "6-9",
+"q": "إذا كانت بيانات الصورة ٢ م.ب لكل إطار ومعدل الإطارات ٣٠ إطارًا في الثانية ومدة الفيديو ١٠ ثوانٍ، فحجم البيانات:",
+"o": [
+"٦٠٠ م.ب",
+"٦٠ م.ب",
+"٣٢٠ م.ب",
+"٦٠٠٠ م.ب"
+],
+"a": 0,
+"e": "حجم البيانات = بيانات الصورة × معدل الإطارات × الزمن = ٢ × ٣٠ × ١٠ = ٦٠٠ م.ب."
+}
+]
+},
+{
+"id": "c7",
+"name_en": "Chapter 7: Computers",
+"name_ar": "الوحدة السابعة: الكمبيوترات",
+"q": [
+{
+"l": "7-1",
+"q": "المكونات الخمسة الرئيسية للكمبيوتر هي وحدة التحكم ووحدة الحساب والمنطق ووحدة الذاكرة ووحدة الإدخال و:",
+"o": [
+"وحدة الإخراج",
+"وحدة التخزين",
+"وحدة الشبكة",
+"وحدة العرض"
+],
+"a": 0,
+"e": "المكونات الخمسة: التحكم والحساب والذاكرة والإدخال والإخراج."
+},
+{
+"l": "7-1",
+"q": "وحدة التحكم ووحدة الحساب والمنطق معًا تسميان:",
+"o": [
+"وحدة المعالجة المركزية",
+"الذاكرة الرئيسية",
+"نظام التشغيل",
+"برنامج التعريف"
+],
+"a": 0,
+"e": "وحدة التحكم + وحدة الحساب = وحدة المعالجة المركزية."
+},
+{
+"l": "7-3",
+"q": "بوابة AND تعطي ١:",
+"o": [
+"فقط عندما تكون كل مدخلاتها ١",
+"عندما يكون أحد المدخلات ١",
+"فقط عندما تكون كل المدخلات ٠",
+"دائمًا"
+],
+"a": 0,
+"e": "AND تعطي ١ فقط إذا كانت كل المدخلات ١، أما OR فتعطي ١ إذا كان أحد المدخلات ١."
+}
+]
+},
+{
+"id": "c8",
+"name_en": "Chapter 8: Networks",
+"name_ar": "الوحدة الثامنة: الشبكات",
+"q": [
+{
+"l": "8-1",
+"q": "الشبكة التي تربط الأجهزة في مساحة محدودة مثل المدرسة أو المنزل هي:",
+"o": [
+"شبكة محلية LAN",
+"شبكة واسعة WAN",
+"الإنترنت",
+"خادم DNS"
+],
+"a": 0,
+"e": "LAN تغطي مساحة محدودة، وWAN تغطي مساحة أوسع، والإنترنت يربط الشبكتين عالميًا."
+},
+{
+"l": "8-2",
+"q": "عنوان IPv4 يتكون من:",
+"o": [
+"٣٢ بت في أربع مجموعات كل منها ٨ بتات بأرقام من ٠ إلى ٢٥٥",
+"٦٤ بت في ثماني مجموعات",
+"١٦ بت بالنظام السادس عشر",
+"اسم مثل www.mext.go.jp"
+],
+"a": 0,
+"e": "IPv4 يمثَّل بـ٣٢ بت مقسمة إلى أربع مجموعات من ٨ بتات تفصلها نقاط."
+},
+{
+"l": "8-3",
+"q": "النظام الذي يحوّل اسم النطاق إلى عنوان IP هو:",
+"o": [
+"DNS",
+"ISP",
+"WWW",
+"HTML"
+],
+"a": 0,
+"e": "المتصفح يسأل خادم DNS عن عنوان IP قبل الاتصال بخادم الويب."
+}
+]
+},
+{
+"id": "c9",
+"name_en": "Chapter 9: Databases",
+"name_ar": "الوحدة التاسعة: قواعد البيانات",
+"q": [
+{
+"l": "9-2",
+"q": "في جدول قاعدة البيانات العلائقية، الصف يسمى:",
+"o": [
+"سجلًا",
+"حقلًا",
+"مفتاحًا",
+"استعلامًا"
+],
+"a": 0,
+"e": "الصفوف سجلات والأعمدة حقول."
+},
+{
+"l": "9-2",
+"q": "اللغة المستخدمة لتسجيل البيانات واسترجاعها وحذفها في قاعدة البيانات العلائقية هي:",
+"o": [
+"SQL",
+"HTML",
+"Python",
+"CSS"
+],
+"a": 0,
+"e": "SQL هي لغة التعامل مع قواعد البيانات العلائقية."
+}
+]
+},
+{
+"id": "c10",
+"name_en": "Chapter 10: Data Analysis",
+"name_ar": "الوحدة العاشرة: تحليل البيانات",
+"q": [
+{
+"l": "10-1",
+"q": "درجة الحرارة المئوية مثال على:",
+"o": [
+"مقياس الفترات",
+"مقياس النسب",
+"المقياس الاسمي",
+"المقياس الرتبي"
+],
+"a": 0,
+"e": "في مقياس الفترات للفروق معنى لكن للنسب لا، مثل درجة الحرارة والسنة الميلادية."
+},
+{
+"l": "10-1",
+"q": "الطول والوزن مثالان على:",
+"o": [
+"مقياس النسب",
+"مقياس الفترات",
+"المقياس الاسمي",
+"المقياس الرتبي"
+],
+"a": 0,
+"e": "في مقياس النسب للفروق والنسب معنى."
+},
+{
+"l": "10-1",
+"q": "فصيلة الدم مثال على:",
+"o": [
+"المقياس الاسمي",
+"المقياس الرتبي",
+"مقياس الفترات",
+"مقياس النسب"
+],
+"a": 0,
+"e": "البيانات الاسمية تفرّق بين فئات فقط."
+},
+{
+"l": "10-3",
+"q": "الربيع الثاني في مجموعة بيانات هو نفسه:",
+"o": [
+"الوسيط",
+"الربيع الأول",
+"الربيع الثالث",
+"المنوال"
+],
+"a": 0,
+"e": "الربيعات تقسم البيانات إلى أربعة أجزاء متساوية، والربيع الثاني هو الوسيط."
+}
+]
+},
+{
+"id": "c11",
+"name_en": "Chapter 11: Simulations",
+"name_ar": "الوحدة الحادية عشر: المحاكاة",
+"q": [
+{
+"l": "11-1",
+"q": "النموذج الذي لا يتغير بمرور الوقت يسمى:",
+"o": [
+"نموذجًا ثابتًا",
+"نموذجًا ديناميكيًا",
+"نموذجًا احتماليًا",
+"نموذجًا حتميًا"
+],
+"a": 0,
+"e": "النموذج الثابت لا يتغير بمرور الوقت مثل مخطط غرفة."
+},
+{
+"l": "11-1",
+"q": "نتيجة رمي حجر النرد مثال على:",
+"o": [
+"نموذج احتمالي",
+"نموذج حتمي",
+"نموذج ثابت",
+"مخطط غرفة"
+],
+"a": 0,
+"e": "النموذج الاحتمالي يشمل سلوكًا غير منتظم، فالنتيجة ليست واحدة."
+}
+]
+},
+{
+"id": "c12",
+"name_en": "Chapter 12: Programming (Python)",
+"name_ar": "الوحدة الثانية عشر: البرمجة",
+"q": [
+{
+"l": "12-1",
+"q": "طريقة أو إجراء لحل مشكلة معينة يسمى:",
+"o": [
+"خوارزمية",
+"تطبيقًا",
+"مصفوفة",
+"وسيطًا"
+],
+"a": 0,
+"e": "الخوارزمية طريقة أو إجراء لحل مشكلة."
+},
+{
+"l": "12-3",
+"q": "في جملة for في بايثون، range(5) تعطي القيم:",
+"o": [
+"٠، ١، ٢، ٣، ٤",
+"١، ٢، ٣، ٤، ٥",
+"٠، ١، ٢، ٣، ٤، ٥",
+"٥"
+],
+"a": 0,
+"e": "range(قيمة النهاية) تبدأ من ٠ وتنتهي عند قيمة النهاية − ١."
+},
+{
+"l": "12-4",
+"q": "في قائمة بايثون، ترتيب العنصر الأول هو:",
+"o": [
+"٠",
+"١",
+"-١",
+"طول القائمة"
+],
+"a": 0,
+"e": "الترتيب يبدأ من ٠ وليس من ١."
+}
+]
+},
+{
+"id": "c13",
+"name_en": "Chapter 13: AI Programming",
+"name_ar": "الوحدة الثالثة عشر: الذكاء الاصطناعي التوليدي",
+"q": [
+{
+"l": "13-1",
+"q": "ينصح الكتاب بمراجعة مخرجات الذكاء الاصطناعي التوليدي:",
+"o": [
+"بمقارنتها بمصادر موثوقة، لأنه قد يخطئ",
+"دون مراجعة لأنه دائمًا صحيح",
+"بنسخها كما هي",
+"واستخدامها في الصور فقط"
+],
+"a": 0,
+"e": "الكتاب يوجّه الطالب للتحقق من إجابات الذكاء الاصطناعي بمحركات البحث أو بسؤال المعلم."
+},
+{
+"l": "13-2",
+"q": "تُستخدم HTML وCSS في:",
+"o": [
+"وصف بنية صفحة الويب وتنسيق مظهرها",
+"تخزين قاعدة بيانات",
+"إرسال البريد الإلكتروني",
+"تشغيل الشبكة"
+],
+"a": 0,
+"e": "HTML تعطي الصفحة بنيتها وCSS تتحكم في شكلها."
+}
+]
+}
+]
+},
+"integrated-sciences-in-english": {
+"lang": "en",
+"name_en": "Integrated Sciences in English",
+"name_ar": "العلوم المتكاملة (إنجليزي)",
+"chapters": [
+{
+"id": "s1-1",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-1 Hydrosphere on Earth",
+"name_ar": "١-١ الغلاف المائي على الأرض",
+"q": [
+{
+"q": "Water covers about what percentage of Earth's surface?",
+"o": [
+"70%",
+"30%",
+"97%",
+"50%"
+],
+"a": 0,
+"e": "Water covers about 70% of Earth's surface."
+},
+{
+"q": "About 97% of Earth's water exists as:",
+"o": [
+"Salty water in oceans, seas and salt lakes",
+"Frozen water in glaciers",
+"Fresh water in rivers and lakes",
+"Water vapour in the atmosphere"
+],
+"a": 0,
+"e": "97% is salty water; about 2% is frozen and only about 1% is fresh water available for use."
+}
+]
+},
+{
+"id": "s1-2",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-2 Chemical Properties of Water",
+"name_ar": "١-٢ الخواص الكيميائية للماء",
+"q": [
+{
+"q": "A water molecule is formed of:",
+"o": [
+"One oxygen atom and two hydrogen atoms",
+"Two oxygen atoms and one hydrogen atom",
+"One oxygen atom and one hydrogen atom",
+"Two oxygen atoms and two hydrogen atoms"
+],
+"a": 0,
+"e": "One oxygen atom is bonded to two hydrogen atoms."
+},
+{
+"q": "The pH value of pure water is:",
+"o": [
+"7",
+"0",
+"14",
+"Less than 7"
+],
+"a": 0,
+"e": "Pure water is neutral: the concentrations of H+ and OH- are equal and pH = 7."
+},
+{
+"q": "If the concentration of hydrogen ions (H+) increases, the solution becomes:",
+"o": [
+"Acidic, with pH less than 7",
+"Alkaline, with pH more than 7",
+"Neutral, with pH equal to 7",
+"Free of ions"
+],
+"a": 0,
+"e": "More H+ means acidity and a pH below 7; more OH- means alkalinity and a pH above 7."
+}
+]
+},
+{
+"id": "s1-3",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-3 Physical Properties of Water",
+"name_ar": "١-٣ الخواص الفيزيائية للماء",
+"q": [
+{
+"q": "Density is:",
+"o": [
+"Mass per unit volume of a substance at a specific temperature",
+"The weight of a substance",
+"The volume of a substance",
+"The heat needed to raise the temperature"
+],
+"a": 0,
+"e": "Density = mass per unit volume at a given temperature."
+},
+{
+"q": "Ice floats on liquid water because:",
+"o": [
+"The density of ice is lower than the density of liquid water",
+"Ice is hotter than water",
+"Ice has a higher specific heat",
+"Ice dissolves in water"
+],
+"a": 0,
+"e": "Water is unusual: its density decreases on freezing, so ice is less dense and floats."
+},
+{
+"q": "The amount of heat needed to raise the temperature of 1 kg of a substance by 1 K is called its:",
+"o": [
+"Specific heat",
+"Latent heat of vaporization",
+"Density",
+"Internal energy"
+],
+"a": 0,
+"e": "That is the definition of specific heat, and Q = m c dt gives the heat gained or lost."
+}
+]
+},
+{
+"id": "s1-4",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-4 Properties of Aqueous Solutions",
+"name_ar": "١-٤ خواص المحاليل المائية",
+"q": [
+{
+"q": "Colligative properties of a solution depend on:",
+"o": [
+"The number of dissolved particles, not their type",
+"The colour of the solute",
+"The type of the solute only",
+"The volume of the container"
+],
+"a": 0,
+"e": "Colligative properties depend on the number of dissolved molecules or ions."
+},
+{
+"q": "Dissolving a non-volatile solute in water makes the boiling point of the solution:",
+"o": [
+"Higher than that of pure water",
+"Lower than that of pure water",
+"Exactly the same as pure water",
+"Drop to zero"
+],
+"a": 0,
+"e": "Boiling point elevation is proportional to the number of dissolved particles."
+},
+{
+"q": "Salt is spread on roads in cold countries because dissolving salt:",
+"o": [
+"Lowers the freezing point of water",
+"Raises the freezing point of water",
+"Increases the density of ice",
+"Removes water from the road"
+],
+"a": 0,
+"e": "The freezing point of a solution is lower than that of pure water, so the water does not freeze as easily."
+}
+]
+},
+{
+"id": "s1-5",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-5 Biological Importance of Water",
+"name_ar": "١-٥ الأهمية البيولوجية للماء",
+"q": [
+{
+"q": "In mammals, water makes up about what percentage of body mass?",
+"o": [
+"70%",
+"30%",
+"50%",
+"90%"
+],
+"a": 0,
+"e": "Water is about 70% of a mammal's body mass, about 47% inside cells and 23% outside them."
+},
+{
+"q": "Which statement about water in living organisms is correct?",
+"o": [
+"Water is the most abundant chemical substance in living organisms",
+"Water is found only outside the cells",
+"Water takes part in no chemical reactions",
+"Water is found only inside the cells"
+],
+"a": 0,
+"e": "Water is the most abundant substance in living organisms and takes part in almost all vital chemical reactions."
+}
+]
+},
+{
+"id": "s1-6",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-6 Biological Adaptations in Aquatic Environments",
+"name_ar": "١-٦ التكيفات البيولوجية في البيئات المائية",
+"q": [
+{
+"q": "Adaptations of living organisms are classified into:",
+"o": [
+"Structural, behavioural and physiological",
+"Only structural",
+"Only behavioural",
+"Chemical and physical"
+],
+"a": 0,
+"e": "The book classifies adaptations into structural (anatomical), behavioural and physiological (functional)."
+},
+{
+"q": "A dolphin is a mammal that lives in water, so it must:",
+"o": [
+"Rise to the surface to breathe air",
+"Take oxygen from the water with gills",
+"Absorb oxygen through its skin only",
+"Stop breathing under water"
+],
+"a": 0,
+"e": "Dolphins are mammals with lungs, so they must come to the surface to breathe."
+}
+]
+},
+{
+"id": "s1-7",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-7 Effect of Atmospheric Gases on Aquatic Environments",
+"name_ar": "١-٧ تأثير غازات الهواء الجوي على البيئات المائية",
+"q": [
+{
+"q": "The solubility of gases in water:",
+"o": [
+"Decreases as the temperature rises",
+"Increases as the temperature rises",
+"Does not change with temperature",
+"Becomes zero in cold water"
+],
+"a": 0,
+"e": "The book states that the solubility of gases decreases at higher temperatures."
+},
+{
+"q": "An increase in dissolved CO2 in water:",
+"o": [
+"Lowers the pH value of the water",
+"Raises the pH value of the water",
+"Does not affect the pH",
+"Increases dissolved oxygen"
+],
+"a": 0,
+"e": "CO2 forms a weak acid in water, so the pH falls."
+}
+]
+},
+{
+"id": "s1-8",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-8 Effect of Light and Solar Radiation",
+"name_ar": "١-٨ تأثير الضوء والإشعاع الشمسي",
+"q": [
+{
+"q": "Water absorbs almost all of the infrared energy of sunlight at a depth of about:",
+"o": [
+"10 centimetres",
+"10 metres",
+"100 metres",
+"1 metre"
+],
+"a": 0,
+"e": "Infrared is absorbed within about 10 cm, while more than 50% of visible light is absorbed by 10 m."
+},
+{
+"q": "The colours that reach the greatest depth in clear water are mainly:",
+"o": [
+"Blue",
+"Red",
+"Orange",
+"Yellow"
+],
+"a": 0,
+"e": "Water absorbs the warm long-wavelength colours such as red and orange and scatters the cool short-wavelength colours."
+},
+{
+"q": "Photosynthesis in a body of water takes place mainly in:",
+"o": [
+"The surface layers, where light reaches",
+"The deepest layers",
+"All layers equally",
+"The bottom sediment"
+],
+"a": 0,
+"e": "Light is needed for photosynthesis, so it happens in the surface layers."
+}
+]
+},
+{
+"id": "s1-9",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-9 Effect of Water Pressure on Organisms",
+"name_ar": "١-٩ تأثير ضغط الماء على الكائنات",
+"q": [
+{
+"q": "The pressure inside a liquid:",
+"o": [
+"Increases with depth",
+"Decreases with depth",
+"Is the same at every depth",
+"Depends only on the container"
+],
+"a": 0,
+"e": "Pressure at a point in a static liquid increases with depth (P = h x density x g)."
+},
+{
+"q": "Water pressure increases by about one atmosphere for every:",
+"o": [
+"10 metres of depth",
+"100 metres of depth",
+"1 metre of depth",
+"1 kilometre of depth"
+],
+"a": 0,
+"e": "Pressure rises by about one atmospheric pressure for every 10 m below the surface."
+},
+{
+"q": "Organisms living at great depths need special adaptations because:",
+"o": [
+"The water pressure there is very high",
+"There is too much light",
+"The water is too warm",
+"There is no salt in the water"
+],
+"a": 0,
+"e": "Deep organisms face immense pressure and adapt their bodies, for example with liquid-filled swim bladders."
+}
+]
+},
+{
+"id": "s1-10",
+"unit": "Unit One: The Aquatic Ecosystem",
+"name_en": "1-10 Ecological Balance and the Human Role",
+"name_ar": "١-١٠ التوازن البيئي ودور الإنسان",
+"q": [
+{
+"q": "Ecological balance is:",
+"o": [
+"A state of dynamic stability between living organisms and the non-living components",
+"A state in which no organism dies",
+"The total number of organisms in a habitat",
+"The amount of water in a lake"
+],
+"a": 0,
+"e": "Ecological balance is a dynamic stability that sustains the continuity of life."
+},
+{
+"q": "In an aquatic food web, energy flows:",
+"o": [
+"From producers such as algae to consumers such as herbivores",
+"From consumers to producers",
+"Only between predators",
+"From water to algae without light"
+],
+"a": 0,
+"e": "Energy flows from producers (algae) to consumers (herbivores) and then to predators."
+},
+{
+"q": "Keeping nutrient balance in a lake means keeping the levels of which elements balanced?",
+"o": [
+"Nitrogen and phosphorus",
+"Oxygen and hydrogen",
+"Carbon and helium",
+"Iron and copper"
+],
+"a": 0,
+"e": "Nutrient balance in aquatic systems concerns nitrogen and phosphorus in particular."
+}
+]
+},
+{
+"id": "s2-1",
+"unit": "Unit Two: The Atmosphere",
+"name_en": "2-1 Components and Layers of the Atmosphere",
+"name_ar": "٢-١ مكونات الغلاف الجوي وطبقاته",
+"q": [
+{
+"q": "Nitrogen makes up approximately what percentage of Earth's atmosphere?",
+"o": [
+"78%",
+"21%",
+"50%",
+"97%"
+],
+"a": 0,
+"e": "Nitrogen is about 78% of the atmosphere and oxygen about 21%."
+},
+{
+"q": "The layer of the atmosphere in which we live and where weather happens is the:",
+"o": [
+"Troposphere",
+"Stratosphere",
+"Mesosphere",
+"Ionosphere"
+],
+"a": 0,
+"e": "The troposphere is the lowest layer and contains most of the air and the weather."
+},
+{
+"q": "The ozone layer, which protects life from ultraviolet radiation, is found in the:",
+"o": [
+"Stratosphere",
+"Troposphere",
+"Mesosphere",
+"Exosphere"
+],
+"a": 0,
+"e": "The ozone layer lies in the stratosphere and shields life from harmful UV radiation."
+},
+{
+"q": "The layer that reflects electromagnetic waves and is used for long-distance wireless communication is the:",
+"o": [
+"Ionosphere",
+"Troposphere",
+"Stratosphere",
+"Mesosphere"
+],
+"a": 0,
+"e": "The ionosphere reflects electromagnetic waves, which allows long-distance radio communication."
+}
+]
+},
+{
+"id": "s2-2",
+"unit": "Unit Two: The Atmosphere",
+"name_en": "2-2 Chemical Reactions in the Atmosphere",
+"name_ar": "٢-٢ التفاعلات الكيميائية في الغلاف الجوي",
+"q": [
+{
+"q": "An ozone molecule (O3) is formed by:",
+"o": [
+"The combination of an oxygen atom with an oxygen molecule",
+"Two oxygen molecules joining",
+"The splitting of water vapour",
+"The burning of nitrogen"
+],
+"a": 0,
+"e": "Ultraviolet rays split O2 into atoms, and an atom joins an O2 molecule to form O3."
+},
+{
+"q": "Ozone layer depletion:",
+"o": [
+"Lets more ultraviolet radiation reach Earth's surface",
+"Increases the amount of ozone",
+"Has no effect on living organisms",
+"Cools the stratosphere only"
+],
+"a": 0,
+"e": "Less ozone means more UV radiation reaches the surface, harming health and life."
+}
+]
+},
+{
+"id": "s2-3",
+"unit": "Unit Two: The Atmosphere",
+"name_en": "2-3 Physical Factors and Their Effect on the Atmosphere",
+"name_ar": "٢-٣ العوامل الفيزيائية وتأثيرها",
+"q": [
+{
+"q": "Heat transfer in the form of electromagnetic radiation is called:",
+"o": [
+"Radiation",
+"Conduction",
+"Convection",
+"Evaporation"
+],
+"a": 0,
+"e": "Radiation carries heat as electromagnetic waves, which needs no medium."
+},
+{
+"q": "Lines drawn on a map to connect places with equal atmospheric pressure are called:",
+"o": [
+"Isobars",
+"Isotherms",
+"Isohyets",
+"Contours"
+],
+"a": 0,
+"e": "Isobars join points of equal atmospheric pressure."
+},
+{
+"q": "Standard atmospheric pressure at 0 C equals:",
+"o": [
+"1.013 x 10^5 N/m2",
+"1 N/m2",
+"101.3 N/m2",
+"10.13 x 10^5 N/m2"
+],
+"a": 0,
+"e": "One atmosphere equals 1.013 x 10^5 N/m2."
+}
+]
+},
+{
+"id": "s2-4",
+"unit": "Unit Two: The Atmosphere",
+"name_en": "2-4 The Atmosphere and the Role of Science",
+"name_ar": "٢-٤ الغلاف الجوي ودور العلم",
+"q": [
+{
+"q": "The continuous rise in global temperatures is known as:",
+"o": [
+"Global warming",
+"Ozone depletion",
+"Acid rain",
+"Eutrophication"
+],
+"a": 0,
+"e": "Global warming is the continuous rise in global temperatures, and air pollution is its main cause."
+},
+{
+"q": "Acid rain is formed mainly from:",
+"o": [
+"Sulphur dioxide and nitrogen dioxide in the atmosphere",
+"Carbon dioxide alone",
+"Oxygen and nitrogen",
+"Water vapour and dust"
+],
+"a": 0,
+"e": "SO2 and NO2 react in the atmosphere to form acids, which fall as acid rain."
+},
+{
+"q": "Carbon monoxide is produced mainly by:",
+"o": [
+"The incomplete combustion of fuel",
+"Evaporation of water",
+"Photosynthesis",
+"Respiration of plants"
+],
+"a": 0,
+"e": "Carbon monoxide is a colourless, odourless gas from incomplete combustion."
+}
+]
+}
+]
+},
+"integrated-sciences-in-arabic": {
+"lang": "ar",
+"name_en": "Integrated Sciences in Arabic",
+"name_ar": "العلوم المتكاملة (عربي)",
+"chapters": [
+{
+"id": "s1-1",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-1 Hydrosphere on Earth",
+"name_ar": "١-١ الغلاف المائي على الأرض",
+"q": [
+{
+"q": "يغطي الماء حوالي ... من سطح الأرض.",
+"o": [
+"٧٠٪",
+"٣٠٪",
+"٩٧٪",
+"٥٠٪"
+],
+"a": 0,
+"e": "الماء يغطي نحو ٧٠٪ من سطح الأرض."
+},
+{
+"q": "نحو ٩٧٪ من ماء الأرض موجود في صورة:",
+"o": [
+"ماء مالح في المحيطات والبحار والبحيرات المالحة",
+"ماء متجمد في الأنهار الجليدية",
+"ماء عذب في الأنهار والبحيرات",
+"بخار ماء في الغلاف الجوي"
+],
+"a": 0,
+"e": "٩٧٪ ماء مالح، ونحو ٢٪ متجمد، و١٪ فقط ماء عذب متاح للاستخدام."
+}
+]
+},
+{
+"id": "s1-2",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-2 Chemical Properties of Water",
+"name_ar": "١-٢ الخواص الكيميائية للماء",
+"q": [
+{
+"q": "جزيء الماء يتكون من:",
+"o": [
+"ذرة أكسجين واحدة وذرتي هيدروجين",
+"ذرتي أكسجين وذرة هيدروجين",
+"ذرة أكسجين وذرة هيدروجين",
+"ذرتي أكسجين وذرتي هيدروجين"
+],
+"a": 0,
+"e": "ذرة أكسجين واحدة ترتبط بذرتي هيدروجين."
+},
+{
+"q": "الرقم الهيدروجيني للماء النقي:",
+"o": [
+"٧",
+"٠",
+"١٤",
+"أقل من ٧"
+],
+"a": 0,
+"e": "الماء النقي متعادل لأن تركيز أيونات H⁺ وOH⁻ متساوٍ، ورقمه الهيدروجيني ٧."
+},
+{
+"q": "عندما يزيد تركيز أيونات الهيدروجين H⁺ يصبح المحلول:",
+"o": [
+"حمضيًا ورقمه الهيدروجيني أقل من ٧",
+"قاعديًا ورقمه الهيدروجيني أكبر من ٧",
+"متعادلًا ورقمه ٧",
+"خاليًا من الأيونات"
+],
+"a": 0,
+"e": "زيادة H⁺ تعني حموضة ورقمًا أقل من ٧، وزيادة OH⁻ تعني قلوية ورقمًا أكبر من ٧."
+}
+]
+},
+{
+"id": "s1-3",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-3 Physical Properties of Water",
+"name_ar": "١-٣ الخواص الفيزيائية للماء",
+"q": [
+{
+"q": "الكثافة هي:",
+"o": [
+"كتلة وحدة الحجوم من المادة عند درجة حرارة معينة",
+"وزن المادة",
+"حجم المادة",
+"الحرارة اللازمة لرفع درجة الحرارة"
+],
+"a": 0,
+"e": "الكثافة = الكتلة لكل وحدة حجوم عند درجة حرارة محددة."
+},
+{
+"q": "يطفو الجليد على الماء السائل لأن:",
+"o": [
+"كثافة الجليد أقل من كثافة الماء السائل",
+"الجليد أسخن من الماء",
+"الحرارة النوعية للجليد أعلى",
+"الجليد يذوب في الماء"
+],
+"a": 0,
+"e": "الماء شاذ: كثافته تقل عند التجمد، فيكون الجليد أقل كثافة ويطفو."
+},
+{
+"q": "كمية الحرارة اللازمة لرفع درجة حرارة ١ كجم من المادة درجة واحدة كلفن تسمى:",
+"o": [
+"الحرارة النوعية",
+"الحرارة الكامنة للتبخر",
+"الكثافة",
+"الطاقة الداخلية"
+],
+"a": 0,
+"e": "هذا تعريف الحرارة النوعية، والعلاقة Q = m c Δt تعطي كمية الحرارة."
+}
+]
+},
+{
+"id": "s1-4",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-4 Properties of Aqueous Solutions",
+"name_ar": "١-٤ خواص المحاليل المائية",
+"q": [
+{
+"q": "الخواص التجمعية للمحلول تعتمد على:",
+"o": [
+"عدد الجسيمات المذابة وليس نوعها",
+"لون المذاب",
+"نوع المذاب فقط",
+"حجم الإناء"
+],
+"a": 0,
+"e": "الخواص التجمعية تعتمد على عدد الجزيئات أو الأيونات المذابة."
+},
+{
+"q": "إذابة مادة غير متطايرة في الماء تجعل درجة غليان المحلول:",
+"o": [
+"أعلى من درجة غليان الماء النقي",
+"أقل من درجة غليان الماء النقي",
+"مساوية للماء النقي",
+"تنخفض إلى الصفر"
+],
+"a": 0,
+"e": "ارتفاع درجة الغليان يتناسب طرديًا مع عدد الجسيمات المذابة."
+},
+{
+"q": "يُرش الملح على الطرق في البلاد الباردة لأن إذابة الملح:",
+"o": [
+"تخفض درجة تجمد الماء",
+"ترفع درجة تجمد الماء",
+"تزيد كثافة الجليد",
+"تزيل الماء من الطريق"
+],
+"a": 0,
+"e": "درجة تجمد المحلول أقل من درجة تجمد الماء النقي، فلا يتجمد الماء بسهولة."
+}
+]
+},
+{
+"id": "s1-5",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-5 Biological Importance of Water",
+"name_ar": "١-٥ الأهمية البيولوجية للماء",
+"q": [
+{
+"q": "في الثدييات يشكل الماء نحو ... من كتلة الجسم.",
+"o": [
+"٧٠٪",
+"٣٠٪",
+"٥٠٪",
+"٩٠٪"
+],
+"a": 0,
+"e": "الماء نحو ٧٠٪ من كتلة جسم الثدييات، منها ٤٧٪ داخل الخلايا و٢٣٪ خارجها."
+},
+{
+"q": "أي العبارات التالية صحيحة عن الماء في الكائنات الحية؟",
+"o": [
+"الماء أكثر المواد الكيميائية وفرة في الكائنات الحية",
+"الماء موجود خارج الخلايا فقط",
+"الماء لا يشارك في أي تفاعل كيميائي",
+"الماء موجود داخل الخلايا فقط"
+],
+"a": 0,
+"e": "الماء أكثر المواد وفرة ويشارك في معظم التفاعلات الحيوية."
+}
+]
+},
+{
+"id": "s1-6",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-6 Biological Adaptations in Aquatic Environments",
+"name_ar": "١-٦ التكيفات البيولوجية في البيئات المائية",
+"q": [
+{
+"q": "تُقسم تكيفات الكائنات الحية إلى:",
+"o": [
+"تركيبية وسلوكية ووظيفية",
+"تركيبية فقط",
+"سلوكية فقط",
+"كيميائية وفيزيائية"
+],
+"a": 0,
+"e": "الكتاب يقسم التكيفات إلى تركيبية (تشريحية) وسلوكية ووظيفية."
+},
+{
+"q": "الدلفين ثديي يعيش في الماء، لذلك يجب أن:",
+"o": [
+"يصعد إلى السطح ليتنفس الهواء",
+"يأخذ الأكسجين من الماء بخياشيم",
+"يمتص الأكسجين من جلده فقط",
+"يتوقف عن التنفس تحت الماء"
+],
+"a": 0,
+"e": "الدلفين ثديي له رئتان، فيصعد إلى السطح للتنفس."
+}
+]
+},
+{
+"id": "s1-7",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-7 Effect of Atmospheric Gases on Aquatic Environments",
+"name_ar": "١-٧ تأثير غازات الهواء الجوي على البيئات المائية",
+"q": [
+{
+"q": "ذوبانية الغازات في الماء:",
+"o": [
+"تقل بارتفاع درجة الحرارة",
+"تزيد بارتفاع درجة الحرارة",
+"لا تتأثر بدرجة الحرارة",
+"تصبح صفرًا في الماء البارد"
+],
+"a": 0,
+"e": "الكتاب يذكر أن ذوبانية الغازات تقل عند ارتفاع درجة الحرارة."
+},
+{
+"q": "زيادة ثاني أكسيد الكربون المذاب في الماء:",
+"o": [
+"تخفض الرقم الهيدروجيني للماء",
+"ترفع الرقم الهيدروجيني للماء",
+"لا تؤثر في الرقم الهيدروجيني",
+"تزيد الأكسجين المذاب"
+],
+"a": 0,
+"e": "CO₂ يكوّن حمضًا ضعيفًا في الماء، فينخفض الرقم الهيدروجيني."
+}
+]
+},
+{
+"id": "s1-8",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-8 Effect of Light and Solar Radiation",
+"name_ar": "١-٨ تأثير الضوء والإشعاع الشمسي",
+"q": [
+{
+"q": "يمتص الماء تقريبًا كل طاقة الأشعة تحت الحمراء من ضوء الشمس عند عمق نحو:",
+"o": [
+"١٠ سنتيمترات",
+"١٠ أمتار",
+"١٠٠ متر",
+"متر واحد"
+],
+"a": 0,
+"e": "الأشعة تحت الحمراء تُمتص في نحو ١٠ سم، وأكثر من ٥٠٪ من الضوء المرئي يُمتص عند ١٠ أمتار."
+},
+{
+"q": "الألوان التي تصل إلى أكبر عمق في الماء الصافي هي:",
+"o": [
+"الأزرق",
+"الأحمر",
+"البرتقالي",
+"الأصفر"
+],
+"a": 0,
+"e": "الماء يمتص الألوان الدافئة طويلة الموجة كالأحمر والبرتقالي ويشتت الألوان الباردة قصيرة الموجة."
+},
+{
+"q": "البناء الضوئي في المسطح المائي يحدث أساسًا في:",
+"o": [
+"الطبقات السطحية التي يصلها الضوء",
+"الطبقات الأعمق",
+"كل الطبقات بالتساوي",
+"رواسب القاع"
+],
+"a": 0,
+"e": "البناء الضوئي يحتاج الضوء، فيحدث في الطبقات السطحية."
+}
+]
+},
+{
+"id": "s1-9",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-9 Effect of Water Pressure on Organisms",
+"name_ar": "١-٩ تأثير ضغط الماء على الكائنات",
+"q": [
+{
+"q": "الضغط داخل السائل:",
+"o": [
+"يزيد مع العمق",
+"يقل مع العمق",
+"ثابت عند كل الأعماق",
+"يعتمد على الإناء فقط"
+],
+"a": 0,
+"e": "الضغط عند نقطة في سائل ساكن يزيد مع العمق."
+},
+{
+"q": "يزيد ضغط الماء بمقدار ضغط جوي واحد تقريبًا كل:",
+"o": [
+"١٠ أمتار من العمق",
+"١٠٠ متر من العمق",
+"متر واحد من العمق",
+"كيلومتر من العمق"
+],
+"a": 0,
+"e": "الضغط يزيد نحو ضغط جوي واحد لكل ١٠ أمتار تحت السطح."
+},
+{
+"q": "تحتاج الكائنات التي تعيش في الأعماق إلى تكيفات خاصة لأن:",
+"o": [
+"ضغط الماء هناك مرتفع جدًا",
+"الضوء هناك أكثر من اللازم",
+"الماء هناك دافئ جدًا",
+"الماء هناك خالٍ من الملح"
+],
+"a": 0,
+"e": "كائنات الأعماق تواجه ضغطًا هائلًا وتتكيف، مثل مثانة سباحة مملوءة بسائل."
+}
+]
+},
+{
+"id": "s1-10",
+"unit": "الوحدة الأولى: النظام البيئي المائي",
+"name_en": "1-10 Ecological Balance and the Human Role",
+"name_ar": "١-١٠ التوازن البيئي ودور الإنسان",
+"q": [
+{
+"q": "التوازن البيئي هو:",
+"o": [
+"حالة استقرار ديناميكي بين الكائنات الحية والمكونات غير الحية",
+"حالة لا يموت فيها أي كائن",
+"العدد الكلي للكائنات في موطن",
+"كمية الماء في بحيرة"
+],
+"a": 0,
+"e": "التوازن البيئي استقرار ديناميكي يحفظ استمرار الحياة."
+},
+{
+"q": "في الشبكة الغذائية المائية تنتقل الطاقة:",
+"o": [
+"من المنتجات كالطحالب إلى المستهلكات كآكلات العشب",
+"من المستهلكات إلى المنتجات",
+"بين المفترسات فقط",
+"من الماء إلى الطحالب دون ضوء"
+],
+"a": 0,
+"e": "الطاقة تنتقل من المنتجات (الطحالب) إلى المستهلكات ثم إلى المفترسات."
+},
+{
+"q": "حفظ توازن المغذيات في البحيرة يعني حفظ توازن مستويات:",
+"o": [
+"النيتروجين والفوسفور",
+"الأكسجين والهيدروجين",
+"الكربون والهيليوم",
+"الحديد والنحاس"
+],
+"a": 0,
+"e": "توازن المغذيات في الأنظمة المائية يخص النيتروجين والفوسفور بصفة خاصة."
+}
+]
+},
+{
+"id": "s2-1",
+"unit": "الوحدة الثانية: الغلاف الجوي",
+"name_en": "2-1 Components and Layers of the Atmosphere",
+"name_ar": "٢-١ مكونات الغلاف الجوي وطبقاته",
+"q": [
+{
+"q": "يشكل النيتروجين نحو ... من الغلاف الجوي للأرض.",
+"o": [
+"٧٨٪",
+"٢١٪",
+"٥٠٪",
+"٩٧٪"
+],
+"a": 0,
+"e": "النيتروجين نحو ٧٨٪ والأكسجين نحو ٢١٪."
+},
+{
+"q": "الطبقة التي نعيش فيها وتحدث فيها الظواهر الجوية هي:",
+"o": [
+"التروبوسفير",
+"الستراتوسفير",
+"الميزوسفير",
+"الأيونوسفير"
+],
+"a": 0,
+"e": "التروبوسفير هي الطبقة السفلى وتحوي معظم الهواء والظواهر الجوية."
+},
+{
+"q": "طبقة الأوزون التي تحمي الحياة من الأشعة فوق البنفسجية توجد في:",
+"o": [
+"الستراتوسفير",
+"التروبوسفير",
+"الميزوسفير",
+"الإكسوسفير"
+],
+"a": 0,
+"e": "طبقة الأوزون في الستراتوسفير وتحمي الحياة من الأشعة فوق البنفسجية الضارة."
+}
+]
+},
+{
+"id": "s2-2",
+"unit": "الوحدة الثانية: الغلاف الجوي",
+"name_en": "2-2 Chemical Reactions in the Atmosphere",
+"name_ar": "٢-٢ التفاعلات الكيميائية في الغلاف الجوي",
+"q": [
+{
+"q": "يتكون جزيء الأوزون O₃ من:",
+"o": [
+"اتحاد ذرة أكسجين مع جزيء أكسجين",
+"اتحاد جزيئي أكسجين",
+"انشطار بخار الماء",
+"احتراق النيتروجين"
+],
+"a": 0,
+"e": "الأشعة فوق البنفسجية تفصل O₂ إلى ذرات، وتتحد الذرة مع جزيء O₂ لتكوين O₃."
+},
+{
+"q": "استنفاد طبقة الأوزون:",
+"o": [
+"يسمح بوصول أشعة فوق بنفسجية أكثر إلى سطح الأرض",
+"يزيد كمية الأوزون",
+"لا يؤثر في الكائنات الحية",
+"يبرد الستراتوسفير فقط"
+],
+"a": 0,
+"e": "أوزون أقل يعني وصول أشعة فوق بنفسجية أكثر إلى السطح، فتضر بالصحة والحياة."
+}
+]
+},
+{
+"id": "s2-3",
+"unit": "الوحدة الثانية: الغلاف الجوي",
+"name_en": "2-3 Physical Factors and Their Effect on the Atmosphere",
+"name_ar": "٢-٣ العوامل الفيزيائية وتأثيرها",
+"q": [
+{
+"q": "انتقال الحرارة في صورة إشعاع كهرومغناطيسي يسمى:",
+"o": [
+"الإشعاع",
+"التوصيل",
+"الحمل",
+"التبخر"
+],
+"a": 0,
+"e": "الإشعاع ينقل الحرارة كأمواج كهرومغناطيسية ولا يحتاج وسطًا."
+},
+{
+"q": "الخطوط التي تُرسم على الخريطة لربط الأماكن المتساوية في الضغط الجوي تسمى:",
+"o": [
+"خطوط تساوي الضغط",
+"خطوط تساوي الحرارة",
+"خطوط تساوي المطر",
+"خطوط الكنتور"
+],
+"a": 0,
+"e": "خطوط تساوي الضغط تربط النقاط المتساوية في الضغط الجوي."
+},
+{
+"q": "الضغط الجوي القياسي عند صفر مئوية يساوي:",
+"o": [
+"١٫٠١٣ × ١٠⁵ نيوتن/م²",
+"١ نيوتن/م²",
+"١٠١٫٣ نيوتن/م²",
+"١٠٫١٣ × ١٠⁵ نيوتن/م²"
+],
+"a": 0,
+"e": "الضغط الجوي القياسي = ١٫٠١٣ × ١٠⁵ نيوتن/م²."
+}
+]
+},
+{
+"id": "s2-4",
+"unit": "الوحدة الثانية: الغلاف الجوي",
+"name_en": "2-4 The Atmosphere and the Role of Science",
+"name_ar": "٢-٤ الغلاف الجوي ودور العلم",
+"q": [
+{
+"q": "الارتفاع المستمر في درجات حرارة الأرض يسمى:",
+"o": [
+"الاحتباس الحراري",
+"استنفاد الأوزون",
+"المطر الحمضي",
+"الإثراء الغذائي"
+],
+"a": 0,
+"e": "الاحتباس الحراري ارتفاع مستمر في درجات الحرارة، وتلوث الهواء سببه الرئيسي."
+},
+{
+"q": "يتكون المطر الحمضي أساسًا من:",
+"o": [
+"ثاني أكسيد الكبريت وثاني أكسيد النيتروجين في الغلاف الجوي",
+"ثاني أكسيد الكربون وحده",
+"الأكسجين والنيتروجين",
+"بخار الماء والغبار"
+],
+"a": 0,
+"e": "SO₂ وNO₂ يتفاعلان في الجو مكوّنين أحماضًا تسقط مع المطر."
+}
+]
+}
+]
+},
+"math-in-english": {
+"lang": "en",
+"name_en": "Math in English",
+"name_ar": "الرياضيات (إنجليزي)",
+"chapters": [
+{
+"id": "m1",
+"unit": "Unit 1",
+"name_en": "Unit 1: Algebra, relations and functions",
+"name_ar": "الوحدة الأولى: الجبر والعلاقات والدوال",
+"q": [
+{
+"l": "1-1",
+"q": "The value of i² is:",
+"o": [
+"-1",
+"1",
+"i",
+"-i"
+],
+"a": 0,
+"e": "By definition i² = -1, so i³ = -i and i⁴ = 1."
+},
+{
+"l": "1-1",
+"q": "The conjugate of the complex number 3 + 2i is:",
+"o": [
+"3 - 2i",
+"-3 + 2i",
+"-3 - 2i",
+"2 + 3i"
+],
+"a": 0,
+"e": "The conjugate changes the sign of the imaginary part."
+},
+{
+"l": "1-2",
+"q": "For the equation ax² + bx + c = 0, if b² - 4ac < 0 then the two roots are:",
+"o": [
+"Two complex conjugate roots",
+"Two different real roots",
+"Two equal real roots",
+"Always zero"
+],
+"a": 0,
+"e": "A negative discriminant means no real roots, so the roots are a pair of complex conjugates."
+},
+{
+"l": "1-3",
+"q": "The sum of the two roots of the equation x² - 5x + 6 = 0 is:",
+"o": [
+"5",
+"-5",
+"6",
+"-6"
+],
+"a": 0,
+"e": "The sum of the roots = -b/a = 5, and the product = c/a = 6."
+},
+{
+"l": "1-3",
+"q": "The product of the two roots of the equation 2x² - 7x + 3 = 0 is:",
+"o": [
+"3/2",
+"7/2",
+"-3/2",
+"2/3"
+],
+"a": 0,
+"e": "The product of the roots = c/a = 3/2."
+},
+{
+"l": "1-5",
+"q": "The solution set of the inequality x² - x - 6 < 0 is:",
+"o": [
+"{x : -2 < x < 3}",
+"{x : x < -2 or x > 3}",
+"{x : x > 3}",
+"{x : -3 < x < 2}"
+],
+"a": 0,
+"e": "x² - x - 6 = (x - 3)(x + 2), which is negative between the two roots -2 and 3."
+}
+]
+},
+{
+"id": "m2",
+"unit": "Unit 2",
+"name_en": "Unit 2: Similarity",
+"name_ar": "الوحدة الثانية: التشابه",
+"q": [
+{
+"l": "2-1",
+"q": "If the ratio of similarity between two similar polygons is 2 : 3, the ratio between their areas is:",
+"o": [
+"4 : 9",
+"2 : 3",
+"8 : 27",
+"3 : 2"
+],
+"a": 0,
+"e": "The ratio of the areas of two similar polygons equals the square of the ratio of similarity."
+},
+{
+"l": "2-3",
+"q": "The ratio between the perimeters of two similar polygons equals:",
+"o": [
+"The ratio of similarity",
+"The square of the ratio of similarity",
+"The cube of the ratio of similarity",
+"Half the ratio of similarity"
+],
+"a": 0,
+"e": "Perimeters of similar polygons are in the same ratio as their corresponding sides."
+},
+{
+"l": "2-2",
+"q": "Two triangles are similar if two angles of one triangle are congruent to two angles of the other. This is:",
+"o": [
+"The AA similarity postulate",
+"The SAS similarity theorem",
+"The SSS similarity theorem",
+"The angle bisector theorem"
+],
+"a": 0,
+"e": "Two congruent pairs of angles are enough, because the third pair must then be congruent too."
+},
+{
+"l": "2-4",
+"q": "Two chords AB and CD of a circle intersect at E. If EA = 2, EB = 6 and EC = 3, then ED =",
+"o": [
+"4",
+"2",
+"6",
+"9"
+],
+"a": 0,
+"e": "When two chords intersect inside a circle, EA × EB = EC × ED, so 2 × 6 = 3 × ED and ED = 4."
+}
+]
+},
+{
+"id": "m3",
+"unit": "Unit 3",
+"name_en": "Unit 3: The triangle proportionality theorems",
+"name_ar": "الوحدة الثالثة: نظريات التناسب في المثلث",
+"q": [
+{
+"l": "3-1",
+"q": "A straight line drawn parallel to one side of a triangle and intersecting the other two sides divides them into:",
+"o": [
+"Proportional segments",
+"Equal segments",
+"Segments whose ratio is 2 : 1",
+"Segments that cannot be compared"
+],
+"a": 0,
+"e": "A line parallel to one side of a triangle divides the other two sides proportionally."
+},
+{
+"l": "3-1",
+"q": "Several coplanar parallel lines cut two transversals. The corresponding segments on the two transversals are:",
+"o": [
+"Proportional",
+"Equal in length",
+"Always doubled",
+"Never comparable"
+],
+"a": 0,
+"e": "This is Thales' theorem: parallel lines cut proportional segments on any transversals."
+},
+{
+"l": "3-2",
+"q": "In triangle ABC, AD bisects angle A and meets BC at D. Then:",
+"o": [
+"BD / DC = AB / AC",
+"BD / DC = AC / AB",
+"BD / DC = AB × AC",
+"BD = DC always"
+],
+"a": 0,
+"e": "The bisector of an angle of a triangle divides the opposite side in the ratio of the two adjacent sides."
+},
+{
+"l": "3-2",
+"q": "In triangle ABC, AD bisects angle A. If AB = 6, AC = 4 and BD = 3, then DC =",
+"o": [
+"2",
+"3",
+"4",
+"4.5"
+],
+"a": 0,
+"e": "BD / DC = AB / AC gives 3 / DC = 6 / 4, so DC = 2."
+}
+]
+},
+{
+"id": "m4",
+"unit": "Unit 4",
+"name_en": "Unit 4: Trigonometry",
+"name_ar": "الوحدة الرابعة: حساب المثلثات",
+"q": [
+{
+"l": "4-2",
+"q": "An angle of 180° in radian measure equals:",
+"o": [
+"π",
+"2π",
+"π/2",
+"π/3"
+],
+"a": 0,
+"e": "180° = π radians, so 1° = π/180."
+},
+{
+"l": "4-2",
+"q": "An angle of 60° in radian measure equals:",
+"o": [
+"π/3",
+"π/6",
+"π/4",
+"3π"
+],
+"a": 0,
+"e": "60 × π/180 = π/3."
+},
+{
+"l": "4-4",
+"q": "sin 150° equals:",
+"o": [
+"1/2",
+"-1/2",
+"√3/2",
+"-√3/2"
+],
+"a": 0,
+"e": "sin(180° - θ) = sin θ, so sin 150° = sin 30° = 1/2."
+},
+{
+"l": "4-4",
+"q": "cos 120° equals:",
+"o": [
+"-1/2",
+"1/2",
+"√3/2",
+"-√3/2"
+],
+"a": 0,
+"e": "cos(180° - θ) = -cos θ, so cos 120° = -cos 60° = -1/2."
+},
+{
+"l": "4-4",
+"q": "sin(90° - θ) equals:",
+"o": [
+"cos θ",
+"-cos θ",
+"sin θ",
+"-sin θ"
+],
+"a": 0,
+"e": "The complementary angle rule gives sin(90° - θ) = cos θ and cos(90° - θ) = sin θ."
+},
+{
+"l": "4-5",
+"q": "The period of the function f(θ) = sin θ is:",
+"o": [
+"360°",
+"180°",
+"90°",
+"720°"
+],
+"a": 0,
+"e": "The sine function repeats its values every 360°."
+},
+{
+"l": "4-3",
+"q": "If θ is an angle in the second quadrant, then:",
+"o": [
+"sin θ is positive and cos θ is negative",
+"sin θ is negative and cos θ is positive",
+"both are positive",
+"both are negative"
+],
+"a": 0,
+"e": "In the second quadrant the sine is positive and the cosine is negative."
+}
+]
+}
+]
+},
+"math-in-arabic": {
+"lang": "ar",
+"name_en": "Math in Arabic",
+"name_ar": "الرياضيات (عربي)",
+"chapters": [
+{
+"id": "m1",
+"unit": "الوحدة الأولى",
+"name_en": "Unit 1: Algebra, relations and functions",
+"name_ar": "الوحدة الأولى: الجبر والعلاقات والدوال",
+"q": [
+{
+"l": "١-١",
+"q": "قيمة i² تساوي:",
+"o": [
+"-١",
+"١",
+"i",
+"-i"
+],
+"a": 0,
+"e": "بحكم التعريف i² = -١، ومنها i³ = -i وi⁴ = ١."
+},
+{
+"l": "١-١",
+"q": "العدد المرافق للعدد المركب ٣ + ٢i هو:",
+"o": [
+"٣ - ٢i",
+"-٣ + ٢i",
+"-٣ - ٢i",
+"٢ + ٣i"
+],
+"a": 0,
+"e": "المرافق يغيّر إشارة الجزء التخيلي."
+},
+{
+"l": "١-٢",
+"q": "في المعادلة أس² + ب س + جـ = ٠، إذا كان ب² - ٤أجـ < ٠ فإن جذري المعادلة:",
+"o": [
+"مترافقان مركبان",
+"حقيقيان مختلفان",
+"حقيقيان متساويان",
+"صفران دائمًا"
+],
+"a": 0,
+"e": "المميز السالب يعني عدم وجود جذور حقيقية، فيكون الجذران مترافقين مركبين."
+},
+{
+"l": "١-٣",
+"q": "مجموع جذري المعادلة س² - ٥س + ٦ = ٠ يساوي:",
+"o": [
+"٥",
+"-٥",
+"٦",
+"-٦"
+],
+"a": 0,
+"e": "مجموع الجذرين = -ب/أ = ٥، وحاصل ضربهما = جـ/أ = ٦."
+},
+{
+"l": "١-٣",
+"q": "حاصل ضرب جذري المعادلة ٢س² - ٧س + ٣ = ٠ يساوي:",
+"o": [
+"٣/٢",
+"٧/٢",
+"-٣/٢",
+"٢/٣"
+],
+"a": 0,
+"e": "حاصل ضرب الجذرين = جـ/أ = ٣/٢."
+},
+{
+"l": "١-٥",
+"q": "مجموعة حل المتباينة س² - س - ٦ < ٠ هي:",
+"o": [
+"{س : -٢ < س < ٣}",
+"{س : س < -٢ أو س > ٣}",
+"{س : س > ٣}",
+"{س : -٣ < س < ٢}"
+],
+"a": 0,
+"e": "س² - س - ٦ = (س - ٣)(س + ٢)، وهي سالبة بين الجذرين -٢ و٣."
+}
+]
+},
+{
+"id": "m2",
+"unit": "الوحدة الثانية",
+"name_en": "Unit 2: Similarity",
+"name_ar": "الوحدة الثانية: التشابه",
+"q": [
+{
+"l": "٢-١",
+"q": "إذا كانت نسبة التشابه بين مضلعين متشابهين ٢ : ٣، فإن النسبة بين مساحتيهما:",
+"o": [
+"٤ : ٩",
+"٢ : ٣",
+"٨ : ٢٧",
+"٣ : ٢"
+],
+"a": 0,
+"e": "النسبة بين مساحتي مضلعين متشابهين تساوي مربع نسبة التشابه."
+},
+{
+"l": "٢-٣",
+"q": "النسبة بين محيطي مضلعين متشابهين تساوي:",
+"o": [
+"نسبة التشابه",
+"مربع نسبة التشابه",
+"مكعب نسبة التشابه",
+"نصف نسبة التشابه"
+],
+"a": 0,
+"e": "المحيطان يتناسبان مع الأضلاع المتناظرة."
+},
+{
+"l": "٢-٢",
+"q": "يتشابه مثلثان إذا تساوت زاويتان من أحدهما مع زاويتين من الآخر. هذه:",
+"o": [
+"مسلمة التشابه بزاويتين",
+"نظرية التشابه بضلعين وزاوية",
+"نظرية التشابه بثلاثة أضلاع",
+"نظرية منصف الزاوية"
+],
+"a": 0,
+"e": "تساوي زاويتين يكفي لأن الزاوية الثالثة تكون متساوية أيضًا."
+},
+{
+"l": "٢-٤",
+"q": "وتران أب وجـد في دائرة يتقاطعان في هـ. إذا كان هـأ = ٢ وهـب = ٦ وهـجـ = ٣ فإن هـد =",
+"o": [
+"٤",
+"٢",
+"٦",
+"٩"
+],
+"a": 0,
+"e": "عند تقاطع وترين داخل الدائرة: هـأ × هـب = هـجـ × هـد، أي ٢ × ٦ = ٣ × هـد ومنها هـد = ٤."
+}
+]
+},
+{
+"id": "m3",
+"unit": "الوحدة الثالثة",
+"name_en": "Unit 3: The triangle proportionality theorems",
+"name_ar": "الوحدة الثالثة: نظريات التناسب في المثلث",
+"q": [
+{
+"l": "٣-١",
+"q": "المستقيم المرسوم موازيًا لأحد أضلاع المثلث ويقطع الضلعين الآخرين يقسمهما إلى:",
+"o": [
+"قطع متناسبة",
+"قطع متساوية",
+"قطع نسبتها ٢ : ١",
+"قطع لا يمكن مقارنتها"
+],
+"a": 0,
+"e": "المستقيم الموازي لأحد أضلاع المثلث يقسم الضلعين الآخرين إلى قطع متناسبة."
+},
+{
+"l": "٣-١",
+"q": "عدة مستقيمات متوازية مستوية تقطع قاطعين. القطع المتناظرة على القاطعين تكون:",
+"o": [
+"متناسبة",
+"متساوية الطول",
+"مضاعفة دائمًا",
+"غير قابلة للمقارنة"
+],
+"a": 0,
+"e": "هذه نظرية طاليس: المستقيمات المتوازية تقطع قطعًا متناسبة على أي قاطعين."
+},
+{
+"l": "٣-٢",
+"q": "في المثلث أبجـ، ينصف أد الزاوية أ ويلاقي بجـ في د. إذن:",
+"o": [
+"بد / دجـ = أب / أجـ",
+"بد / دجـ = أجـ / أب",
+"بد / دجـ = أب × أجـ",
+"بد = دجـ دائمًا"
+],
+"a": 0,
+"e": "منصف زاوية في مثلث يقسم الضلع المقابل بنسبة الضلعين المجاورين."
+},
+{
+"l": "٣-٢",
+"q": "في المثلث أبجـ، أد منصف الزاوية أ. إذا كان أب = ٦ وأجـ = ٤ وبد = ٣ فإن دجـ =",
+"o": [
+"٢",
+"٣",
+"٤",
+"٤٫٥"
+],
+"a": 0,
+"e": "بد / دجـ = أب / أجـ أي ٣ / دجـ = ٦ / ٤ ومنها دجـ = ٢."
+}
+]
+},
+{
+"id": "m4",
+"unit": "الوحدة الرابعة",
+"name_en": "Unit 4: Trigonometry",
+"name_ar": "الوحدة الرابعة: حساب المثلثات",
+"q": [
+{
+"l": "٤-٢",
+"q": "قياس الزاوية ١٨٠° بالتقدير الدائري يساوي:",
+"o": [
+"π",
+"٢π",
+"π/٢",
+"π/٣"
+],
+"a": 0,
+"e": "١٨٠° = π راديان، إذن ١° = π/١٨٠."
+},
+{
+"l": "٤-٢",
+"q": "قياس الزاوية ٦٠° بالتقدير الدائري يساوي:",
+"o": [
+"π/٣",
+"π/٦",
+"π/٤",
+"٣π"
+],
+"a": 0,
+"e": "٦٠ × π/١٨٠ = π/٣."
+},
+{
+"l": "٤-٤",
+"q": "قيمة جا ١٥٠° تساوي:",
+"o": [
+"١/٢",
+"-١/٢",
+"√٣/٢",
+"-√٣/٢"
+],
+"a": 0,
+"e": "جا(١٨٠° - θ) = جا θ، إذن جا ١٥٠° = جا ٣٠° = ١/٢."
+},
+{
+"l": "٤-٤",
+"q": "قيمة جتا ١٢٠° تساوي:",
+"o": [
+"-١/٢",
+"١/٢",
+"√٣/٢",
+"-√٣/٢"
+],
+"a": 0,
+"e": "جتا(١٨٠° - θ) = -جتا θ، إذن جتا ١٢٠° = -جتا ٦٠° = -١/٢."
+},
+{
+"l": "٤-٤",
+"q": "جا(٩٠° - θ) تساوي:",
+"o": [
+"جتا θ",
+"-جتا θ",
+"جا θ",
+"-جا θ"
+],
+"a": 0,
+"e": "قاعدة الزاويتين المتتامتين: جا(٩٠° - θ) = جتا θ."
+},
+{
+"l": "٤-٥",
+"q": "دورية الدالة د(θ) = جا θ هي:",
+"o": [
+"٣٦٠°",
+"١٨٠°",
+"٩٠°",
+"٧٢٠°"
+],
+"a": 0,
+"e": "دالة الجيب تعيد قيمها كل ٣٦٠°."
+},
+{
+"l": "٤-٣",
+"q": "إذا كانت θ زاوية في الربع الثاني فإن:",
+"o": [
+"جا θ موجبة وجتا θ سالبة",
+"جا θ سالبة وجتا θ موجبة",
+"كلتاهما موجبة",
+"كلتاهما سالبة"
+],
+"a": 0,
+"e": "في الربع الثاني الجيب موجب وجيب التمام سالب."
+}
+]
+}
+]
+},
+"philosophy-and-logic": {
+"lang": "ar",
+"name_en": "Philosophy and Logic",
+"name_ar": "الفلسفة والمنطق",
+"chapters": [
+{
+"id": "p1",
+"unit": "الوحدة الأولى: الفلسفة",
+"name_en": "Unit 1, Chapter 1: Human thinking",
+"name_ar": "الوحدة الأولى - الفصل الأول: التفكير الإنساني",
+"q": [
+{
+"q": "مراحل التفكير الإبداعي بالترتيب هي:",
+"o": [
+"الإعداد ثم الاحتضان ثم الإشراق ثم التحقق",
+"الاحتضان ثم الإعداد ثم التحقق ثم الإشراق",
+"الإشراق ثم التحقق ثم الإعداد ثم الاحتضان",
+"التحقق ثم الإشراق ثم الاحتضان ثم الإعداد"
+],
+"a": 0,
+"e": "المراحل كما في الكتاب: الإعداد، الاحتضان، الإشراق، التحقق."
+},
+{
+"q": "وضع الحكومة لرؤية مصر ٢٠٣٠ مثال على حالة من حالات النشاط العقلي هي:",
+"o": [
+"التخطيط للمستقبل",
+"تذكر الماضي",
+"تنظيم التفكير",
+"حل المشكلات"
+],
+"a": 0,
+"e": "الكتاب يذكر رؤية مصر ٢٠٣٠ كمثال على التخطيط للمستقبل."
+},
+{
+"q": "أي مما يلي من مهارات التفكير الناقد؟",
+"o": [
+"تمحيص الآراء والبحث عن الأدلة",
+"تقبل المعلومات دون فحص",
+"رفض كل رأي مخالف",
+"الاعتماد على الخرافة"
+],
+"a": 0,
+"e": "التفكير الناقد يقوم على الملاحظة والانتباه وتمحيص الآراء للوقوف على أسباب الظواهر."
+}
+]
+},
+{
+"id": "p2",
+"unit": "الوحدة الأولى: الفلسفة",
+"name_en": "Unit 1, Chapter 2: Philosophy and the philosophical attitude",
+"name_ar": "الوحدة الأولى - الفصل الثاني: الفلسفة وطبيعة الموقف الفلسفي",
+"q": [
+{
+"q": "قول ديكارت «الحواس تخدعنا من آن لآخر، ومن الحكمة ألا نطمئن إلى من خدعونا ولو مرة واحدة» يعبر عن مهارة:",
+"o": [
+"الشك المنهجي",
+"الحوار الإيجابي",
+"النقد الضعيف",
+"الشك المذهبي"
+],
+"a": 0,
+"e": "الشك المنهجي أداة للبحث عن اليقين، وهو ما يعبر عنه قول ديكارت."
+},
+{
+"q": "قول فولتير «أختلف معك في كل كلمة تقولها، ولكنني سأدافع عن حقك في أن تقول ما تريد» يعبر عن:",
+"o": [
+"الحوار الإيجابي",
+"الشك المنهجي",
+"النقد المحكم",
+"الحوار السلبي"
+],
+"a": 0,
+"e": "الحوار الإيجابي يقبل الاختلاف ويحفظ حق الآخر في التعبير."
+},
+{
+"q": "من مهارات التفكير الفلسفي:",
+"o": [
+"الشك المنهجي والحوار الإيجابي والنقد المحكم",
+"تذكر الماضي والاحتضان",
+"جمع البيانات وتحليلها فقط",
+"التجربة المعملية وحدها"
+],
+"a": 0,
+"e": "الكتاب يعدد من مهارات التفكير الفلسفي الشك المنهجي والحوار الإيجابي والنقد المحكم."
+}
+]
+},
+{
+"id": "p3",
+"unit": "الوحدة الثانية: المنطق",
+"name_en": "Unit 2, Chapter 1: Principles of logic (terms and propositions)",
+"name_ar": "الوحدة الثانية - الفصل الأول: مبادئ المنطق (الحدود - القضايا)",
+"q": [
+{
+"q": "الحد المنطقي هو:",
+"o": [
+"اللفظ أو مجموعة الألفاظ التي تصلح أن تكون طرفًا في القضية",
+"الجملة التي تحتمل الصدق والكذب",
+"الاستدلال من الكلي إلى الجزئي",
+"نتيجة القياس"
+],
+"a": 0,
+"e": "الحد المنطقي يفيد جزءًا من المعنى، مثل طرفي القضية: ما نخبر عنه وما نخبر به."
+},
+{
+"q": "الحد الذي يطلق على فرد أو شيء واحد بالذات يسمى:",
+"o": [
+"حدًا جزئيًا",
+"حدًا كليًا",
+"حدًا سالبًا",
+"قضية"
+],
+"a": 0,
+"e": "الحد الجزئي يدل على فرد واحد بالذات، والكلي يطلق على أكثر من فرد."
+},
+{
+"q": "القضية المنطقية هي الجملة:",
+"o": [
+"الخبرية التي تحتمل الصدق أو الكذب",
+"الاستفهامية",
+"الأمرية",
+"التعجبية"
+],
+"a": 0,
+"e": "الكتاب يعرف الحد بأنه ما يصلح طرفًا في القضية «الجملة الخبرية»."
+}
+]
+},
+{
+"id": "p4",
+"unit": "الوحدة الثانية: المنطق",
+"name_en": "Unit 2, Chapter 2: Reasoning (definition and types)",
+"name_ar": "الوحدة الثانية - الفصل الثاني: الاستدلال (تعريفه - أنواعه)",
+"q": [
+{
+"q": "الانتقال من المقدمات إلى النتيجة يسمى:",
+"o": [
+"استدلالًا",
+"حدًا",
+"قضية",
+"تعريفًا"
+],
+"a": 0,
+"e": "الاستدلال هو الانتقال من المقدمات إلى النتيجة."
+},
+{
+"q": "التقابل بين القضية الكلية الموجبة والقضية الكلية السالبة يسمى:",
+"o": [
+"التقابل بالتضاد",
+"التقابل بالتناقض",
+"التقابل بالتداخل",
+"التقابل بالدخول تحت التضاد"
+],
+"a": 0,
+"e": "التضاد يكون بين الكليتين المختلفتين في الكيف."
+},
+{
+"q": "التقابل بين القضية الكلية الموجبة والقضية الجزئية السالبة يسمى:",
+"o": [
+"التقابل بالتناقض",
+"التقابل بالتضاد",
+"التقابل بالتداخل",
+"التقابل بالدخول تحت التضاد"
+],
+"a": 0,
+"e": "التناقض بين الكلية الموجبة والجزئية السالبة، وبين الكلية السالبة والجزئية الموجبة."
+}
+]
+}
+]
+},
+"english-first-foreign-language": {
+"lang": "en",
+"name_en": "English - first foreign language",
+"name_ar": "الإنجليزية (لغة أولى)",
+"chapters": [
+{
+"id": "e1",
+"unit": "Unit 1",
+"name_en": "Unit 1: Egypt's Heritage",
+"name_ar": "الوحدة الأولى: تراث مصر",
+"q": [
+{
+"l": "Past simple and past continuous",
+"q": "While I ____ my homework, the phone rang.",
+"o": [
+"was doing",
+"did",
+"do",
+"have done"
+],
+"a": 0,
+"e": "The past continuous describes the longer action in progress when the shorter past simple action happened."
+},
+{
+"l": "Past simple and past continuous",
+"q": "She ____ to Alexandria last summer.",
+"o": [
+"went",
+"goes",
+"was going",
+"has gone"
+],
+"a": 0,
+"e": "A finished action at a definite past time takes the past simple."
+},
+{
+"l": "Past simple and past continuous",
+"q": "They were playing football when it ____ to rain.",
+"o": [
+"started",
+"was starting",
+"starts",
+"has started"
+],
+"a": 0,
+"e": "The short action that interrupts the longer one is in the past simple."
+}
+]
+},
+{
+"id": "e2",
+"unit": "Unit 2",
+"name_en": "Unit 2: Hands Help, Hearts Care",
+"name_ar": "الوحدة الثانية: الأيدي تساعد والقلوب تهتم",
+"q": [
+{
+"l": "Modals for advice, suggestion, invitation, prohibition",
+"q": "You look ill. You ____ see a doctor.",
+"o": [
+"should",
+"mustn't",
+"would",
+"couldn't"
+],
+"a": 0,
+"e": "'Should' is used to give advice."
+},
+{
+"l": "Modals for advice, suggestion, invitation, prohibition",
+"q": "____ you like to join us for dinner?",
+"o": [
+"Would",
+"Must",
+"Should",
+"Needn't"
+],
+"a": 0,
+"e": "'Would you like...?' is the usual form for an invitation."
+},
+{
+"l": "Modals for advice, suggestion, invitation, prohibition",
+"q": "You ____ park here. Parking is forbidden.",
+"o": [
+"mustn't",
+"don't have to",
+"should",
+"might"
+],
+"a": 0,
+"e": "'Mustn't' expresses prohibition; 'don't have to' only means it is not necessary."
+}
+]
+},
+{
+"id": "e3",
+"unit": "Unit 3",
+"name_en": "Unit 3: Truth Vs. Lies",
+"name_ar": "الوحدة الثالثة: الحقيقة مقابل الأكاذيب",
+"q": [
+{
+"l": "Conditionals zero, first, second",
+"q": "If you heat ice, it ____.",
+"o": [
+"melts",
+"will melt",
+"would melt",
+"melted"
+],
+"a": 0,
+"e": "The zero conditional states a general truth: if + present simple, present simple."
+},
+{
+"l": "Conditionals zero, first, second",
+"q": "If it rains tomorrow, we ____ at home.",
+"o": [
+"will stay",
+"stayed",
+"would stay",
+"stay"
+],
+"a": 0,
+"e": "The first conditional: if + present simple, will + base verb."
+},
+{
+"l": "Conditionals zero, first, second",
+"q": "If I had more time, I ____ visit my grandmother.",
+"o": [
+"would",
+"will",
+"did",
+"have"
+],
+"a": 0,
+"e": "The second conditional describes an unreal present: if + past simple, would + base verb."
+}
+]
+},
+{
+"id": "e4",
+"unit": "Unit 4",
+"name_en": "Unit 4: Save and Shine",
+"name_ar": "الوحدة الرابعة: وفّر وتألّق",
+"q": [
+{
+"l": "Verbs + infinitive or -ing",
+"q": "I enjoy ____ books.",
+"o": [
+"reading",
+"to read",
+"read",
+"reads"
+],
+"a": 0,
+"e": "'Enjoy' is followed by the -ing form."
+},
+{
+"l": "Verbs + infinitive or -ing",
+"q": "She decided ____ early.",
+"o": [
+"to leave",
+"leaving",
+"leave",
+"left"
+],
+"a": 0,
+"e": "'Decide' is followed by the infinitive with 'to'."
+},
+{
+"l": "Verbs + infinitive or -ing",
+"q": "He finished ____ the report.",
+"o": [
+"writing",
+"to write",
+"write",
+"wrote"
+],
+"a": 0,
+"e": "'Finish' is followed by the -ing form."
+}
+]
+},
+{
+"id": "e5",
+"unit": "Unit 5",
+"name_en": "Unit 5: Using Technology at Schools",
+"name_ar": "الوحدة الخامسة: استخدام التكنولوجيا في المدارس",
+"q": [
+{
+"l": "Quantifiers",
+"q": "There isn't ____ milk in the fridge.",
+"o": [
+"much",
+"many",
+"a few",
+"few"
+],
+"a": 0,
+"e": "'Milk' is uncountable, so 'much' is used in negatives."
+},
+{
+"l": "Quantifiers",
+"q": "How ____ students are there in the class?",
+"o": [
+"many",
+"much",
+"a little",
+"little"
+],
+"a": 0,
+"e": "'Students' is countable, so 'many' is used in questions."
+},
+{
+"l": "Quantifiers",
+"q": "I have ____ friends in Cairo; only two.",
+"o": [
+"a few",
+"a little",
+"much",
+"any"
+],
+"a": 0,
+"e": "'A few' is used with countable nouns to mean a small number."
+}
+]
+},
+{
+"id": "e6",
+"unit": "Unit 6",
+"name_en": "Unit 6: Job Hunting",
+"name_ar": "الوحدة السادسة: البحث عن عمل",
+"q": [
+{
+"l": "Articles",
+"q": "She is ____ engineer.",
+"o": [
+"an",
+"a",
+"the",
+"no article"
+],
+"a": 0,
+"e": "A singular countable job takes a/an, and 'engineer' begins with a vowel sound, so 'an'."
+},
+{
+"l": "Articles",
+"q": "____ Nile is the longest river in Africa.",
+"o": [
+"The",
+"A",
+"An",
+"No article"
+],
+"a": 0,
+"e": "Names of rivers take the definite article."
+},
+{
+"l": "Articles",
+"q": "I go to school by ____ bus.",
+"o": [
+"no article",
+"the",
+"a",
+"an"
+],
+"a": 0,
+"e": "'By bus' takes no article."
+}
+]
+}
+]
+}
+}
+}
+}
+}
+}
+}
