@@ -3,7 +3,7 @@
    Everything else (tasks, timetable, focus history) stays in the page. */
 
 /* Bumped when the worker changes, so a browser replaces the old one. */
-var SW_VERSION = '20261219-2320';
+var SW_VERSION = '20261219-2330';
 
 self.addEventListener('install', function(){
   self.skipWaiting();
