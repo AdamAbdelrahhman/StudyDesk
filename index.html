@@ -14128,6 +14128,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 .score-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .score-in input{width:74px;text-align:center}
 .score-in .of{font-size:11px;color:var(--muted-2)}
+.score-in .score-btns{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 
 /* how it works */
 #p-intel details.how{border:1px solid var(--line-soft);border-radius:var(--r);padding:0 16px;margin-top:22px;background:rgba(255,255,255,.012)}
@@ -14641,7 +14642,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         }
       });
       inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') save.click(); });
-      line.appendChild(inp); line.appendChild(of); line.appendChild(inp2); line.appendChild(save); line.appendChild(later);
+      var btns = el('span', 'score-btns');
+      btns.appendChild(save);
+      btns.appendChild(later);
+      line.appendChild(inp); line.appendChild(of); line.appendChild(inp2); line.appendChild(btns);
       body.appendChild(line);
       row.appendChild(body);
       p.appendChild(row);
