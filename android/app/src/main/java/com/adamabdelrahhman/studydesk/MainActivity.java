@@ -50,7 +50,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         activityResumed = true;
         final WebView web = bridge == null ? null : bridge.getWebView();
@@ -58,7 +58,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         activityResumed = false;
         super.onPause();
     }
