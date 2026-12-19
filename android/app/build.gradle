@@ -54,6 +54,17 @@ repositories {
     }
 }
 
+// Capacitor's Cordova plugin dependency graph still pulls the pre-1.8 split
+// JDK7/JDK8 stdlib artifacts into the instrumentation APK alongside the
+// unified stdlib used by the app. Exclude those legacy artifacts only from
+// Android-test configurations to avoid duplicate classes.
+configurations.configureEach {
+    if (name.toLowerCase().contains('androidtest')) {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
