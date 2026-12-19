@@ -1,0 +1,119 @@
+name: Build signed Android App Bundle
+
+# Builds the Google Play upload bundle (.aab) from the Capacitor wrapper.
+# Signing reuses the same keystore as the APK workflow (Actions secrets), so the
+# upload key stays the same across releases. The keystore is never committed.
+#
+# Manual run: Actions -> "Build signed Android App Bundle" -> Run workflow.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - '.github/workflows/android-aab.yml'
+
+concurrency:
+  group: android-aab
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Restore the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.STUDYDESK_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Add the repository secret STUDYDESK_KEYSTORE_BASE64 (base64 of the .jks) first."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studydesk.jks"
+          echo "STUDYDESK_KEYSTORE=$RUNNER_TEMP/studydesk.jks" >> "$GITHUB_ENV"
+          echo "Keystore restored ($(stat -c%s "$RUNNER_TEMP/studydesk.jks") bytes)."
+
+      - name: Build signed release bundle
+        env:
+          STUDYDESK_KEYSTORE_PASSWORD: ${{ secrets.STUDYDESK_KEYSTORE_PASSWORD }}
+          STUDYDESK_KEY_ALIAS: ${{ secrets.STUDYDESK_KEY_ALIAS }}
+          STUDYDESK_KEY_PASSWORD: ${{ secrets.STUDYDESK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace \
+            -Pandroid.injected.signing.store.file="$STUDYDESK_KEYSTORE" \
+            -Pandroid.injected.signing.store.password="$STUDYDESK_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$STUDYDESK_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$STUDYDESK_KEY_PASSWORD"
+
+      - name: Check the bundle and its signing certificate
+        run: |
+          set -euo pipefail
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          echo "== file =="
+          ls -l "$AAB"
+          echo "== certificate in the bundle =="
+          keytool -printcert -jarfile "$AAB" | grep -E 'Owner:|SHA1:|SHA256:'
+          echo "== jarsigner =="
+          jarsigner -verify "$AAB" | tail -3
+          ACTUAL=$(keytool -printcert -jarfile "$AAB" | sed -n 's/^[[:space:]]*SHA1: //p' | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          EXPECTED=$(printf '%s' "41:DC:90:E4:83:08:DF:E1:DF:E8:31:12:8B:FF:A5:E1:85:3A:83:CB" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          echo "Bundle signing SHA-1 : $ACTUAL"
+          echo "Registered SHA-1     : $EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::The bundle is signed with $ACTUAL but the Android OAuth client is registered for $EXPECTED."
+            exit 1
+          fi
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: studydesk-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Publish bundle to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aab-latest
+          name: StudyDesk signed App Bundle (latest)
+          body: |
+            StudyDesk 1.6 (versionCode 7) upload bundle for Google Play, built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
+
+            Signed with the project's stable upload keystore (the same one the APKs use).
+          prerelease: true
+          files: android/app/build/outputs/bundle/release/app-release.aab
