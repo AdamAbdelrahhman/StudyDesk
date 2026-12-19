@@ -2829,16 +2829,16 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
 </div>
 <script id="studyWorkspace">
 /* StudyDesk's local workspace is always writable, including while offline.
-   Only the six explicitly named stores get a cloud representation. */
+   Only the five explicitly named stores get a cloud representation. */
 (function(){
   var SD = window.SD = window.SD || {};
   var cloud = {
     tasks:'studydesk.tasks.v1', schedule:'studydesk.schedule.v1',
     curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1',
-    focus:'studydesk.focus.v1', quiz:'studydesk.quiz.v1'
+    focus:'studydesk.focus.v1'
   };
   var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
-    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1']);
+    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1','studydesk.quiz.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
   function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
@@ -15093,9 +15093,12 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
    sees where they stand.
 
    Storage: studydesk.quiz.v1, the newest result per subject plus a short
-   history. It goes through SD.write, so it lands in the same per-user store as
-   the rest of the data (local account copy and the cloud document), and a
-   guest keeps it on the device the same way. No network call, no AI, no push.
+   history, through SD.write: the same per-user local store as exam scores and
+   notes, so it survives a reload and stays with the account on the device. It
+   is deliberately NOT in the cloud document: the sync document's schema only
+   accepts its five named stores and rejects an unknown key, which would break
+   sync for the whole workspace. Exam scores are device-local for the same
+   reason. No network call, no AI, no push.
 */
 (function(){
   var SD = window.SD;
