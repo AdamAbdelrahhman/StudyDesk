@@ -7,8 +7,8 @@
 <link rel="icon" href="./favicon-gold.ico" sizes="any">
 <link rel="shortcut icon" href="./favicon-gold.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="./icon-gold-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-gold-192.png">
-<link rel="manifest" href="./manifest.json?v=20261219-2330">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-gold-192.png?v=20261220-0015">
+<link rel="manifest" href="./manifest.json?v=20261220-0015">
 <meta name="theme-color" content="#0B0A09">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2163,6 +2163,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         <a href="#focus">Focus timer</a>
         <a href="#flashcards">Flashcards</a>
         <a href="#exams">Exams</a>
+        <a href="#mistakes">Mistakes</a>
         <a href="#notes">Notes</a>
         <a href="#curriculum">Curriculum</a>
         <a href="#chat">AI tutor</a>
@@ -2374,6 +2375,16 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         </div>
         <span class="pill">This month</span>
       </div>
+      <div class="panel" id="sdGamePanel" data-own="1" style="margin-bottom:22px">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="Points and levels">Points and levels</h2>
+            <div class="sub" id="sdGameSub">From sessions, focus minutes, tests and cleared mistakes</div>
+          </div>
+          <span class="pill" id="sdGamePill">Level 1</span>
+        </div>
+        <div id="sdGameBody"></div>
+      </div>
       <div class="stats" style="margin-bottom:22px">
         <div class="stat"><div class="label"><i>◷</i> Total focus</div><div class="value"><span id="progFocusH">0</span><small>h</small></div><div class="foot" id="progFocusFoot">No focus logged yet</div></div>
         <div class="stat"><div class="label"><i>✓</i> Tasks done</div><div class="value" id="progDone">0</div><div class="foot" id="progDoneFoot">Nothing finished yet</div></div>
@@ -2526,6 +2537,17 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
         <span class="pill" id="examPill">0 exams</span>
       </div>
 
+      <div class="panel gold" id="sdExamPanel" data-own="1" style="margin-bottom:22px">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="Quick exam">Quick exam</h2>
+            <div class="sub" data-i18n="A timed exam drawn from your book, with the page of every question.">A timed exam drawn from your book, with the page of every question.</div>
+          </div>
+          <span class="pill gold" data-i18n="From the book">From the book</span>
+        </div>
+        <div id="sdExamBody"></div>
+      </div>
+
       <div class="nx" id="examNext" hidden>
         <div class="nx-copy">
           <span class="nx-eyebrow" data-i18n="Next exam">Next exam</span>
@@ -2576,6 +2598,21 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       <div class="panel" id="examPastPanel" hidden style="margin-top:22px">
         <div class="panel-head"><h2 data-i18n="Past exams">Past exams</h2><span class="pill" id="examPastPill">0</span></div>
         <div class="exam-days" id="examPast"></div>
+      </div>
+    </section>
+
+    <!-- ================= MISTAKES ================= -->
+    <section class="page" id="p-mistakes" data-own="1">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow" data-i18n="Review">Review</div>
+          <h1 data-i18n="Mistakes notebook">Mistakes notebook</h1>
+          <p data-i18n="Every question you get wrong in a test or a quick exam lands here with its page in the book.">Every question you get wrong in a test or a quick exam lands here with its page in the book.</p>
+        </div>
+        <span class="pill" id="mistakesPill">Empty</span>
+      </div>
+      <div class="panel">
+        <div id="mistakesBody"></div>
       </div>
     </section>
 
@@ -2850,7 +2887,8 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
     focus:'studydesk.focus.v1'
   };
   var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
-    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1','studydesk.quiz.v1']);
+    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1','studydesk.quiz.v1',
+    'studydesk.mistakes.v1','studydesk.game.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
   function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
@@ -3004,7 +3042,7 @@ function initApp(){
   }
 
   /* ================= pages ================= */
-  var pages = ['overview','calendar','progress','intel','focus','flashcards','exams','notes','curriculum','chat'];
+  var pages = ['overview','calendar','progress','intel','focus','flashcards','exams','mistakes','notes','curriculum','chat'];
   var links = all('#nav a');
 
   function show(id){
@@ -12126,7 +12164,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261219-2330';
+  var BUILD_ID = '20261220-0015';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
@@ -19243,6 +19281,865 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     }
   }
 }</script>
+<script id="sdMistakesJs">
+/* ================= mistakes notebook =================
+   Every question answered wrong in a level test, a quick exam or a review
+   lands here with its subject, chapter, lesson and page. It leaves the list
+   after two correct answers, in any session, not only in a review.
+
+   Where it lives: studydesk.mistakes.v1, next to the quiz results, through
+   SD.read / SD.write. Device-local on purpose: the sync document carries only
+   its named stores, and exam scores and quiz results are already device-local
+   for the same reason. A question is identified by its subject plus its own
+   text, so the same question coming back from any session meets its record.
+
+   No AI, no network call.
+*/
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  var KEY = 'studydesk.mistakes.v1', NEED = 2, MAX = 500, BATCH = 12;
+
+  /* the new page and panels carry static markup, so their Arabic lives in the
+     shared dictionary with every other label in the app */
+  if(SD.i18n && SD.i18n.dict){
+    var D = SD.i18n.dict;
+    D['Mistakes'] = 'الأخطاء';
+    D['Mistakes notebook'] = 'دفتر الأخطاء';
+    D['Every question you get wrong in a test or a quick exam lands here with its page in the book.'] = 'أي سؤال تغلط فيه في اختبار أو امتحان سريع بيتحفظ هنا لوحده، مع رقم صفحته في الكتاب.';
+    D['Review'] = 'مراجعة';
+    D['Quick exam'] = 'امتحان سريع';
+    D['A timed exam drawn from your book, with the page of every question.'] = 'امتحان بوقت من كتابك، وكل سؤال معاه رقم صفحته.';
+    D['From the book'] = 'من الكتاب';
+    D['Points and levels'] = 'نقاطك ومستواك';
+    D['From sessions, focus minutes, tests and cleared mistakes'] = 'من حصصك ودقايق تركيزك واختباراتك والأخطاء اللي قفلتها';
+  }
+
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function el(t, c, x){ return SD.el(t, c, x); }
+  function isAr(){ return !!(SD.lang && SD.lang() === 'ar'); }
+  function arNum(n){ if(!isAr()) return String(n); return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function nowIso(){ return new Date().toISOString(); }
+  function normQ(s){ return String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function hash(s){
+    var h = 2166136261;
+    for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  }
+  function qkey(subject, q){ return hash(normQ(subject) + '|' + normQ(q)); }
+  function shuffle(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function read(){
+    var d = SD.read(KEY, null);
+    if(!d || typeof d !== 'object' || !d.items || typeof d.items !== 'object') d = { v:1, items:{}, cleared:0 };
+    if(typeof d.cleared !== 'number' || !isFinite(d.cleared)) d.cleared = 0;
+    return d;
+  }
+  function write(d){ SD.write(KEY, d); }
+  function all(){ var d = read(), out = []; for(var k in d.items){ if(d.items[k]) out.push(d.items[k]); } return out; }
+  function openList(){
+    return all().filter(function(it){ return !it.clearedAt; })
+      .sort(function(a, b){ return String(b.lastAt || '').localeCompare(String(a.lastAt || '')); });
+  }
+  function clearedCount(){ return read().cleared || 0; }
+  function count(){ return openList().length; }
+
+  /* one answer, from any session. ok=false files the question, ok=true counts
+     a correct retry and retires the question at the second one. */
+  function record(item, ok){
+    if(!item || !item.q) return;
+    var d = read(), k = qkey(item.subject, item.q), it = d.items[k], at = nowIso();
+    if(ok){
+      if(!it || it.clearedAt) return;
+      it.right = (it.right || 0) + 1;
+      it.lastAt = at;
+      if(it.right >= NEED){ it.clearedAt = at; d.cleared = (d.cleared || 0) + 1; }
+      write(d); refreshCounts();
+      return;
+    }
+    if(!it){
+      it = d.items[k] = {
+        key:k, q:String(item.q), opts:(item.opts || []).slice(), okIndex:Number(item.okIndex) || 0,
+        e:String(item.e || ''), subject:String(item.subject || ''), chapter:String(item.chapter || ''),
+        chapterId:String(item.chapterId || ''), lesson:String(item.lesson || ''), page:item.page || null,
+        source:String(item.source || ''), lang:String(item.lang || 'en'),
+        wrong:0, right:0, addedAt:at, lastAt:at, clearedAt:null
+      };
+    } else {
+      it.wrong = (it.wrong || 0) + 1;
+      it.right = 0;
+      it.lastAt = at;
+      if(it.clearedAt){ it.clearedAt = null; d.cleared = Math.max(0, (d.cleared || 0) - 1); }
+      it.subject = String(item.subject || it.subject || '');
+      it.chapter = String(item.chapter || it.chapter || '');
+      it.page = item.page || it.page || null;
+      it.source = String(item.source || it.source || '');
+      if(!it.opts || !it.opts.length){ it.opts = (item.opts || []).slice(); it.okIndex = Number(item.okIndex) || 0; }
+    }
+    var keys = Object.keys(d.items);
+    if(keys.length > MAX){
+      var cleared = keys.filter(function(x){ return d.items[x].clearedAt; })
+        .sort(function(a, b){ return String(d.items[a].clearedAt).localeCompare(String(d.items[b].clearedAt)); });
+      while(keys.length > MAX && cleared.length){ delete d.items[cleared.shift()]; keys = Object.keys(d.items); }
+    }
+    write(d); refreshCounts();
+  }
+
+  function drop(key){ var d = read(); delete d.items[key]; write(d); render(); refreshCounts(); }
+  function dropAll(){
+    var d = read();
+    if(!SD.dialog){ d.items = {}; write(d); render(); refreshCounts(); return; }
+    SD.dialog({
+      title: L('Clear the notebook?', 'نفضّي دفتر الأخطاء؟'),
+      message: L('Every saved mistake is removed. The questions stay in the book bank.', 'كل الأسئلة المحفوظة هتتشال. الأسئلة نفسها فاضلة في بنك الكتاب.'),
+      confirm: L('Clear', 'امسح'), cancel: L('Cancel', 'إلغاء'), icon: '⌫'
+    }).then(function(ok){ if(!ok) return; d = read(); d.items = {}; d.cleared = 0; write(d); render(); refreshCounts(); });
+  }
+
+  /* keep every visible counter honest without a re-render of the whole app */
+  function refreshCounts(){
+    var n = count();
+    var nodes = document.querySelectorAll('[data-mistake-count]');
+    for(var i = 0; i < nodes.length; i++){
+      nodes[i].textContent = isAr() ? arNum(n) : String(n);
+      nodes[i].hidden = !n;
+    }
+    var row = SD.$('qMistakeRow');
+    if(row){
+      row.hidden = !n;
+      var lab = row.querySelector('.q-mistake-lab');
+      if(lab) lab.textContent = isAr() ? (arNum(n) + ' سؤال محفوظ من أخطائك') : (n + (n === 1 ? ' saved mistake' : ' saved mistakes'));
+    }
+  }
+
+  /* ---------- the page ---------- */
+  var filter = '';
+
+  function pagesRow(){
+    var names = [], seen = {};
+    openList().forEach(function(it){
+      var s = String(it.subject || '');
+      if(s && !seen[s]){ seen[s] = 1; names.push(s); }
+    });
+    return names;
+  }
+
+  function row(it){
+    var r = el('div', 'mk-row');
+    var main = el('div', 'mk-main');
+    var top = el('div', 'mk-top');
+    top.appendChild(el('span', 'mk-subject', it.subject || ''));
+    var bits = [];
+    if(it.chapter) bits.push(it.chapter);
+    if(it.lesson) bits.push(L('Lesson ', 'الدرس ') + it.lesson);
+    if(it.page) bits.push(L('p. ' + it.page, 'ص ' + arNum(it.page)));
+    if(bits.length) top.appendChild(el('span', 'mk-where', bits.join(' · ')));
+    main.appendChild(top);
+    var q = el('div', 'mk-q', it.q);
+    q.setAttribute('dir', it.lang === 'ar' ? 'rtl' : 'ltr');
+    main.appendChild(q);
+    if(it.e){
+      var e = el('div', 'mk-e', it.e);
+      e.setAttribute('dir', it.lang === 'ar' ? 'rtl' : 'ltr');
+      main.appendChild(e);
+    }
+    var foot = el('div', 'mk-foot');
+    foot.appendChild(el('span', 'mk-wrong', (it.wrong || 1) > 1
+      ? L('wrong ' + (it.wrong || 1) + '×', 'غلط ' + arNum(it.wrong || 1) + ' مرة')
+      : L('wrong once', 'غلط مرة')));
+    foot.appendChild(el('span', 'mk-right', L((it.right || 0) + ' of ' + NEED + ' right', arNum(it.right || 0) + ' من ' + arNum(NEED) + ' صح')));
+    if(it.source) foot.appendChild(el('span', 'mk-src', it.source));
+    main.appendChild(foot);
+    r.appendChild(main);
+    var x = el('button', 'mk-x', '✕');
+    x.type = 'button';
+    x.title = L('Remove', 'شيله');
+    x.setAttribute('aria-label', L('Remove', 'شيله'));
+    x.addEventListener('click', function(){ drop(it.key); });
+    r.appendChild(x);
+    return r;
+  }
+
+  function render(){
+    var host = SD.$('mistakesBody');
+    if(!host) return;
+    var pill = SD.$('mistakesPill');
+    var list = openList();
+    if(pill) pill.textContent = list.length ? L(list.length + ' to review', arNum(list.length) + ' للمراجعة') : L('Empty', 'فاضي');
+    host.replaceChildren();
+
+    var cleared = clearedCount();
+    var head = el('div', 'mk-summary');
+    head.appendChild(el('span', 'mk-num', isAr() ? arNum(list.length) : String(list.length)));
+    head.appendChild(el('span', 'mk-numlab', L(list.length === 1 ? 'question waiting' : 'questions waiting', 'سؤال مستني')));
+    head.appendChild(el('span', 'mk-sep', '·'));
+    head.appendChild(el('span', 'mk-num', isAr() ? arNum(cleared) : String(cleared)));
+    head.appendChild(el('span', 'mk-numlab', L('cleared so far', 'اتقفلوا')));
+    var spacer = el('span', 'mk-grow');
+    head.appendChild(spacer);
+    if(list.length){
+      var start = el('button', 'btn solid sm', L('Review ' + Math.min(list.length, BATCH), 'راجع ' + arNum(Math.min(list.length, BATCH))));
+      start.type = 'button';
+      start.addEventListener('click', function(){ review(); });
+      head.appendChild(start);
+    }
+    host.appendChild(head);
+
+    if(!list.length){
+      var e = el('div', 'empty');
+      e.appendChild(el('b', '', L('Nothing to review', 'مفيش حاجة تراجعها')));
+      e.appendChild(document.createTextNode(L(' Every question you get wrong in a test or a quick exam lands here on its own, with its page in the book. Answer it right twice and it leaves.',
+        ' أي سؤال تغلط فيه في اختبار أو امتحان سريع بيتحفظ هنا لوحده، مع رقم صفحته في الكتاب. تجاوبه صح مرتين ويطلع من القائمة.')));
+      host.appendChild(e);
+      return;
+    }
+
+    var names = pagesRow();
+    if(names.length > 1){
+      var chips = el('div', 'mk-chips');
+      var mk = function(v, label){
+        var b = el('button', 'mk-chip' + (filter === v ? ' on' : ''), label);
+        b.type = 'button';
+        b.addEventListener('click', function(){ filter = v; render(); });
+        return b;
+      };
+      chips.appendChild(mk('', L('All', 'الكل')));
+      names.forEach(function(n){ chips.appendChild(mk(n, n)); });
+      host.appendChild(chips);
+    }
+
+    var box = el('div', 'mk-list');
+    list.filter(function(it){ return !filter || String(it.subject) === filter; }).forEach(function(it){ box.appendChild(row(it)); });
+    host.appendChild(box);
+  }
+
+  function review(){
+    var list = openList();
+    if(!list.length) return;
+    var subject = filter;
+    if(subject) list = list.filter(function(it){ return String(it.subject) === subject; });
+    if(!list.length) return;
+    var pick = shuffle(list).slice(0, BATCH);
+    var items = pick.map(function(it){
+      return { q:{ q:it.q, o:it.opts || [], a:Number(it.okIndex) || 0, e:it.e, page:it.page }, ch:null, subject:it.subject };
+    });
+    if(!SD.quiz || !SD.quiz.beginFrom){ SD.toast(L('The test engine is not ready yet.', 'محرك الاختبارات لسه مش جاهز.')); return; }
+    SD.quiz.beginFrom(L('Mistakes review', 'مراجعة الأخطاء'), items, {
+      mode:'review', lang:(pick[0] && pick[0].lang) || 'en',
+      source:L('From your mistakes notebook', 'من دفتر الأخطاء')
+    });
+  }
+
+  SD.mistakes = {
+    record:record, list:openList, count:count, cleared:clearedCount, read:read,
+    key:qkey, render:render, refresh:refreshCounts, review:review, KEY:KEY, NEED:NEED
+  };
+
+  function init(){
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){ if(prevShow) prevShow(id); if(id === 'mistakes') render(); else refreshCounts(); };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(prevLang) prevLang(); render(); };
+    document.addEventListener('studydesk-mistakes', function(){ render(); refreshCounts(); });
+    document.addEventListener('studydesk-workspace', function(){ render(); refreshCounts(); });
+    render(); refreshCounts();
+    if(SD.i18nPass) SD.i18nPass();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
+})();
+
+</script>
+<script id="sdGameJs">
+/* ================= points, levels, badges, daily challenges =================
+   A quiet scoreboard built from what is already stored, never a separate
+   activity to feed. XP is not a counter the app increments blindly: the module
+   reads the real records (focus history, ticked sessions, quiz results,
+   curriculum lessons, cleared mistakes), compares them with a high-water mark
+   it keeps, and only the growth becomes XP. Trimming an old record therefore
+   never takes XP away, and nothing can be double-counted.
+
+   Where it lives: studydesk.game.v1 through SD.read / SD.write, device-local
+   like the quiz results it counts.
+
+   The streak is the same honest one the Progress page uses: a day counts when
+   a focus session was completed on it, not when the app was merely opened.
+   No AI, no network call.
+*/
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  var KEY = 'studydesk.game.v1';
+  var RATE = { focusSec:1 / 60, sessions:10, correct:3, quizzes:15, lessons:10, cleared:8 };
+
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function el(t, c, x){ return SD.el(t, c, x); }
+  function isAr(){ return !!(SD.lang && SD.lang() === 'ar'); }
+  function arNum(n){ if(!isAr()) return String(n); return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayIso(){ return isoOf(new Date()); }
+  function dayNum(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null; }
+  function hash(s){ var h = 2166136261; for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
+
+  function blank(){ return { v:1, seen:{ focusSec:0, sessions:0, correct:0, quizzes:0, lessons:0, cleared:0 }, ledger:{}, done:{}, badges:{} }; }
+  function read(){
+    var d = SD.read(KEY, null);
+    if(!d || typeof d !== 'object') d = blank();
+    if(!d.seen || typeof d.seen !== 'object') d.seen = blank().seen;
+    if(!d.ledger || typeof d.ledger !== 'object') d.ledger = {};
+    if(!d.done || typeof d.done !== 'object') d.done = {};
+    if(!d.badges || typeof d.badges !== 'object') d.badges = {};
+    Object.keys(blank().seen).forEach(function(k){ if(typeof d.seen[k] !== 'number' || !isFinite(d.seen[k])) d.seen[k] = 0; });
+    return d;
+  }
+  function write(d){ SD.write(KEY, d); }
+
+  /* ---------- what the app already recorded ---------- */
+  function focusSessions(){ try { return (SD.focus && SD.focus.read) ? (SD.focus.read() || []) : []; } catch(e){ return []; } }
+  function sessionsAll(){ try { return (SD.bridge && SD.bridge.sessions) ? (SD.bridge.sessions() || []) : []; } catch(e){ return []; } }
+  function curriculumAll(){ try { return (SD.curriculum && SD.curriculum.list) ? (SD.curriculum.list() || []) : []; } catch(e){ return []; } }
+  function quizHistory(){ try { var q = SD.read('studydesk.quiz.v1', null); return (q && Array.isArray(q.history)) ? q.history : []; } catch(e){ return []; } }
+
+  function totals(){
+    var focusSec = 0;
+    focusSessions().forEach(function(s){ if(s && s.done !== false && typeof s.focused === 'number') focusSec += s.focused; });
+    var sessions = 0;
+    sessionsAll().forEach(function(s){ if(s && s.done === true) sessions++; });
+    var correct = 0, quizzes = 0;
+    quizHistory().forEach(function(h){ if(!h) return; quizzes++; correct += Number(h.correct) || 0; });
+    var lessons = 0;
+    curriculumAll().forEach(function(s){
+      if(!s || !Array.isArray(s.lessons)) return;
+      s.lessons.forEach(function(l){ if(l && (l.done === true || l.doneAt)) lessons++; });
+    });
+    var cleared = (SD.mistakes && SD.mistakes.cleared) ? SD.mistakes.cleared() : 0;
+    return { focusSec:focusSec, sessions:sessions, correct:correct, quizzes:quizzes, lessons:lessons, cleared:cleared };
+  }
+
+  /* ---------- levels ---------- */
+  function need(level){ return Math.round(125 * (level - 1) * level / 2); }
+  function levelOf(xp){
+    var lv = 1;
+    while(lv < 99 && xp >= need(lv + 1)) lv++;
+    return lv;
+  }
+  function totalXp(d){
+    var n = 0;
+    for(var k in d.ledger) n += Number(d.ledger[k]) || 0;
+    return Math.round(n);
+  }
+
+  /* ---------- the day ---------- */
+  function todayNumbers(){
+    var t = todayIso(), out = { focusMin:0, sessions:0, questions:0, quizzes:0, cleared:0 };
+    focusSessions().forEach(function(s){ if(s && s.date === t && typeof s.focused === 'number') out.focusMin += s.focused / 60; });
+    out.focusMin = Math.round(out.focusMin);
+    sessionsAll().forEach(function(s){ if(s && s.date === t && s.done === true) out.sessions++; });
+    quizHistory().forEach(function(h){ if(h && h.date === t){ out.quizzes++; out.questions += Number(h.total) || 0; } });
+    if(SD.mistakes && SD.mistakes.read){
+      var md = SD.mistakes.read();
+      Object.keys(md.items || {}).forEach(function(k){
+        var it = md.items[k];
+        if(it && it.clearedAt && String(it.clearedAt).slice(0, 10) === t) out.cleared++;
+      });
+    }
+    return out;
+  }
+
+  var POOL = [
+    { id:'q10', kind:'questions', need:10, xp:25, en:'Answer 10 questions in a test', ar:'جاوب ١٠ أسئلة في اختبار' },
+    { id:'f45', kind:'focusMin', need:45, xp:30, en:'Focus for 45 minutes', ar:'ركّز ٤٥ دقيقة' },
+    { id:'s1', kind:'sessions', need:1, xp:15, en:'Finish one session from your timetable', ar:'خلّص حصة من جدولك' },
+    { id:'m3', kind:'cleared', need:3, xp:20, en:'Clear 3 questions from the mistakes notebook', ar:'اقفل ٣ أسئلة من دفتر الأخطاء' },
+    { id:'x1', kind:'quizzes', need:1, xp:20, en:'Take one test today', ar:'اعمل اختبار واحد النهاردة' },
+    { id:'f25', kind:'focusMin', need:25, xp:18, en:'Focus for 25 minutes', ar:'ركّز ٢٥ دقيقة' }
+  ];
+  function todayChallenges(){
+    var t = todayIso();
+    var picked = POOL.slice().sort(function(a, b){ return (hash(t + a.id) % 1000) - (hash(t + b.id) % 1000); }).slice(0, 3);
+    var nums = todayNumbers();
+    return picked.map(function(c){
+      return { id:c.id, xp:c.xp, label:isAr() ? c.ar : c.en, have:Math.min(nums[c.kind] || 0, c.need), need:c.need, done:(nums[c.kind] || 0) >= c.need };
+    });
+  }
+
+  /* ---------- badges ---------- */
+  function streaks(){
+    var seen = {};
+    focusSessions().forEach(function(s){
+      if(!s || s.done === false) return;
+      var n = dayNum(s.date);
+      if(n !== null) seen[n] = 1;
+    });
+    var nums = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; });
+    var best = 0, run = 0, prev = null;
+    nums.forEach(function(n){ run = (prev !== null && n === prev + 1) ? run + 1 : 1; if(run > best) best = run; prev = n; });
+    var today = dayNum(todayIso());
+    var current = 0, from = seen[today] ? today : (seen[today - 1] ? today - 1 : null);
+    if(from !== null){ current = 1; while(seen[from - current]) current++; }
+    return { current:current, best:best };
+  }
+
+  function perfectTest(){
+    var hit = false;
+    quizHistory().forEach(function(h){ if(h && Number(h.pct) === 100 && Number(h.total) >= 8) hit = true; });
+    return hit;
+  }
+
+  var BADGES = [
+    { id:'first',   en:'First test',            ar:'أول اختبار',        test:function(t){ return t.quizzes >= 1; } },
+    { id:'ten',     en:'Ten tests',             ar:'١٠ اختبارات',        test:function(t){ return t.quizzes >= 10; } },
+    { id:'c50',     en:'50 right answers',      ar:'٥٠ إجابة صح',        test:function(t){ return t.correct >= 50; } },
+    { id:'c250',    en:'250 right answers',     ar:'٢٥٠ إجابة صح',       test:function(t){ return t.correct >= 250; } },
+    { id:'focus10', en:'10 hours focused',      ar:'١٠ ساعات تركيز',     test:function(t){ return t.focusSec >= 36000; } },
+    { id:'clean10', en:'10 mistakes cleared',   ar:'١٠ أخطاء اتقفلت',    test:function(t){ return t.cleared >= 10; } },
+    { id:'perfect', en:'A perfect test',        ar:'اختبار كامل',        test:function(){ return perfectTest(); } },
+    { id:'streak7', en:'7 days in a row',       ar:'٧ أيام متواصلة',     test:function(){ return streaks().best >= 7; } },
+    { id:'streak30',en:'30 days in a row',      ar:'٣٠ يوم متواصلين',    test:function(){ return streaks().best >= 30; } },
+    { id:'lvl5',    en:'Level 5',               ar:'المستوى ٥',          test:function(){ return levelOf(totalXp(read())) >= 5; } }
+  ];
+
+  /* ---------- the one write path ---------- */
+  function sync(){
+    var d = read(), t = totals(), gained = 0;
+    Object.keys(RATE).forEach(function(k){
+      var have = t[k] || 0, seen = d.seen[k] || 0;
+      if(have > seen){ gained += (have - seen) * RATE[k]; d.seen[k] = have; }
+    });
+    var today = todayIso();
+    if(gained >= 1){
+      var add = Math.round(gained);
+      d.ledger[today] = (d.ledger[today] || 0) + add;
+    }
+    /* daily challenges pay once, on the day they are finished */
+    todayChallenges().forEach(function(c){
+      var k = today + '|' + c.id;
+      if(c.done && !d.done[k]){ d.done[k] = 1; d.ledger[today] = (d.ledger[today] || 0) + c.xp; }
+    });
+    BADGES.forEach(function(b){
+      if(d.badges[b.id]) return;
+      var ok = false;
+      try { ok = b.test(t); } catch(e){ ok = false; }
+      if(ok) d.badges[b.id] = new Date().toISOString();
+    });
+    write(d);
+    return d;
+  }
+
+  /* ---------- the page ---------- */
+  function bar(pct){
+    var w = el('div', 'xp-bar');
+    var i = el('i');
+    i.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    w.appendChild(i);
+    return w;
+  }
+
+  function render(){
+    var host = SD.$('sdGameBody');
+    if(!host) return;
+    var d = sync();
+    var xp = totalXp(d), lv = levelOf(xp), from = need(lv), to = need(lv + 1);
+    var pct = to > from ? Math.round((xp - from) / (to - from) * 100) : 100;
+
+    var pill = SD.$('sdGamePill');
+    if(pill) pill.textContent = L('Level ' + lv, 'المستوى ' + arNum(lv));
+    var sub = SD.$('sdGameSub');
+    if(sub) sub.textContent = L('From sessions, focus minutes, tests and cleared mistakes', 'من حصصك ودقايق تركيزك واختباراتك والأخطاء اللي قفلتها');
+
+    host.replaceChildren();
+
+    var top = el('div', 'xp-top');
+    var lvbox = el('div', 'xp-lv');
+    lvbox.appendChild(el('b', '', isAr() ? arNum(lv) : String(lv)));
+    lvbox.appendChild(el('small', '', L('level', 'مستوى')));
+    top.appendChild(lvbox);
+    var mid = el('div', 'xp-mid');
+    var line = el('div', 'xp-line');
+    line.appendChild(el('b', '', (isAr() ? arNum(xp) : String(xp)) + ' XP'));
+    line.appendChild(el('span', '', L((to - xp) + ' to level ' + (lv + 1), 'فاضل ' + arNum(to - xp) + ' للمستوى ' + arNum(lv + 1))));
+    mid.appendChild(line);
+    mid.appendChild(bar(pct));
+    top.appendChild(mid);
+    var st = streaks();
+    var streak = el('div', 'xp-streak');
+    streak.appendChild(el('b', '', isAr() ? arNum(st.current) : String(st.current)));
+    streak.appendChild(el('small', '', L('day streak', 'يوم متواصل')));
+    top.appendChild(streak);
+    host.appendChild(top);
+
+    var ch = el('div', 'xp-ch');
+    ch.appendChild(el('div', 'xp-h', L('Today', 'النهاردة')));
+    todayChallenges().forEach(function(c){
+      var row = el('div', 'xp-ch-row' + (c.done ? ' done' : ''));
+      var mark = el('span', 'xp-ch-mark', c.done ? '✓' : '');
+      row.appendChild(mark);
+      row.appendChild(el('span', 'xp-ch-lab', c.label));
+      row.appendChild(el('span', 'xp-ch-prog', isAr()
+        ? (arNum(c.have) + '/' + arNum(c.need) + ' · +' + arNum(c.xp))
+        : (c.have + '/' + c.need + ' · +' + c.xp + ' XP')));
+      ch.appendChild(row);
+    });
+    host.appendChild(ch);
+
+    var earned = BADGES.filter(function(b){ return d.badges[b.id]; });
+    var badges = el('div', 'xp-badges');
+    badges.appendChild(el('div', 'xp-h', L('Badges · ' + earned.length + ' of ' + BADGES.length, 'الشارات · ' + arNum(earned.length) + ' من ' + arNum(BADGES.length))));
+    var wrap = el('div', 'xp-bwrap');
+    BADGES.forEach(function(b){
+      var got = !!d.badges[b.id];
+      var chip = el('span', 'xp-badge' + (got ? ' on' : ''), (got ? '◆ ' : '◇ ') + (isAr() ? b.ar : b.en));
+      chip.title = got ? L('Earned', 'اتكسبت') : L('Not yet', 'لسه');
+      wrap.appendChild(chip);
+    });
+    badges.appendChild(wrap);
+    host.appendChild(badges);
+  }
+
+  SD.game = {
+    xp:function(){ return totalXp(sync()); },
+    level:function(){ return levelOf(totalXp(sync())); },
+    streak:function(){ return streaks(); },
+    challenges:todayChallenges,
+    badges:function(){ var d = sync(); return BADGES.filter(function(b){ return d.badges[b.id]; }); },
+    sync:sync, render:render, KEY:KEY
+  };
+
+  /* the quiz engine tells the game that a session ended; the XP itself is
+     still read from the records, so this only refreshes what is on screen */
+  SD.game.finished = function(){ try { render(); } catch(e){} };
+  SD.game.answer = function(){ /* counted through the saved quiz history */ };
+
+  function init(){
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){ if(prevShow) prevShow(id); if(id === 'progress' || id === 'overview') render(); };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(prevLang) prevLang(); render(); };
+    ['studydesk-sync', 'studydesk-workspace'].forEach(function(ev){ document.addEventListener(ev, function(){ render(); }); });
+    render();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
+})();
+
+</script>
+<script id="sdExamJs">
+/* ================= quick exam =================
+   Pick a subject, a chapter or the whole book, how many questions and how
+   hard, and get a timed exam drawn from the same book-derived bank the level
+   test uses. Every question keeps its page reference, the score is saved like
+   any other test, and every wrong answer goes to the mistakes notebook.
+
+   Difficulty is not a claim about the questions, it is the shape of the exam:
+     easy   three options (one wrong one removed) and 60 seconds a question
+     normal four options and 40 seconds a question
+     hard   four options and 25 seconds a question, and the questions you have
+            answered wrong before come first
+
+   The bank itself is not modified. No AI, no network call.
+*/
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  var MODES = {
+    easy:   { sec:60, dropOne:true,  en:'Easy',   ar:'سهل' },
+    normal: { sec:40, dropOne:false, en:'Normal', ar:'متوسط' },
+    hard:   { sec:25, dropOne:false, preferWrong:true, en:'Hard', ar:'صعب' }
+  };
+
+  var state = { subject:'', scope:'all', count:10, mode:'normal' };
+
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function el(t, c, x){ return SD.el(t, c, x); }
+  function isAr(){ return !!(SD.lang && SD.lang() === 'ar'); }
+  function arNum(n){ if(!isAr()) return String(n); return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function shuffle(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function subjectNames(){
+    var out = [], seen = {};
+    try {
+      (SD.intel.analyse().subjects || []).forEach(function(s){
+        if(!s || !s.name || seen[s.name]) return;
+        if(SD.quiz.chapters(s.name) || SD.quiz.bank(s.name)){ seen[s.name] = 1; out.push(s.name); }
+      });
+    } catch(e){}
+    if(!out.length){
+      var node = document.getElementById('quizBankData');
+      try {
+        var d = JSON.parse(node.textContent), c = SD.quiz.ctx();
+        var t = d.grades[c.grade].terms[c.term].subjects;
+        Object.keys(t).forEach(function(k){
+          var n = isAr() ? (t[k].name_ar || t[k].name_en) : (t[k].name_en || t[k].name_ar);
+          if(n && !seen[n]){ seen[n] = 1; out.push(n); }
+        });
+      } catch(e){}
+    }
+    return out;
+  }
+
+  function chapters(){
+    var ch = SD.quiz.chapters(state.subject);
+    return (ch && ch.b && ch.b.chapters) ? ch.b.chapters : [];
+  }
+  function pool(){
+    if(!state.subject) return [];
+    return SD.quiz.pool ? SD.quiz.pool(state.subject, state.scope === 'all' ? null : [state.scope]) : [];
+  }
+  function chName(c){ return isAr() ? (c.name_ar || c.name_en || '') : (c.name_en || c.name_ar || ''); }
+
+  function pick(){
+    var items = pool();
+    if(!items.length) return [];
+    var cfg = MODES[state.mode] || MODES.normal;
+    if(cfg.preferWrong && SD.mistakes){
+      var wrong = {}, md = SD.mistakes.read();
+      for(var k in (md.items || {})) if(md.items[k] && !md.items[k].clearedAt) wrong[k] = 1;
+      items = items.slice().sort(function(a, b){
+        var ka = SD.mistakes.key(state.subject, a.q.q), kb = SD.mistakes.key(state.subject, b.q.q);
+        var wa = wrong[ka] ? 0 : 1, wb = wrong[kb] ? 0 : 1;
+        return wa - wb;
+      });
+      var head = items.filter(function(it){ return wrong[SD.mistakes.key(state.subject, it.q.q)]; });
+      var tail = shuffle(items.slice(head.length));
+      items = head.concat(tail);
+    } else {
+      items = shuffle(items);
+    }
+    return items.slice(0, Math.max(1, Math.min(state.count, items.length)));
+  }
+
+  function start(){
+    var items = pick();
+    if(!items.length){ SD.toast(L('No questions in that range yet.', 'لسه مفيش أسئلة في النطاق ده.')); return; }
+    var cfg = MODES[state.mode] || MODES.normal;
+    var ch = SD.quiz.chapters(state.subject);
+    var lang = (ch && ch.b && ch.b.lang) || 'en';
+    if(!ch){ var g = SD.quiz.bank(state.subject); lang = (g && g.b.lang) || 'en'; }
+    var seconds = Math.min(items.length * cfg.sec, 3600);
+    if(SD.quiz.beginFrom){
+      SD.quiz.beginFrom(state.subject, items, {
+        mode:'exam', seconds:seconds, dropOne:!!cfg.dropOne, lang:lang,
+        source: ch ? L('Quick exam · from your book', 'امتحان سريع · من كتابك') : L('Quick exam · general bank', 'امتحان سريع · بنك عام')
+      });
+    }
+  }
+
+  function seg(label, on, onClick){
+    var b = el('button', 'ex-seg' + (on ? ' on' : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function render(){
+    var host = SD.$('sdExamBody');
+    if(!host) return;
+    var names = subjectNames();
+    if(!state.subject || names.indexOf(state.subject) < 0) state.subject = names[0] || '';
+    var chs = chapters();
+    if(state.scope !== 'all' && !chs.some(function(c){ return c.id === state.scope; })) state.scope = 'all';
+    host.replaceChildren();
+
+    if(!names.length){
+      var e = el('div', 'empty');
+      e.appendChild(el('b', '', L('No book bank for your subjects yet', 'لسه مفيش بنك أسئلة لموادك')));
+      e.appendChild(document.createTextNode(L(' Add your subjects on the Curriculum page, and the exam draws from their books.', ' ضيف موادك من صفحة المنهج، والامتحان هيجيلك من كتبها.')));
+      host.appendChild(e);
+      return;
+    }
+
+    /* subject */
+    var row1 = el('div', 'ex-row');
+    var s1 = document.createElement('select');
+    s1.className = 'field';
+    s1.setAttribute('aria-label', L('Subject', 'المادة'));
+    names.forEach(function(n){
+      var o = document.createElement('option');
+      o.value = n; o.textContent = n;
+      if(n === state.subject) o.selected = true;
+      s1.appendChild(o);
+    });
+    s1.addEventListener('change', function(){ state.subject = s1.value; state.scope = 'all'; render(); });
+    row1.appendChild(s1);
+    host.appendChild(row1);
+
+    /* chapter */
+    var row2 = el('div', 'ex-row');
+    var s2 = document.createElement('select');
+    s2.className = 'field';
+    s2.setAttribute('aria-label', L('Chapter', 'الفصل'));
+    var oAll = document.createElement('option');
+    oAll.value = 'all';
+    oAll.textContent = L('The whole book', 'الكتاب كله');
+    s2.appendChild(oAll);
+    chs.forEach(function(c){
+      var o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = chName(c) + ' · ' + (isAr() ? arNum((c.q || []).length) : (c.q || []).length);
+      if(c.id === state.scope) o.selected = true;
+      s2.appendChild(o);
+    });
+    s2.disabled = !chs.length;
+    s2.addEventListener('change', function(){ state.scope = s2.value; render(); });
+    row2.appendChild(s2);
+    host.appendChild(row2);
+
+    /* how many */
+    var row3 = el('div', 'ex-row');
+    row3.appendChild(el('span', 'ex-lbl', L('Questions', 'عدد الأسئلة')));
+    var segs = el('div', 'ex-segs');
+    [5, 10, 15, 20].forEach(function(n){
+      segs.appendChild(seg(isAr() ? arNum(n) : String(n), state.count === n, function(){ state.count = n; render(); }));
+    });
+    row3.appendChild(segs);
+    host.appendChild(row3);
+
+    /* difficulty */
+    var row4 = el('div', 'ex-row');
+    row4.appendChild(el('span', 'ex-lbl', L('Difficulty', 'الصعوبة')));
+    var segs2 = el('div', 'ex-segs');
+    Object.keys(MODES).forEach(function(k){
+      segs2.appendChild(seg(MODES[k][isAr() ? 'ar' : 'en'], state.mode === k, function(){ state.mode = k; render(); }));
+    });
+    row4.appendChild(segs2);
+    host.appendChild(row4);
+
+    /* what the pick adds up to */
+    var items = pool();
+    var pages = items.filter(function(it){ return it.q && it.q.page; }).length;
+    var cfg = MODES[state.mode] || MODES.normal;
+    var n = Math.min(state.count, items.length);
+    var note = el('p', 'ex-note');
+    note.textContent = items.length
+      ? L(n + ' of ' + items.length + ' questions · ' + Math.round(n * cfg.sec / 60) + ' minutes · '
+          + (pages === items.length ? 'every question carries its page in the book'
+             : pages ? pages + ' of ' + items.length + ' carry a page number'
+             : 'these questions have no page numbers yet'),
+          arNum(n) + ' من ' + arNum(items.length) + ' سؤال · ' + arNum(Math.round(n * cfg.sec / 60)) + ' دقيقة · '
+          + (pages === items.length ? 'كل سؤال معاه رقم صفحته في الكتاب'
+             : pages ? arNum(pages) + ' من ' + arNum(items.length) + ' معاهم رقم صفحة'
+             : 'الأسئلة دي لسه من غير أرقام صفحات'))
+      : L('Nothing in that range.', 'مفيش حاجة في النطاق ده.');
+    host.appendChild(note);
+
+    var go = el('button', 'btn solid', L('Start the exam', 'ابدأ الامتحان'));
+    go.type = 'button';
+    go.disabled = !items.length;
+    go.addEventListener('click', start);
+    var foot = el('div', 'ex-foot');
+    foot.appendChild(go);
+    host.appendChild(foot);
+  }
+
+  SD.exam = { render:render, start:start };
+
+  function init(){
+    var prevShow = SD.onShow;
+    SD.onShow = function(id){ if(prevShow) prevShow(id); if(id === 'exams') render(); };
+    var prevLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(prevLang) prevLang(); render(); };
+    document.addEventListener('studydesk-workspace', function(){ render(); });
+    render();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
+  else setTimeout(init, 0);
+})();
+
+</script>
+<style id="sdNewCss">
+/* ---------- mistakes notebook ---------- */
+#p-mistakes .mk-summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mk-num{font-family:var(--serif);font-size:24px;line-height:1;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.mk-numlab{font-size:11px;color:var(--muted-2);letter-spacing:.02em}
+.mk-sep{color:var(--line);margin:0 2px}
+.mk-grow{flex:1 1 auto}
+.mk-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.mk-chips::-webkit-scrollbar{display:none}
+.mk-chip{flex:0 0 auto;background:transparent;border:1px solid var(--line-soft);border-radius:999px;padding:6px 12px;font-size:11px;color:var(--muted);cursor:pointer;font-family:inherit}
+.mk-chip:hover{color:var(--text);border-color:var(--gold-dim)}
+.mk-chip.on{color:var(--gold-bright);border-color:var(--gold-dim);background:rgba(201,169,106,.08)}
+.mk-list{display:flex;flex-direction:column;gap:9px}
+.mk-row{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line-soft);border-radius:12px;padding:13px 14px;background:rgba(255,255,255,.012)}
+.mk-main{min-width:0;flex:1 1 auto}
+.mk-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mk-subject{font-family:var(--serif);font-size:14px;letter-spacing:.01em}
+.mk-where{font-size:10.5px;color:var(--muted-2)}
+.mk-q{font-size:13px;line-height:1.6;color:var(--text)}
+.mk-e{font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:6px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft)}
+.mk-foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:10px;letter-spacing:.04em;color:var(--muted-2)}
+.mk-wrong{color:var(--red)}
+.mk-right{color:var(--green)}
+.mk-src{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52%}
+.mk-x{flex:0 0 auto;background:transparent;border:1px solid var(--line-soft);color:var(--muted-2);border-radius:8px;width:26px;height:26px;line-height:1;cursor:pointer;font-size:11px;font-family:inherit}
+.mk-x:hover{color:var(--red);border-color:rgba(196,121,107,.5)}
+.q-mistake-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.q-mistake-lab{font-size:11.5px;color:var(--muted)}
+.q-timer{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--gold-bright)}
+.q-timer.low{color:var(--red)}
+.q-missed{margin-top:16px}
+.q-miss{padding:11px 0;border-top:1px solid var(--line-soft)}
+.q-miss:first-of-type{border-top:0;padding-top:2px}
+.q-miss-q{font-size:12.5px;line-height:1.55;color:var(--text)}
+.q-miss-r{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px}
+.q-miss-r b{color:var(--green);font-weight:600}
+.q-miss-p{color:var(--muted-2);font-size:10.5px}
+.q-miss-e{font-size:11px;line-height:1.6;color:var(--muted);margin-top:5px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft)}
+
+/* ---------- points and levels ---------- */
+.xp-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.xp-lv{display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;border:1px solid var(--gold-dim);background:radial-gradient(circle at 50% 20%,rgba(201,169,106,.16),transparent 70%);flex:0 0 auto}
+.xp-lv b{font-family:var(--serif);font-size:20px;line-height:1;color:var(--gold-bright)}
+.xp-lv small{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
+.xp-mid{flex:1 1 190px;min-width:150px}
+.xp-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+.xp-line b{font-size:12.5px;letter-spacing:.04em;color:var(--text)}
+.xp-line span{font-size:10.5px;color:var(--muted-2)}
+.xp-bar{height:4px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}
+.xp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright));transition:width .5s cubic-bezier(.22,.9,.24,1)}
+.xp-streak{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;padding-inline-start:12px;border-inline-start:1px solid var(--line-soft)}
+.xp-streak b{font-family:var(--serif);font-size:20px;line-height:1;color:var(--text)}
+.xp-streak small{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
+.xp-ch{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.xp-h{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);margin-bottom:10px}
+.xp-ch-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px;color:var(--muted)}
+.xp-ch-row.done{color:var(--text)}
+.xp-ch-mark{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--gold-bright);flex:0 0 auto}
+.xp-ch-row.done .xp-ch-mark{border-color:var(--gold-dim);background:rgba(201,169,106,.12)}
+.xp-ch-lab{flex:1 1 auto;min-width:0}
+.xp-ch-prog{font-size:10.5px;color:var(--muted-2);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.xp-badges{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+.xp-bwrap{display:flex;gap:7px;flex-wrap:wrap}
+.xp-badge{font-size:10.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-soft);color:var(--muted-2);white-space:nowrap}
+.xp-badge.on{color:var(--gold-bright);border-color:var(--gold-dim);background:rgba(201,169,106,.07)}
+
+/* ---------- quick exam ---------- */
+#sdExamPanel .ex-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+#sdExamPanel .ex-row .field{flex:1 1 180px;min-width:0}
+.ex-lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);flex:0 0 92px}
+.ex-segs{display:flex;gap:6px;flex-wrap:wrap}
+.ex-seg{background:transparent;border:1px solid var(--line-soft);border-radius:9px;padding:7px 13px;font-size:11.5px;color:var(--muted);cursor:pointer;font-family:inherit}
+.ex-seg:hover{color:var(--text);border-color:var(--gold-dim)}
+.ex-seg.on{color:var(--gold-bright);border-color:var(--gold-dim);background:rgba(201,169,106,.09)}
+.ex-note{font-size:11px;line-height:1.6;color:var(--muted-2);margin:12px 0 0}
+.ex-foot{display:flex;justify-content:flex-start;margin-top:14px;padding-bottom:4px}
+@media (max-width:520px){
+  .ex-lbl{flex-basis:100%}
+  .mk-src{max-width:100%}
+  .xp-top{gap:11px}
+}
+
+</style>
 <script id="sdQuizJs">
 /* ---- features-quiz.js ---- */
 /* ================= diagnostic quiz per subject =================
@@ -19425,7 +20322,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     return { level:0, strength:null };
   }
   SD.quiz = { bank:bankFor, latest:latestFor, all:latestList, save:saveResult, KEY:KEY,
-    chapters:chapterBank, hasChapters:hasChapters, ctx:ctx };
+    chapters:chapterBank, hasChapters:hasChapters, ctx:ctx, pool:pool, beginFrom:beginFrom };
 
   /* ---------- the entry, one row per subject ---------- */
   function shortDate(iso){ var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return p ? (p[3] + '/' + p[2]) : (iso || ''); }
@@ -19529,6 +20426,16 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       p.appendChild(el('div', 'empty-line', L('No question bank matches your subjects yet.', 'لسه مفيش بنك أسئلة بيطابق موادك.')));
       return p;
     }
+    if(SD.mistakes && SD.mistakes.count && SD.mistakes.count()){
+      var mr = el('div', 'q-mistake-row');
+      mr.id = 'qMistakeRow';
+      mr.appendChild(el('span', 'q-mistake-lab', ''));
+      var mb = el('button', 'btn quiet sm', L('Open the notebook', 'افتح دفتر الأخطاء'));
+      mb.type = 'button';
+      mb.addEventListener('click', function(){ if(SD.bridge && SD.bridge.show) SD.bridge.show('mistakes'); });
+      mr.appendChild(mb);
+      p.appendChild(mr);
+    }
     var box = el('div', 'q-list');
     names.forEach(function(n){ box.appendChild(quizRow(n)); });
     p.appendChild(box);
@@ -19595,6 +20502,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     return o;
   }
   function closeQuiz(){
+    stopTicker();
     var o = SD.$('qOverlay');
     if(o) o.hidden = true;
     state = null;
@@ -19683,9 +20591,102 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     });
     state = { mode:'quiz', subject:name, id: ch ? ch.id : (general || {}).id, lang:lang,
       source: ch ? sourceTitle(ch) : (general ? fallbackTitle(name) : name), isGeneral:!ch, book:ch,
-      scope: ids, qs:qs, idx:0, correct:0, picked:-1, answered:false, saved:null, perChapter:{} };
+      scope: ids, qs:qs, idx:0, correct:0, picked:-1, answered:false, saved:null, perChapter:{}, answeredCount:0, timed:false, wrong:[] };
     openOverlay();
     paint();
+  }
+
+  /* ---------- a session built from outside ----------
+     The quick exam and the mistakes review bring their own question list and
+     hand it here, so scoring, page references, the mistake record and the
+     result page stay exactly the ones the level test uses. */
+  function beginFrom(name, items, opts){
+    opts = opts || {};
+    if(!items || !items.length){ SD.toast(L('No questions for that yet.', 'لسه مفيش أسئلة لكده.')); return; }
+    var qs = items.map(function(item){
+      var q = item.q || {};
+      var list = (q.o || []).map(function(t, i){ return { t:t, ok:i === q.a }; });
+      if(opts.dropOne && list.length > 2){
+        for(var d = 0; d < list.length; d++){ if(!list[d].ok){ list.splice(d, 1); break; } }
+      }
+      return { q:q.q, e:q.e, lesson:q.lesson_name || q.lessonName || q.l || '',
+        lessonName:q.lesson_name || q.lessonName || '', page:q.page || null,
+        source:q.source || opts.source || '', ch:item.ch || null,
+        subject:item.subject || name, opts:shuffle(list) };
+    });
+    state = { mode:opts.mode || 'exam', subject:name, id:'', lang:opts.lang || 'en',
+      source:opts.source || '', isGeneral:true, book:null, scope:null, qs:qs, idx:0, correct:0,
+      picked:-1, answered:false, saved:null, perChapter:{}, answeredCount:0, wrong:[],
+      timed:!!opts.seconds, deadline:opts.seconds ? Date.now() + opts.seconds * 1000 : 0, expired:false };
+    openOverlay();
+    paint();
+    startTicker();
+  }
+
+  /* the exam generator and the review draw from here, so neither has to know
+     how a chapter bank is shaped */
+  function pool(name, ids){
+    var ch = chapterBank(name);
+    if(ch) return buildChapterQuestions(ch, ids);
+    var g = bankFor(name);
+    return g ? g.b.q.map(function(q){ return { q:q, ch:null }; }) : [];
+  }
+
+  /* ---------- the clock on a timed exam ---------- */
+  var ticker = null;
+  function mmss(){
+    var s = Math.max(0, Math.round((state.deadline - Date.now()) / 1000));
+    var m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function counterText(){
+    return L('Question ' + (state.idx + 1) + ' of ' + state.qs.length,
+      'سؤال ' + arNum(state.idx + 1) + ' من ' + arNum(state.qs.length));
+  }
+  function stopTicker(){ if(ticker){ clearInterval(ticker); ticker = null; } }
+  function startTicker(){
+    stopTicker();
+    if(!state || !state.timed) return;
+    ticker = setInterval(function(){
+      if(!state || !state.timed){ stopTicker(); return; }
+      var left = state.deadline - Date.now(), node = SD.$('qTimer');
+      if(node){
+        node.textContent = counterText() + ' · ' + mmss();
+        if(left < 60000) node.classList.add('low');
+      }
+      if(left <= 0){ stopTicker(); state.expired = true; finish(); }
+    }, 500);
+  }
+
+  /* the source line of a question outside the level test: where it came from,
+     its lesson and its page, and nothing about Ministry books */
+  function ownNote(q, st){
+    var bits = [q.source || st.source || ''];
+    if(q.lesson) bits.push(L('Lesson ' + q.lesson, 'الدرس ' + q.lesson));
+    if(q.page) bits.push(L('p. ' + q.page, 'ص ' + arNum(q.page)));
+    return L('Source: ', 'المصدر: ') + bits.filter(Boolean).join(' · ');
+  }
+
+  /* every answered question, right or wrong, goes to the two records that
+     care: the mistakes notebook and the points ledger */
+  function recordAnswer(q, ok){
+    if(SD.mistakes && SD.mistakes.record){
+      var okIndex = 0;
+      for(var i = 0; i < q.opts.length; i++){ if(q.opts[i].ok){ okIndex = i; break; } }
+      SD.mistakes.record({
+        subject: q.subject || state.subject,
+        chapter: q.ch ? chName(q.ch) : '',
+        chapterId: q.ch ? q.ch.id : '',
+        lesson: q.lesson || '',
+        page: q.page || null,
+        source: q.source || state.source || '',
+        lang: state.lang || 'en',
+        q: q.q, e: q.e,
+        opts: q.opts.map(function(o){ return o.t; }),
+        okIndex: okIndex
+      }, ok);
+    }
+    if(SD.game && SD.game.answer) SD.game.answer(ok);
   }
 
   function chapterKey(q){ return q.ch ? q.ch.id : ''; }
@@ -19698,6 +20699,14 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var q = state.qs[state.idx];
     var ok = !!(q.opts[i] && q.opts[i].ok);
     if(ok) state.correct++;
+    state.answeredCount = (state.answeredCount || 0) + 1;
+    if(!ok){
+      var rightText = '';
+      for(var z = 0; z < q.opts.length; z++){ if(q.opts[z].ok){ rightText = q.opts[z].t; break; } }
+      (state.wrong || (state.wrong = [])).push({ q:q.q, e:q.e, page:q.page || null, lesson:q.lesson || '',
+        right:rightText, picked:(q.opts[i] || {}).t || '' });
+    }
+    recordAnswer(q, ok);
     var k = chapterKey(q);
     if(k){
       var rec = state.perChapter[k] || (state.perChapter[k] = { name:chapterLabel(q), correct:0, total:0, pages:[] });
@@ -19715,17 +20724,20 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(state.idx >= state.qs.length){ finish(); return; }
 
     var q = state.qs[state.idx];
-    modalHead(state.subject, L('Question ' + (state.idx + 1) + ' of ' + state.qs.length,
-      'سؤال ' + arNum(state.idx + 1) + ' من ' + arNum(state.qs.length)));
+    modalHead(state.subject, counterText() + (state.timed ? ' · ' + mmss() : ''));
     m = SD.$('qModal');
+    if(state.timed){ var cnt = m.querySelector('.q-count'); if(cnt) cnt.id = 'qTimer'; }
 
     var bar = el('div', 'q-bar'), fill = el('i');
     fill.style.width = Math.round((state.idx + (state.answered ? 1 : 0)) / state.qs.length * 100) + '%';
     bar.appendChild(fill);
     m.appendChild(bar);
 
-    if(q.ch) m.appendChild(el('div', 'q-ch-tag', chapterLabel(q) + (q.lesson ? ' · ' + L('Lesson ', 'الدرس ') + q.lesson : '')));
-    m.appendChild(el('div', 'q-source-note', sourceNote(q, state.book, state.source)));
+    var chLab = q.ch ? chapterLabel(q) : '';
+    if(chLab || q.lesson){
+      m.appendChild(el('div', 'q-ch-tag', chLab + (chLab && q.lesson ? ' · ' : '') + (q.lesson ? L('Lesson ', 'الدرس ') + q.lesson : '')));
+    }
+    m.appendChild(el('div', 'q-source-note', state.mode === 'quiz' ? sourceNote(q, state.book, state.source) : ownNote(q, state)));
 
     var qDir = state.lang === 'ar' ? 'rtl' : 'ltr';
     var qt = el('p', 'q-text', q.q);
@@ -19779,9 +20791,16 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         var r = state.perChapter[k];
         chList.push({ id:k, name:r.name, correct:r.correct, total:r.total, pages:(r.pages || []).slice().sort(function(a,b){return a-b;}) });
       }
-      state.saved = saveResult(state.subject, state.id, state.correct, state.qs.length, state.lang, chList, state.source, (SD.prefs && SD.prefs.get ? SD.prefs.get().track : ''));
+      if(state.mode === 'review'){
+        state.saved = { subject:state.subject, correct:state.correct, total:state.qs.length,
+          pct:Math.round(state.correct / state.qs.length * 100), date:SD.iso(new Date()) };
+      } else {
+        state.saved = saveResult(state.subject, state.id, state.correct, state.qs.length, state.lang, chList, state.source, (SD.prefs && SD.prefs.get ? SD.prefs.get().track : ''));
+      }
       state.after = levelOfSubject(state.subject);
       if(SD.intel && SD.intel.render) SD.intel.render();
+      if(SD.game && SD.game.finished) SD.game.finished(state);
+      if(SD.mistakes && SD.mistakes.refresh) SD.mistakes.refresh();
     }
     var rec = state.saved, before2 = state.before, after = state.after;
     m.replaceChildren();
@@ -19795,6 +20814,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     m.appendChild(score);
 
     var lv = el('div', 'q-level');
+    if(state.mode === 'review') lv.hidden = true;
     var was = el('span', 'q-lv');
     was.appendChild(el('span', 'lbl', L('Level before', 'المستوى قبل')));
     was.appendChild(el('span', 'lv-badge' + (before2.level ? ' l' + before2.level : ''), before2.level ? arNum(before2.level) : '·'));
@@ -19813,7 +20833,34 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       : L('Start with the basics: review the questions you missed, then take the test again.', 'ابدأ من الأساسيات: راجع الأسئلة اللي غلطت فيها وبعدها أعد الاختبار.');
     m.appendChild(el('p', 'q-msg', msg));
 
-    m.appendChild(el('p', 'q-source-note', sourceNote(null, state.book, state.source)));
+    if(state.wrong && state.wrong.length){
+      var wbox = el('div', 'q-brk q-missed');
+      wbox.appendChild(el('div', 'q-brk-h', L('What you missed', 'اللي غلطت فيه')));
+      state.wrong.forEach(function(w){
+        var line = el('div', 'q-miss');
+        var qt = el('div', 'q-miss-q', w.q);
+        qt.setAttribute('dir', state.lang === 'ar' ? 'rtl' : 'ltr');
+        line.appendChild(qt);
+        var r = el('div', 'q-miss-r');
+        r.appendChild(el('b', '', L('Answer: ', 'الإجابة: ') + w.right));
+        if(w.page) r.appendChild(el('span', 'q-miss-p', L('p. ' + w.page, 'ص ' + arNum(w.page))));
+        else if(w.lesson) r.appendChild(el('span', 'q-miss-p', L('Lesson ' + w.lesson, 'الدرس ' + w.lesson)));
+        line.appendChild(r);
+        if(w.e){
+          var ex = el('div', 'q-miss-e', w.e);
+          ex.setAttribute('dir', state.lang === 'ar' ? 'rtl' : 'ltr');
+          line.appendChild(ex);
+        }
+        wbox.appendChild(line);
+      });
+      m.appendChild(wbox);
+    }
+    if(state.mode === 'quiz') m.appendChild(el('p', 'q-source-note', sourceNote(null, state.book, state.source)));
+    if(state.expired){
+      var un = state.qs.length - (state.answeredCount || 0);
+      m.appendChild(el('p', 'q-note', L('The clock ran out' + (un > 0 ? ' with ' + un + ' question' + (un === 1 ? '' : 's') + ' unanswered.' : '.'),
+        'الوقت خلص' + (un > 0 ? ' وفاضل ' + arNum(un) + ' سؤال من غير إجابة.' : '.'))));
+    }
 
     /* per-chapter breakdown: where the marks were lost */
     var rows = [];
@@ -19841,15 +20888,22 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       m.appendChild(box);
     }
 
-    m.appendChild(el('p', 'q-note', L('Saved to your account, and the level in Student intelligence now includes it.',
-      'اتسجلت في بياناتك، والمستوى في ذكاء الطالب بقى شاملها.')));
+    if(state.mode !== 'review'){
+      m.appendChild(el('p', 'q-note', L('Saved to your account, and the level in Student intelligence now includes it.',
+        'اتسجلت في بياناتك، والمستوى في ذكاء الطالب بقى شاملها.')));
+    } else {
+      m.appendChild(el('p', 'q-note', L('A correct answer twice takes a question out of the notebook.',
+        'الإجابة الصح مرتين بتطلع السؤال من دفتر الأخطاء.')));
+    }
 
     var foot = el('div', 'modal-foot');
     var left = el('div', 'q-left');
-    var again = el('button', 'btn quiet', L('Test again', 'اختبر تاني'));
-    again.type = 'button';
-    again.addEventListener('click', function(){ begin(state.subject, state.scope); });
-    left.appendChild(again);
+    if(state.mode === 'quiz'){
+      var again = el('button', 'btn quiet', L('Test again', 'اختبر تاني'));
+      again.type = 'button';
+      again.addEventListener('click', function(){ begin(state.subject, state.scope); });
+      left.appendChild(again);
+    }
     if(state.scope){
       var other = el('button', 'btn quiet', L('Other chapters', 'فصول تانية'));
       other.type = 'button';
@@ -19868,6 +20922,13 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
   SD.quizPanel = quizPanel;
   SD.startQuiz = startQuiz;
+
+  /* the notebook writes its own count into the row above the subject list */
+  var prevShow = SD.onShow;
+  SD.onShow = function(id){
+    if(prevShow) prevShow(id);
+    if(id === 'intel' && SD.mistakes && SD.mistakes.refresh) SD.mistakes.refresh();
+  };
 })();
 
 </script>

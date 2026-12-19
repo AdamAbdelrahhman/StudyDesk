@@ -1,35 +1,121 @@
 /* StudyDesk service worker.
-   One job: show the daily reminder push, and open the app when it is tapped.
-   Everything else (tasks, timetable, focus history) stays in the page. */
+   Two jobs now:
+   1. keep the app itself on the device, so StudyDesk opens with no connection
+      and the timetable, notes, flashcards, tests and the mistakes notebook
+      keep working (they all live in the browser's own storage);
+   2. show the daily reminder push, and open the app when it is tapped.
 
-/* Bumped when the worker changes, so a browser replaces the old one. */
-var SW_VERSION = '20261219-2330';
+   What is cached: the page, the manifest, the icons and reminder-schedule.js.
+   The Ministry book PDFs are served by a host that sends no CORS header, so
+   they cannot be pulled into the cache by the page; a book you have opened
+   once is still whatever the browser's own HTTP cache kept, which is not
+   something this worker can promise.
 
-self.addEventListener('install', function(){
-  self.skipWaiting();
+   Freshness: the page itself is network-first, so an online visit always gets
+   the newest build and the cache is only the fallback. Everything else is
+   stale-while-revalidate. The cache name carries the build stamp, so a new
+   build starts a new cache and the old one is dropped on activate. */
+
+var SW_VERSION = '20261220-0015';
+var CACHE = 'studydesk-' + SW_VERSION;
+var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
+  './icon-180.png', './icon-192.png', './icon-512.png',
+  './icon-gold-180.png', './icon-gold-192.png', './icon-gold-512.png',
+  './icon-gold-maskable-512.png', './favicon-gold.ico'];
+
+self.addEventListener('install', function(event){
+  event.waitUntil((async function(){
+    var cache = await caches.open(CACHE);
+    /* one failure must not abort the install: a missing icon should never
+       cost the whole offline copy */
+    await Promise.all(SHELL.map(function(url){
+      return cache.add(new Request(url, { cache: 'reload' })).catch(function(){});
+    }));
+    self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', function(event){
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async function(){
+    var names = await caches.keys();
+    await Promise.all(names.map(function(n){
+      if(n !== CACHE && n.indexOf('studydesk-') === 0) return caches.delete(n);
+    }));
+    await self.clients.claim();
+  })());
 });
 
 /* Stale-icon guard.
    Windows and Chrome keep the icon a site was installed with, and the HTTP
    cache can answer for manifest.json and the icon files. The page and the
    manifest both carry a version query, but for these files only we also force
-   a revalidation, so a cached copy can never be handed to an installer.
-   Every other request passes straight through untouched. */
+   a revalidation, so a cached copy can never be handed to an installer. */
 var ICON_RE = /(^|\/)(manifest\.json|favicon[^\/]*\.ico|icon-[^\/]*\.png)$/;
+
+function timeout(ms){
+  return new Promise(function(resolve){
+    setTimeout(function(){ resolve(null); }, ms);
+  });
+}
+
 self.addEventListener('fetch', function(event){
   var req = event.request;
-  if (req.method !== 'GET') return;
+  if(req.method !== 'GET') return;
+
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
-  if (url.origin !== self.location.origin) return;
-  if (!ICON_RE.test(url.pathname)) return;
-  event.respondWith(
-    fetch(req, { cache: 'reload' }).catch(function(){ return fetch(req); })
-  );
+
+  /* the page: newest copy when the network answers, the cached copy when it
+     does not. This is what makes the app open offline. */
+  if(req.mode === 'navigate'){
+    event.respondWith((async function(){
+      try {
+        var fresh = await Promise.race([fetch(req, { cache: 'reload' }), timeout(4500)]);
+        if(fresh && fresh.ok){
+          var copy = fresh.clone();
+          caches.open(CACHE).then(function(c){ c.put('./index.html', copy); });
+          return fresh;
+        }
+        var cached = await caches.match('./index.html');
+        if(cached) return cached;
+        if(fresh) return fresh;
+        return new Response('', { status: 504, statusText: 'offline' });
+      } catch (e) {
+        var hit = await caches.match('./index.html');
+        if(hit) return hit;
+        return new Response('', { status: 504, statusText: 'offline' });
+      }
+    })());
+    return;
+  }
+
+  if(url.origin !== self.location.origin) return;
+
+  if(ICON_RE.test(url.pathname)){
+    event.respondWith(fetch(req, { cache: 'reload' }).catch(function(){ return fetch(req); }));
+    return;
+  }
+
+  event.respondWith((async function(){
+    var cache = await caches.open(CACHE);
+    var hit = await cache.match(req);
+    var network = fetch(req).then(function(res){
+      if(res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+      return res;
+    }).catch(function(){ return null; });
+    if(hit) return hit;
+    var res = await network;
+    return res || new Response('', { status: 504, statusText: 'offline' });
+  })());
+});
+
+/* The page can ask which build the worker is holding, so a mismatch after a
+   deploy can be shown instead of guessed at. */
+self.addEventListener('message', function(event){
+  var data = event.data || {};
+  if(data.type === 'sd-version' && event.source){
+    try { event.source.postMessage({ type: 'sd-version', version: SW_VERSION }); } catch (e) {}
+  }
 });
 
 self.addEventListener('push', function(event){
