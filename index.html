@@ -924,6 +924,10 @@ body[data-theme="signal"] .theme-menu{border:2px solid #0B0B0B;border-radius:0}
 /* ---- curriculum catalogue ---- */
 .cat-panel{margin-bottom:18px}
 .cat-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.cat-track-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.cat-track-row .cat-seg{margin-inline-start:auto}
+.cat-track-row #catTrackHint{flex:1 1 100%;line-height:1.5}
+.cat-track-row .cat-seg button[aria-pressed="true"]{background:rgba(201,169,106,.15);color:var(--gold-bright)}
 .cat-tools select.field{flex:0 0 auto;min-width:180px;max-width:100%}
 /* pin the field colours per theme: on wide viewports the shell repaints form
    controls with the root palette, so var() alone lands on the dark default */
@@ -2167,7 +2171,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       <div class="top-actions">
         <button class="ghost icon fs-btn" id="fsDown" title="Smaller text" aria-label="Smaller text">A−</button>
         <button class="ghost icon fs-btn" id="fsUp" title="Larger text" aria-label="Larger text">A+</button>
-        <button class="ghost" id="langBtn" title="Switch language" aria-label="Switch language">العربية</button>
+        <button class="ghost" id="langBtn" title="Switch to Arabic" aria-label="Switch to Arabic">EN</button>
         <button class="ghost icon" id="themeBtn" title="Theme" aria-label="Theme">◐</button>
         <button class="ghost icon" id="backupBtn" title="Backup and restore" aria-label="Backup and restore">↥</button>
         <button class="avatar" id="profileBtn" type="button" aria-label="Profile" title="Profile">✦</button>
@@ -2634,8 +2638,16 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
           </div>
           <span class="pill gold" id="catPill">0 books</span>
         </div>
-        <div class="cat-tools">
-          <select class="field" id="catGrade" aria-label="Grade"></select>
+      <div class="cat-track-row">
+        <span class="sub" id="catTrackLabel">Study track</span>
+        <div class="cat-seg" id="catTrack" role="group" aria-label="Study track">
+          <button type="button" data-track="arabic" aria-pressed="false">Arabic</button>
+          <button type="button" data-track="languages" aria-pressed="true">Language school</button>
+        </div>
+        <span class="sub" id="catTrackHint"></span>
+      </div>
+      <div class="cat-tools">
+        <select class="field" id="catGrade" aria-label="Grade"></select>
           <div class="cat-seg" id="catTerm" role="group">
             <button type="button" data-term="1" aria-pressed="true" data-i18n="Term 1">Term 1</button>
             <button type="button" data-term="2" aria-pressed="false" data-i18n="Term 2">Term 2</button>
@@ -2854,7 +2866,8 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
     if(key===cloud.curriculum) return jsonObj(x) && Array.isArray(x.subjects);
     if(key===cloud.catalogue) return jsonObj(x) && typeof x.grade==='string' && ['1','2'].includes(x.term);
     if(key===cloud.prefs) return jsonObj(x) && ['ar','en'].includes(x.lang) &&
-      ['dark','light','nocturne','paper','signal'].includes(x.theme) && Number.isInteger(x.fs) && x.fs>=0 && x.fs<=4;
+      ['dark','light','nocturne','paper','signal'].includes(x.theme) && Number.isInteger(x.fs) && x.fs>=0 && x.fs<=4 &&
+      (!x.track || ['arabic','languages'].includes(x.track)) && (!x.medium || ['en','fr'].includes(x.medium));
     return local.includes(key) && x!==null;
   }
   function newer(a,b){
@@ -4681,16 +4694,26 @@ initApp();
   function schedule(){ if(timer) return; timer = setTimeout(function(){ timer = null; pass(); }, 120); }
 
   SD.lang = function(){ return LANG; };
+  function updateLangButton(){
+    var b = document.getElementById('langBtn');
+    if(!b) return;
+    var currentArabic = LANG === 'ar';
+    b.textContent = currentArabic ? 'العربية' : 'EN';
+    var targetLabel = currentArabic ? 'حوّل إلى الإنجليزية' : 'Switch to Arabic';
+    b.setAttribute('aria-label', targetLabel);
+    b.title = targetLabel;
+    b.setAttribute('i18n-aria-label', targetLabel);
+    b.setAttribute('i18n-title', targetLabel);
+  }
   SD.setLang = function(l, quiet, fromStorage){
     LANG = (l === 'ar') ? 'ar' : 'en';
     var h = document.documentElement;
     h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
     h.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
-    var b = document.getElementById('langBtn');
-    if(b) b.textContent = LANG === 'ar' ? 'EN' : 'العربية';
     var p = SD.prefs ? SD.prefs.get() : null;
     if(p && !fromStorage){ p.lang = LANG; SD.prefs.set(p); }
     pass();
+    updateLangButton();
     if(SD.onLangChange) SD.onLangChange();
     if(!quiet && SD.toast) SD.toast(LANG === 'ar' ? 'اللغة اتغيرت للعربي' : 'Language switched to English');
   };
@@ -4714,9 +4737,8 @@ initApp();
     var h = document.documentElement;
     h.setAttribute('lang', LANG === 'ar' ? 'ar' : 'en');
     h.setAttribute('dir', LANG === 'ar' ? 'rtl' : 'ltr');
-    var b = document.getElementById('langBtn');
-    if(b) b.textContent = LANG === 'ar' ? 'EN' : 'العربية';
     pass();
+    updateLangButton();
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
   };
 })();
@@ -4963,11 +4985,26 @@ initApp();
   SD.esc = function(s){ return String(s === undefined || s === null ? '' : s); };
 
   /* ---- preferences: language, theme, text size ---- */
+  function curriculumVariants(){
+    var c = SD.read('studydesk.curriculum.v1', {subjects:[]});
+    var subjects = c && Array.isArray(c.subjects) ? c.subjects : [];
+    var found = { en:false, fr:false };
+    subjects.forEach(function(s){
+      var name = String((s && (s.name || s.subject)) || '').toLowerCase();
+      var core = /math|mathematics|science|sciences|integrated|programming|artificial intelligence|physics|chemistry|رياضيات|الرياضيات|علوم|العلوم|برمجة|البرمجة|فيزياء|كيمياء/.test(name);
+      if(!core) return;
+      if(/in english|english|انجليزي|إنجليزي|الانجليزية|الإنجليزية/.test(name)) found.en = true;
+      if(/in french|french|français|فرنسي|الفرنسية/.test(name)) found.fr = true;
+    });
+    return found;
+  }
   var PKEY = 'studydesk.prefs.v1';
   var prefs = { lang: 'en', theme: 'dark', fs: 2 };
   SD.prefs = {
     get: function(){ return prefs; },
-    set: function(p){ prefs = p; SD.write(PKEY, prefs); }
+    set: function(p){ prefs = p; SD.write(PKEY, prefs); },
+    inferTrack: function(){ var v=curriculumVariants(); return (v.en||v.fr) ? 'languages' : 'arabic'; },
+    inferMedium: function(){ var v=curriculumVariants(); return v.en ? 'en' : (v.fr ? 'fr' : null); }
   };
 
   var FS = [0.9, 0.95, 1, 1.08, 1.16];
@@ -4991,6 +5028,17 @@ initApp();
   SD.refreshWorkspace = function(changedAccount){
     SD.bridge.reloadWorkspace(changedAccount);
     prefs = SD.read(PKEY, null) || {lang:SD.lang(),theme:'dark',fs:2};
+    if(prefs.track !== 'arabic' && prefs.track !== 'languages'){
+      prefs.track = SD.prefs.inferTrack();
+      var inferredMedium = SD.prefs.inferMedium();
+      if(inferredMedium) prefs.medium = inferredMedium;
+      else if(prefs.track === 'languages') prefs.medium = 'en';
+      SD.write(PKEY, prefs);
+    }
+    if(prefs.track === 'languages' && prefs.medium !== 'en' && prefs.medium !== 'fr'){
+      prefs.medium = SD.prefs.inferMedium() || 'en';
+      SD.write(PKEY, prefs);
+    }
     applyPrefs();
     SD.setLang(prefs.lang,true,true);
     document.dispatchEvent(new Event('studydesk-workspace'));
@@ -5153,6 +5201,17 @@ initApp();
 
   SD.initShell = function(){
     prefs = SD.read(PKEY, prefs) || prefs;
+    if(prefs.track !== 'arabic' && prefs.track !== 'languages'){
+      prefs.track = SD.prefs.inferTrack();
+      var inferredMedium = SD.prefs.inferMedium();
+      if(inferredMedium) prefs.medium = inferredMedium;
+      else if(prefs.track === 'languages') prefs.medium = 'en';
+      SD.prefs.set(prefs);
+    }
+    if(prefs.track === 'languages' && prefs.medium !== 'en' && prefs.medium !== 'fr'){
+      prefs.medium = SD.prefs.inferMedium() || 'en';
+      SD.prefs.set(prefs);
+    }
     applyPrefs();
 
     var lb = SD.$('langBtn');
@@ -6075,6 +6134,34 @@ initApp();
     var t = g.terms[term] || { books: {} };
     return t.books || {};
   }
+  function currentTrack(){
+    var p = SD.prefs && SD.prefs.get ? SD.prefs.get() : {};
+    return p && p.track === 'arabic' ? 'arabic' : 'languages';
+  }
+  function isMediumVariant(s){
+    return /^math-in-/.test(s.id) || /^integrated-sciences-in-/.test(s.id) || /^programming-and-artificial-intelligence-in-/.test(s.id);
+  }
+  function subjectsForTrack(g){
+    var p = SD.prefs && SD.prefs.get ? SD.prefs.get() : {};
+    var wanted = currentTrack() === 'arabic' ? 'ar' : (p.medium === 'fr' ? 'fr' : 'en');
+    return g.subjects.filter(function(s){ return !isMediumVariant(s) || s.lang === wanted; });
+  }
+  function renderTrack(){
+    var group = SD.$('catTrack'), label = SD.$('catTrackLabel'), hint = SD.$('catTrackHint');
+    var track = currentTrack(), ar = isAr();
+    if(label) label.textContent = ar ? 'مسار الدراسة' : 'Study track';
+    if(hint) hint.textContent = ar
+      ? (track === 'arabic' ? 'الرياضيات والعلوم بكتب عربي. الإنجليزي يفضل من كتابه.' : 'الرياضيات والعلوم بكتب لغات إنجليزي. العربي يفضل من كتابه.')
+      : (track === 'arabic' ? 'Math and science use Arabic-medium books. English stays on its own book.' : 'Math and science use English-medium books. Arabic stays on its own book.');
+    if(!group) return;
+    Array.prototype.forEach.call(group.querySelectorAll('button'), function(b){
+      var selected = b.getAttribute('data-track') === track;
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      b.textContent = ar ? (b.getAttribute('data-track') === 'arabic' ? 'عربي' : 'لغات')
+        : (b.getAttribute('data-track') === 'arabic' ? 'Arabic' : 'Language school');
+    });
+    group.setAttribute('aria-label', ar ? 'مسار الدراسة' : 'Study track');
+  }
 
   function render(){
     var box = SD.$('catList');
@@ -6104,10 +6191,12 @@ initApp();
     }
 
     var books = termBooks(g, state.term);
-    var total = g.subjects.length;
+    var subjects = subjectsForTrack(g);
+    var total = subjects.length;
     var withBook = 0;
-    g.subjects.forEach(function(s){ if(books[s.id]) withBook++; });
+    subjects.forEach(function(s){ if(books[s.id]) withBook++; });
 
+    renderTrack();
     paintFields();
     if(SD.$('catPill')) SD.$('catPill').textContent = withBook + ' / ' + total + ' ' + SD.T('books');
     if(SD.$('catSub')) SD.$('catSub').textContent = gname(g) + ' · ' + SD.T(state.term === '1' ? 'Term 1' : 'Term 2') + ' · ' + (d.meta ? (state.term === '1' ? d.meta.term1_year : d.meta.term2_year) : '');
@@ -6123,7 +6212,7 @@ initApp();
     box.innerHTML = '';
     var shown = 0;
     TRACKS.forEach(function(tk){
-      var list = g.subjects.filter(function(s){ return s.track === tk && (!q || sname(s).toLowerCase().indexOf(q) >= 0 || s.en.toLowerCase().indexOf(q) >= 0); });
+      var list = subjects.filter(function(s){ return s.track === tk && (!q || sname(s).toLowerCase().indexOf(q) >= 0 || s.en.toLowerCase().indexOf(q) >= 0); });
       if(!list.length) return;
       var h = SD.el('div', 'cat-h', trackName(tk) + ' · ' + list.length);
       box.appendChild(h);
@@ -6167,7 +6256,7 @@ initApp();
     var have = {};
     store.subjects.forEach(function(s){ have[String(s.name).trim()] = true; });
     var added = 0;
-    g.subjects.forEach(function(s){
+    subjectsForTrack(g).forEach(function(s){
       var name = sname(s);
       if(have[name]) return;
       store.subjects.push({ id: SD.uid(), name: name, units: [] });
@@ -6204,6 +6293,16 @@ initApp();
     if(seg) Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){
       b.addEventListener('click', function(){ state.term = b.getAttribute('data-term'); saveState(); render(); });
     });
+    var trackSeg = SD.$('catTrack');
+    if(trackSeg) Array.prototype.forEach.call(trackSeg.querySelectorAll('button'), function(b){
+      b.addEventListener('click', function(){
+        var p = SD.prefs && SD.prefs.get ? SD.prefs.get() : {lang:LANG,theme:'dark',fs:2};
+        p.track = b.getAttribute('data-track') === 'arabic' ? 'arabic' : 'languages';
+        SD.prefs.set(p);
+        render();
+        if(SD.intel && SD.intel.render) SD.intel.render();
+      });
+    });
     var q = SD.$('catSearch');
     if(q) q.addEventListener('input', function(){ state.q = q.value; render(); });
     var add = SD.$('catAdd');
@@ -6211,6 +6310,8 @@ initApp();
       new MutationObserver(function(){ paintFields(); }).observe(document.body, { attributes: true, attributeFilter: ['data-theme','class'] });
     } catch(e){}
     if(add) add.addEventListener('click', addSubjects);
+    var previousLang = SD.onLangChange;
+    SD.onLangChange = function(){ if(previousLang) previousLang(); render(); };
     render();
   };
 })();
@@ -12025,7 +12126,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261217-2155';
+  var BUILD_ID = '20261219-1846';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
@@ -14758,6 +14859,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(pend.length) host.appendChild(scorePanel(pend));
 
     if(!a.subjects.length){
+      if(SD.quizPanel) host.appendChild(SD.quizPanel());
       host.appendChild(emptyPanel(
         L('No subjects yet', 'لسه مفيش مواد'),
         L(' Import your timetable, add a private lesson, or run one focus session. A subject gets a level from the sessions you tick, the minutes you focus, and the exam scores you enter.',
@@ -14765,7 +14867,6 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         [{ label:L('Import timetable', 'استورد الجدول'), solid:true, onClick:function(){ if(SD.bridge && SD.bridge.openImport) SD.bridge.openImport(); } },
          { label:L('Start a focus session', 'ابدأ حصة تركيز'), onClick:function(){ startFocus('', 25); } }]
       ));
-      if(SD.quizPanel) host.appendChild(SD.quizPanel());
       return;
     }
 
@@ -14784,6 +14885,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       fm < 60 ? String(Math.round(fm)) : (fm / 60).toFixed(1), fm < 60 ? L('min', 'دقيقة') : L('h', 'ساعة'),
       L('in the last 21 days', 'في آخر ٢١ يوم')));
     host.appendChild(grid);
+    if(SD.quizPanel) host.appendChild(SD.quizPanel());
 
     var cards = el('div', 'lv-cards');
     scored.forEach(function(s){ cards.appendChild(levelCard(s)); });
@@ -14846,7 +14948,6 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       ));
     }
 
-    if(SD.quizPanel) host.appendChild(SD.quizPanel());
     host.appendChild(howPanel());
   }
 
@@ -15011,6 +15112,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 .q-ch-name{flex:1 1 auto;min-width:0}
 .q-ch-n{flex:0 0 auto;font-size:11px;color:var(--muted-2);letter-spacing:.04em}
 .q-ch-tag{font-size:10.5px;color:var(--muted-2);letter-spacing:.03em;margin:-6px 0 12px}
+.q-source-note{font-size:10px;line-height:1.5;color:var(--muted-2);margin:0 0 10px}
+.q-brk-source{flex:1 1 100%;font-size:9.5px;line-height:1.4;color:var(--muted-2);overflow-wrap:anywhere}
 .q-brk{margin:14px 0 12px;border-top:1px solid var(--line-soft);padding-top:12px}
 .q-brk-h{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-bottom:9px}
 .q-brk-row{display:flex;align-items:center;gap:10px;font-size:12px;padding:4px 0;min-width:0}
@@ -18970,8 +19073,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     }
     /* a subject the student added with their own short name ("Math", "رياضيات",
        "Physics"): map it to the book of that subject, in the language they named it in */
-    var cand = aliasIds(name), arName = /[\u0600-\u06ff]/.test(String(name || ''));
-    if(!arName) cand = cand.slice().reverse();
+    var cand = aliasIds(name);
     for(var z = 0; z < cand.length; z++){
       if(t.subjects[cand[z]]) return { id:cand[z], b:t.subjects[cand[z]], grade:c.grade, term:c.term };
     }
@@ -18980,11 +19082,13 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   /* short subject names -> candidate book ids, most specific first */
   function aliasIds(name){
     var n = loose(name);
+    var p = SD.prefs && SD.prefs.get ? SD.prefs.get() : {};
+    var arabicTrack = p && p.track === 'arabic';
     var table = [
-      [['math','maths','mathematics','رياضيات','رياضه','ماث'], ['math-in-arabic','math-in-english']],
+      [['math','maths','mathematics','رياضيات','رياضه','ماث'], arabicTrack ? ['math-in-arabic','math-in-english'] : ['math-in-english','math-in-arabic']],
       [['english','انجليزي','الانجليزي','انجليزيه','اللغه الانجليزيه','لغة انجليزية'], ['english-first-foreign-language','english-second-foreign-language']],
-      [['programming','programming and artificial intelligence','ict','برمجه','البرمجه','برمجه والذكاء الاصطناعي','البرمجه والذكاء الاصطناعي','الذكاء الاصطناعي','حاسب الي'], ['programming-and-artificial-intelligence-in-arabic','programming-and-artificial-intelligence-in-english']],
-      [['science','sciences','integrated sciences','علوم','العلوم','العلوم المتكامله','علوم متكامله'], ['integrated-sciences-in-arabic','integrated-sciences-in-english']],
+      [['programming','programming and artificial intelligence','ict','برمجه','البرمجه','برمجه والذكاء الاصطناعي','البرمجه والذكاء الاصطناعي','الذكاء الاصطناعي','حاسب الي'], arabicTrack ? ['programming-and-artificial-intelligence-in-arabic','programming-and-artificial-intelligence-in-english'] : ['programming-and-artificial-intelligence-in-english','programming-and-artificial-intelligence-in-arabic']],
+      [['science','sciences','integrated sciences','علوم','العلوم','العلوم المتكامله','علوم متكامله'], arabicTrack ? ['integrated-sciences-in-arabic','integrated-sciences-in-english'] : ['integrated-sciences-in-english','integrated-sciences-in-arabic']],
       [['philosophy','logic','فلسفه','الفلسفه','منطق','المنطق','الفلسفه والمنطق'], ['philosophy-and-logic']]
     ];
     for(var i = 0; i < table.length; i++){
@@ -19024,10 +19128,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     for(var k in d.latest){ var r = d.latest[k]; if(r && r.subject) out.push(r); }
     return out;
   }
-  function saveResult(name, bankId, correct, total, lang, chapters){
+  function saveResult(name, bankId, correct, total, lang, chapters, source, track){
     var d = read(), k = norm(name), pct = Math.round(correct / total * 100);
     var rec = { subject:String(name || '').trim(), key:k, bank:bankId, correct:correct, total:total,
-      pct:pct, date:SD.iso(new Date()), at:new Date().toISOString(), lang:lang || '' };
+      pct:pct, date:SD.iso(new Date()), at:new Date().toISOString(), lang:lang || '', source:source || '', track:track || '' };
     if(chapters && chapters.length) rec.chapters = chapters;
     d.latest[k] = rec;
     d.history.push({ subject:rec.subject, bank:bankId, correct:correct, total:total, pct:pct, date:rec.date });
@@ -19053,10 +19157,53 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   /* ---------- the entry, one row per subject ---------- */
   function shortDate(iso){ var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return p ? (p[3] + '/' + p[2]) : (iso || ''); }
   function chName(c){ return isAr() ? (c.name_ar || c.name_en || '') : (c.name_en || c.name_ar || ''); }
+  function sourceTitle(ch){
+    if(!ch) return '';
+    var b = ch.b || {}, custom = isAr() ? (b.source_ar || b.name_ar) : (b.source_en || b.name_en);
+    var titles = {
+      'math-in-english':{en:'Math in English, Ministry book 2026/27',ar:'كتاب الرياضيات بالإنجليزية، الوزارة ٢٠٢٦/٢٧'},
+      'math-in-arabic':{en:'Math in Arabic, Ministry book 2026/27',ar:'كتاب الرياضيات بالعربية، الوزارة ٢٠٢٦/٢٧'},
+      'integrated-sciences-in-english':{en:'Integrated Sciences in English, Ministry book 2026/27',ar:'كتاب العلوم المتكاملة بالإنجليزية، الوزارة ٢٠٢٦/٢٧'},
+      'integrated-sciences-in-arabic':{en:'Integrated Sciences in Arabic, Ministry book 2026/27',ar:'كتاب العلوم المتكاملة بالعربية، الوزارة ٢٠٢٦/٢٧'},
+      'english-first-foreign-language':{en:'English, first foreign language, Ministry book 2026/27',ar:'كتاب الإنجليزي لغة أولى، الوزارة ٢٠٢٦/٢٧'},
+      'english-second-foreign-language':{en:'English, second foreign language, Ministry book 2026/27',ar:'كتاب الإنجليزي لغة تانية، الوزارة ٢٠٢٦/٢٧'},
+      'arabic':{en:'Arabic, Ministry book 2026/27',ar:'كتاب اللغة العربية، الوزارة ٢٠٢٦/٢٧'},
+      'programming-and-artificial-intelligence-in-english':{en:'Programming and AI in English, Ministry book 2026/27',ar:'كتاب البرمجة والذكاء الاصطناعي بالإنجليزية، الوزارة ٢٠٢٦/٢٧'},
+      'programming-and-artificial-intelligence-in-arabic':{en:'Programming and AI in Arabic, Ministry book 2026/27',ar:'كتاب البرمجة والذكاء الاصطناعي بالعربية، الوزارة ٢٠٢٦/٢٧'},
+      'philosophy-and-logic':{en:'Philosophy and Logic, Ministry book 2026/27',ar:'كتاب الفلسفة والمنطق، الوزارة ٢٠٢٦/٢٧'}
+    };
+    var hit = titles[ch.id];
+    return hit ? (isAr() ? hit.ar : hit.en) : (custom || (isAr() ? 'كتاب المنهج' : 'Ministry textbook'));
+  }
+  function hasPageCitations(ch){
+    if(!ch || !ch.b || !Array.isArray(ch.b.chapters)) return false;
+    return ch.b.chapters.some(function(c){ return (c.q || []).some(function(q){ return !!q.page; }); });
+  }
+  function fallbackTitle(name){
+    var f = bankFor(name);
+    if(!f) return name;
+    return (isAr() ? f.b.label.ar : f.b.label.en) || name;
+  }
+  function sourceNote(q, ch, generalName){
+    var source = q && q.source || (ch ? sourceTitle(ch) : generalName || '');
+    if(q && q.page){
+      var lesson = q.lessonName || q.lesson || '';
+      return isAr()
+        ? 'المصدر: ' + source + (lesson ? ' · الدرس ' + lesson : '') + ' · ص ' + arNum(q.page)
+        : 'Source: ' + source + (lesson ? ' · Lesson ' + lesson : '') + ' · p. ' + q.page;
+    }
+    if(ch) return isAr()
+      ? 'فهرس الفصول: ' + source + ' · رقم الصفحة غير مضاف بعد'
+      : 'Chapter map: ' + source + ' · page reference not added yet';
+    return isAr()
+      ? 'بنك عام: ' + source + ' · ليس من كتاب الوزارة'
+      : 'General bank: ' + source + ' · not from a Ministry book';
+  }
 
   function quizRow(name){
     var last = latestFor(name), lv = levelOfSubject(name);
     var ch = chapterBank(name), nch = (ch && ch.b.chapters) ? ch.b.chapters.length : 0;
+    var fallback = ch ? null : bankFor(name);
     var row = el('div', 'q-item');
     var main = el('div', 'q-main');
     var top = el('div', 'q-top');
@@ -19067,8 +19214,14 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       ? L('Last test ' + last.correct + ' of ' + last.total + ' (' + last.pct + '%) on ' + shortDate(last.date),
           'آخر اختبار ' + arNum(last.correct) + ' من ' + arNum(last.total) + ' (' + arNum(last.pct) + '٪) يوم ' + arNum(shortDate(last.date)))
       : L('Not tested yet', 'لسه متختبرتش');
-    if(nch) meta += ' · ' + L(nch + ' chapter' + (nch === 1 ? '' : 's') + ' from your book', arNum(nch) + ' فصل من كتابك');
-    else meta += ' · ' + L('general questions', 'أسئلة عامة');
+    if(nch){
+      meta += ' · ' + L(nch + ' chapters · ' + sourceTitle(ch), arNum(nch) + ' فصول · ' + sourceTitle(ch));
+      meta += hasPageCitations(ch) ? L(' · page references included', ' · أرقام الصفحات موجودة')
+        : L(' · page references not added yet', ' · أرقام الصفحات لسه مش مضافة');
+    } else if(fallback){
+      var fallbackName = fallbackTitle(name);
+      meta += ' · ' + L('General bank: ' + fallbackName + ' (not from the book)', 'بنك عام: ' + fallbackName + ' (مش من الكتاب)');
+    }
     main.appendChild(el('div', 'q-meta', meta));
     row.appendChild(main);
     var btn = el('button', 'btn ' + (last ? 'quiet' : 'solid') + ' sm', last ? L('Test again', 'اختبر تاني') : L('Check my level', 'اختبر مستواك'));
@@ -19086,12 +19239,12 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(!names.length) names = bankList().map(function(e){ return e.b.label[isAr() ? 'ar' : 'en']; });
     names = names.filter(function(n){ return !!chapterBank(n) || !!bankFor(n); });
 
-    var p = el('div', 'panel q-panel');
+    var p = el('div', 'panel gold q-panel');
     var head = el('div', 'panel-head');
     var info = el('div');
     info.appendChild(el('h2', '', L('Check your level', 'اختبر مستواك')));
-    info.appendChild(el('div', 'sub', L('Questions from the chapters of your own book, one at a time, each answer explained. The score moves that subject\'s level.',
-      'أسئلة من فصول كتابك، سؤال ورا سؤال، وكل إجابة بتتشرح على طول. النتيجة بتحرّك مستوى المادة.')));
+    info.appendChild(el('div', 'sub', L('Chapter tests identify their book source; page references appear when available. General fallbacks are labeled.',
+      'اختبارات الفصول بتوضح اسم الكتاب، ورقم الصفحة بيظهر لما يكون موجود. والبنك العام البديل بيبقى واضح.')));
     head.appendChild(info);
     head.appendChild(el('span', 'pill gold', L('By chapter', 'بالفصول')));
     p.appendChild(head);
@@ -19209,6 +19362,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     modalHead(name, L(total + ' questions', arNum(total) + ' سؤال'));
     m.appendChild(el('p', 'q-note', L('Pick a chapter to test it on its own, or take a mix of ' + N + ' questions from the whole book.',
       'اختار فصل تختبره لوحده، أو خد ' + arNum(N) + ' أسئلة مختلطة من الكتاب كله.')));
+    m.appendChild(el('p', 'q-source-note', hasPageCitations(ch)
+      ? L('Source: ' + sourceTitle(ch), 'المصدر: ' + sourceTitle(ch))
+      : L('Chapter list is mapped to ' + sourceTitle(ch) + ', but these questions do not have page references yet.',
+          'الفصول متوصلة بكتاب ' + sourceTitle(ch) + '، لكن الأسئلة دي لسه من غير أرقام صفحات.')));
 
     var list = el('div', 'q-chs');
     var all = el('button', 'q-ch all');
@@ -19239,13 +19396,16 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     ch = ch || chapterBank(name);
     var pool = ch ? buildChapterQuestions(ch, ids) : buildGeneral(name);
     if(!pool || !pool.length){ SD.toast(L('No questions for that chapter yet.', 'لسه مفيش أسئلة للفصل ده.')); return; }
-    var lang = ch ? (ch.b.lang || 'en') : 'en';
+    var general = ch ? null : bankFor(name);
+    var lang = ch ? (ch.b.lang || 'en') : ((general && general.b.lang) || 'en');
     var qs = pool.map(function(item){
       var q = item.q;
       var opts = q.o.map(function(t, i){ return { t:t, ok:i === q.a }; });
-      return { q:q.q, e:q.e, lesson:q.l || '', ch:item.ch, opts:shuffle(opts) };
+      return { q:q.q, e:q.e, lesson:q.lesson_name || q.lessonName || q.l || '', lessonName:q.lesson_name || q.lessonName || '',
+        page:q.page || null, source:q.source || (ch ? sourceTitle(ch) : (general ? fallbackTitle(name) : name)), ch:item.ch, opts:shuffle(opts) };
     });
-    state = { mode:'quiz', subject:name, id: ch ? ch.id : (bankFor(name) || {}).id, lang:lang,
+    state = { mode:'quiz', subject:name, id: ch ? ch.id : (general || {}).id, lang:lang,
+      source: ch ? sourceTitle(ch) : (general ? fallbackTitle(name) : name), isGeneral:!ch, book:ch,
       scope: ids, qs:qs, idx:0, correct:0, picked:-1, answered:false, saved:null, perChapter:{} };
     openOverlay();
     paint();
@@ -19263,8 +19423,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(ok) state.correct++;
     var k = chapterKey(q);
     if(k){
-      var rec = state.perChapter[k] || (state.perChapter[k] = { name:chapterLabel(q), correct:0, total:0 });
+      var rec = state.perChapter[k] || (state.perChapter[k] = { name:chapterLabel(q), correct:0, total:0, pages:[] });
       rec.total++;
+      if(q.page && rec.pages.indexOf(q.page) < 0) rec.pages.push(q.page);
       if(ok) rec.correct++;
     }
     paint();
@@ -19286,7 +19447,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     bar.appendChild(fill);
     m.appendChild(bar);
 
-    if(q.ch) m.appendChild(el('div', 'q-ch-tag', chapterLabel(q) + (q.lesson ? ' · ' + q.lesson : '')));
+    if(q.ch) m.appendChild(el('div', 'q-ch-tag', chapterLabel(q) + (q.lesson ? ' · ' + L('Lesson ', 'الدرس ') + q.lesson : '')));
+    m.appendChild(el('div', 'q-source-note', sourceNote(q, state.book, state.source)));
 
     var qDir = state.lang === 'ar' ? 'rtl' : 'ltr';
     var qt = el('p', 'q-text', q.q);
@@ -19338,9 +19500,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       var chList = [];
       for(var k in state.perChapter){
         var r = state.perChapter[k];
-        chList.push({ id:k, name:r.name, correct:r.correct, total:r.total });
+        chList.push({ id:k, name:r.name, correct:r.correct, total:r.total, pages:(r.pages || []).slice().sort(function(a,b){return a-b;}) });
       }
-      state.saved = saveResult(state.subject, state.id, state.correct, state.qs.length, state.lang, chList);
+      state.saved = saveResult(state.subject, state.id, state.correct, state.qs.length, state.lang, chList, state.source, (SD.prefs && SD.prefs.get ? SD.prefs.get().track : ''));
       state.after = levelOfSubject(state.subject);
       if(SD.intel && SD.intel.render) SD.intel.render();
     }
@@ -19374,10 +19536,12 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       : L('Start with the basics: review the questions you missed, then take the test again.', 'ابدأ من الأساسيات: راجع الأسئلة اللي غلطت فيها وبعدها أعد الاختبار.');
     m.appendChild(el('p', 'q-msg', msg));
 
+    m.appendChild(el('p', 'q-source-note', sourceNote(null, state.book, state.source)));
+
     /* per-chapter breakdown: where the marks were lost */
     var rows = [];
     for(var kk in state.perChapter) rows.push(state.perChapter[kk]);
-    if(rows.length > 1){
+    if(rows.length){
       var box = el('div', 'q-brk');
       box.appendChild(el('div', 'q-brk-h', L('By chapter', 'بالفصول')));
       rows.sort(function(a, b){ return (a.correct / a.total) - (b.correct / b.total); });
@@ -19385,6 +19549,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         var line = el('div', 'q-brk-row');
         line.appendChild(el('span', 'q-brk-n', r.name));
         line.appendChild(el('span', 'q-brk-v', arNum(r.correct) + ' / ' + arNum(r.total)));
+        var pages = (r.pages || []).length ? L('p. ' + r.pages.join(', '), 'ص ' + arNum(r.pages.join('، ')))
+          : L('no page references', 'من غير رقم صفحة');
+        line.appendChild(el('span', 'q-brk-source', pages));
         var b2 = el('span', 'q-brk-bar');
         var i2 = el('i');
         i2.style.width = Math.round(r.correct / r.total * 100) + '%';
