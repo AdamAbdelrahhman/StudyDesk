@@ -66,7 +66,8 @@ public class MainActivity extends BridgeActivity {
 
     private boolean shouldHoldBuildCheckForTest() {
         Intent intent = getIntent();
-        return BuildConfig.DEBUG && intent != null
+        return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            && intent != null
             && intent.getBooleanExtra(EXTRA_BUILD_CHECK_TEST_MODE, false)
             && !intent.getBooleanExtra(EXTRA_BUILD_CHECK_TEST_ENABLED, false);
     }
