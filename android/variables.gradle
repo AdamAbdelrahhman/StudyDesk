@@ -1,7 +1,11 @@
 ext {
     minSdkVersion = 23
-    compileSdkVersion = 35
-    targetSdkVersion = 35
+    // Google Play requires new apps to target Android 16 (API 36) since 2026-08-31,
+    // so the bundle workflow builds with 36 through these env vars. The sideload
+    // APK workflow leaves them unset and keeps 35, the configuration tested on
+    // the phone so far.
+    compileSdkVersion = (System.getenv("STUDYDESK_COMPILE_SDK") ?: "35").toInteger()
+    targetSdkVersion = (System.getenv("STUDYDESK_TARGET_SDK") ?: "35").toInteger()
     androidxActivityVersion = '1.9.2'
     androidxAppCompatVersion = '1.7.0'
     androidxCoordinatorLayoutVersion = '1.2.0'

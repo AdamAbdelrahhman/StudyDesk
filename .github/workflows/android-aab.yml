@@ -25,6 +25,11 @@ permissions:
 jobs:
   bundle:
     runs-on: ubuntu-latest
+    # Google Play requires new apps to target Android 16 (API 36) since 2026-08-31.
+    # variables.gradle reads these, so the sideload APK workflow keeps its 35.
+    env:
+      STUDYDESK_COMPILE_SDK: '36'
+      STUDYDESK_TARGET_SDK: '36'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,7 +48,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools'
 
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
@@ -112,7 +117,7 @@ jobs:
           tag_name: aab-latest
           name: StudyDesk signed App Bundle (latest)
           body: |
-            StudyDesk 1.6 (versionCode 7) upload bundle for Google Play, built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}.
+            StudyDesk 1.6 (versionCode 7) upload bundle for Google Play, built from commit ${{ github.sha }} by workflow run ${{ github.run_number }}. Targets Android 16 (API 36), which Google Play requires for new apps.
 
             Signed with the project's stable upload keystore (the same one the APKs use).
           prerelease: true
