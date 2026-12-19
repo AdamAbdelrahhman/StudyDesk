@@ -2829,13 +2829,13 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
 </div>
 <script id="studyWorkspace">
 /* StudyDesk's local workspace is always writable, including while offline.
-   Only the five explicitly named stores get a cloud representation. */
+   Only the six explicitly named stores get a cloud representation. */
 (function(){
   var SD = window.SD = window.SD || {};
   var cloud = {
     tasks:'studydesk.tasks.v1', schedule:'studydesk.schedule.v1',
     curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1',
-    focus:'studydesk.focus.v1'
+    focus:'studydesk.focus.v1', quiz:'studydesk.quiz.v1'
   };
   var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
     'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1']);
@@ -14211,7 +14211,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   }
 
   var WIN = 21, MOVE = 7, MIN_DUE = 3, WEAK_AT = 55, WEAK_DUE = 4, WEAK_FOCUS = 60;
-  var W = { sessions:3, focus:2, exams:3, lessons:1 };
+  var W = { sessions:3, focus:2, exams:3, quiz:3, lessons:1 };
 
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function isoOf(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -14242,7 +14242,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
   function blank(name){
     return { key:keyOf(name), name:nameOf(name), due:0, done:0, plannedMin:0, doneMin:0,
-      focusMin:0, focusSessions:0, upcoming:0, exam:null, examsUnscored:0,
+      focusMin:0, focusSessions:0, upcoming:0, exam:null, examsUnscored:0, quiz:null,
       lessons:{ total:0, done:0 }, tasks:{ total:0, done:0, late:0 } };
   }
 
@@ -14296,6 +14296,15 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       if(!s.exam || e.date > s.exam.date) s.exam = { date:e.date, pct:sc.pct, score:sc.score, out:sc.out };
     });
 
+    /* the newest diagnostic quiz for a subject counts too, however old it is */
+    try {
+      (SD.quiz && SD.quiz.all ? SD.quiz.all() : []).forEach(function(q){
+        var s = get(q.subject);
+        if(!s || !q.date) return;
+        if(!s.quiz || q.date >= s.quiz.date) s.quiz = { date:q.date, pct:Number(q.pct) || 0, correct:q.correct, total:q.total };
+      });
+    } catch(e){}
+
     currAll().forEach(function(c){
       if(!c || !c.name) return;
       var s = get(c.name), n = 0, d = 0;
@@ -14321,7 +14330,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       s.level = levelOf(s.strength);
       /* a level needs one substantial signal; accusing a subject of being
          weak needs a little more (see trust) */
-      s.rated = s.strength !== null && (s.due >= MIN_DUE || !!s.exam || s.focusMin >= WEAK_FOCUS);
+      s.rated = s.strength !== null && (s.due >= MIN_DUE || !!s.exam || !!s.quiz || s.focusMin >= WEAK_FOCUS);
       s.weak = s.strength !== null && s.strength < WEAK_AT && s.rated && activity(s.comps);
     });
 
@@ -14333,6 +14342,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(s.due >= MIN_DUE) out.push({ k:'sessions', w:W.sessions, v:clamp(s.done / s.due * 100) });
     if(s.focusMin > 0) out.push({ k:'focus', w:W.focus, v:clamp(s.focusMin / Math.max(s.plannedMin, WEAK_FOCUS) * 100) });
     if(s.exam) out.push({ k:'exams', w:W.exams, v:clamp(s.exam.pct) });
+    if(s.quiz) out.push({ k:'quiz', w:W.quiz, v:clamp(s.quiz.pct) });
     if(s.lessons.total >= 3) out.push({ k:'lessons', w:W.lessons, v:clamp(s.lessons.done / s.lessons.total * 100) });
     return out;
   }
@@ -14352,7 +14362,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   }
   function trust(s, comps){
     if(!comps.length) return false;
-    return s.due >= WEAK_DUE || !!s.exam || s.focusMin >= WEAK_FOCUS;
+    return s.due >= WEAK_DUE || !!s.exam || !!s.quiz || s.focusMin >= WEAK_FOCUS;
   }
   function activity(comps){
     return comps.some(function(c){ return c.k !== 'lessons'; });
@@ -14443,6 +14453,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       } else if(c.k === 'exams'){
         txt = L('Last exam ' + Math.round(s.exam.pct) + '% (' + s.exam.score + ' of ' + s.exam.out + ') on ' + shortDate(s.exam.date),
                 'آخر امتحان ' + Math.round(s.exam.pct) + '٪ (' + s.exam.score + ' من ' + s.exam.out + ') يوم ' + shortDate(s.exam.date));
+      } else if(c.k === 'quiz'){
+        txt = L('Level test ' + Math.round(s.quiz.pct) + '% (' + s.quiz.correct + ' of ' + s.quiz.total + ') on ' + shortDate(s.quiz.date),
+                'اختبار المستوى ' + Math.round(s.quiz.pct) + '٪ (' + s.quiz.correct + ' من ' + s.quiz.total + ') يوم ' + shortDate(s.quiz.date));
       } else if(c.k === 'lessons'){
         txt = L(s.lessons.done + ' of ' + s.lessons.total + ' lessons ticked', s.lessons.done + ' من ' + s.lessons.total + ' درس اتخلص');
       }
@@ -14493,6 +14506,14 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
           ? L('Two 25-min reviews of ' + s.name + ' before the exam in ' + nextExam.days + ' days.', 'مراجعتين ٢٥ دقيقة لـ' + s.name + ' قبل الامتحان بعد ' + nextExam.days + ' يوم.')
           : L('Two 25-min reviews of ' + s.name + ' this week, then redo what you got wrong.', 'مراجعتين ٢٥ دقيقة لـ' + s.name + ' الأسبوع ده، وصلّح اللي غلطت فيه.'),
         hint:L('Your last score was ' + Math.round(s.exam.pct) + '%.', 'آخر درجة كانت ' + Math.round(s.exam.pct) + '٪.')
+      };
+    }
+    if(worst.k === 'quiz'){
+      var missed = Math.max(0, (s.quiz.total || 0) - (s.quiz.correct || 0));
+      return {
+        text:L('Review the ' + missed + ' quiz question' + (missed === 1 ? '' : 's') + ' you missed in ' + s.name + ', then test again.',
+               'راجع ' + missed + ' سؤال غلطت فيهم في ' + s.name + '، وبعدها اختبر تاني.'),
+        hint:L('Last level test ' + Math.round(s.quiz.pct) + '%.', 'آخر اختبار مستوى ' + Math.round(s.quiz.pct) + '٪.')
       };
     }
     return {
@@ -14731,6 +14752,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         [{ label:L('Import timetable', 'استورد الجدول'), solid:true, onClick:function(){ if(SD.bridge && SD.bridge.openImport) SD.bridge.openImport(); } },
          { label:L('Start a focus session', 'ابدأ حصة تركيز'), onClick:function(){ startFocus('', 25); } }]
       ));
+      if(SD.quizPanel) host.appendChild(SD.quizPanel());
       return;
     }
 
@@ -14811,6 +14833,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       ));
     }
 
+    if(SD.quizPanel) host.appendChild(SD.quizPanel());
     host.appendChild(howPanel());
   }
 
@@ -14845,12 +14868,13 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var d = el('details', 'how');
     d.appendChild(el('summary', '', L('How a level is worked out', 'المستوى بيتحسب إزاي')));
     var b = el('div', 'how-body');
-    b.appendChild(document.createTextNode(L('No AI and no guesswork: four numbers from your own data, over the last 21 days.', 'مفيش AI ومفيش تخمين: أربع أرقام من بياناتك أنت، على آخر ٢١ يوم.')));
+    b.appendChild(document.createTextNode(L('No AI and no guesswork: five numbers from your own data, over the last 21 days.', 'مفيش AI ومفيش تخمين: خمس أرقام من بياناتك أنت، على آخر ٢١ يوم.')));
     var ul = el('ul');
     [
       L('Sessions (weight 3): of the timetable and private lessons already due, how many you ticked. Counts once 3 were due.', 'الحصص (وزن ٣): من الحصص اللي عدّت في الجدول والدروس الخصوصية، علّمت كام. بتتحسب من ٣ حصص وطالع.'),
       L('Focus (weight 2): minutes focused on the subject against the minutes your plan gave it.', 'التركيز (وزن ٢): الدقايق اللي ركزت فيها في المادة مقابل اللي خطتك حددتهالها.'),
       L('Exams (weight 3): your newest score for that subject, as a percentage.', 'الامتحانات (وزن ٣): آخر درجة للمادة، بالنسبة المئوية.'),
+      L('Level test (weight 3): your score on the 10-question diagnostic quiz, as a percentage. Same weight as an exam score, and a test on its own is enough to give a subject a level.', 'اختبار المستوى (وزن ٣): نتيجتك في اختبار الـ١٠ أسئلة، بالنسبة المئوية. نفس وزن درجة الامتحان، والاختبار لوحده كفاية عشان المادة تاخد مستوى.'),
       L('Lessons (weight 1): lessons ticked in your curriculum, when the subject has at least 3.', 'الدروس (وزن ١): الدروس اللي علّمتها في المنهج، لو المادة فيها ٣ دروس على الأقل.'),
       L('Strength is their weighted average (0-100). Level 5 at 85+, 4 at 70+, 3 at 55+, 2 at 40+, 1 below.', 'القوة هي المتوسط الموزون (٠-١٠٠). المستوى ٥ من ٨٥، ٤ من ٧٠، ٣ من ٥٥، ٢ من ٤٠، و١ تحت كده.'),
       L('A subject is a weak point only when it is level 1 or 2 and there is enough evidence: 4+ sessions due, an exam score, or 60+ focus minutes. Two days of data never gets a subject accused.', 'المادة تبقى نقطة ضعف بس لو مستواها ١ أو ٢ وفيه دليل كفاية: ٤ حصص عدّت، أو درجة امتحان، أو ٦٠ دقيقة تركيز. يومين بيانات مش كفاية عشان نحكم على مادة.')
@@ -14915,6 +14939,497 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
   else setTimeout(init, 0);
 })();
+</script>
+<style id="sdQuizCss">
+/* ---------- diagnostic quiz (Student intelligence) ---------- */
+.q-panel .q-list{display:flex;flex-direction:column;gap:9px}
+.q-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line-soft);border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,rgba(201,169,106,.045),rgba(201,169,106,0) 70%)}
+.q-main{min-width:0;flex:1 1 auto}
+.q-top{display:flex;align-items:center;gap:8px;min-width:0}
+.q-name{font-family:var(--serif);font-size:15px;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-meta{font-size:11px;color:var(--muted-2);margin-top:4px;line-height:1.5}
+.q-overlay .q-modal{max-width:560px}
+.q-eye{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.q-subject{font-family:var(--serif);font-size:18px;letter-spacing:.01em}
+.q-count{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+.q-bar{height:3px;background:var(--line-soft);border-radius:2px;overflow:hidden;margin:4px 0 18px}
+.q-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .28s cubic-bezier(.22,.9,.24,1)}
+.q-text{font-family:var(--serif);font-size:19px;line-height:1.55;margin:0 0 16px;letter-spacing:.005em}
+.q-opts{display:flex;flex-direction:column;gap:8px}
+.q-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:transparent;border:1px solid var(--line);border-radius:11px;padding:12px 13px;color:inherit;font-family:inherit;font-size:13.5px;line-height:1.45;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.q-opt:hover:not(:disabled){border-color:var(--gold-dim);background:rgba(201,169,106,.055)}
+.q-opt:disabled{cursor:default;opacity:1}
+.q-let{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted);flex:0 0 auto}
+.q-lab{flex:1 1 auto;min-width:0}
+.q-opt.right{border-color:rgba(107,166,124,.55);background:rgba(107,166,124,.1)}
+.q-opt.right .q-let{border-color:var(--green);color:var(--green)}
+.q-opt.wrong{border-color:rgba(196,121,107,.55);background:rgba(196,121,107,.1)}
+.q-opt.wrong .q-let{border-color:var(--red);color:var(--red)}
+.q-fb{margin-top:15px;padding:11px 13px;border-radius:11px;border:1px solid var(--line-soft);font-size:12.5px;line-height:1.6;color:var(--text)}
+.q-fb.ok{border-color:rgba(107,166,124,.42);background:rgba(107,166,124,.06)}
+.q-fb.no{border-color:rgba(196,121,107,.42);background:rgba(196,121,107,.06)}
+.q-fb b{font-weight:600;letter-spacing:.02em}
+.q-score{display:flex;align-items:baseline;gap:12px;margin:8px 0 16px}
+.q-big{font-family:var(--serif);font-size:44px;line-height:1;letter-spacing:.01em}
+.q-pct{font-size:13px;color:var(--muted);letter-spacing:.04em}
+.q-level{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px}
+.q-lv{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--muted-2);letter-spacing:.03em}
+.q-arrow{color:var(--gold);font-size:13px}
+.q-msg{font-size:13.5px;line-height:1.65;margin:0 0 8px;color:var(--text)}
+.q-note{font-size:11px;line-height:1.55;margin:0;color:var(--muted-2)}
+.q-modal .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.q-left,.q-right{display:flex;gap:8px;align-items:center}
+@media (max-width:560px){
+  .q-item{flex-wrap:wrap;gap:10px}
+  .q-item .btn{width:100%;justify-content:center}
+  .q-text{font-size:17px}
+  .q-big{font-size:36px}
+  .q-modal .modal-foot{gap:8px}
+  .q-left,.q-right{flex:1 1 auto}
+  .q-left .btn,.q-right .btn{flex:1 1 auto;justify-content:center}
+}
+</style>
+<script id="sdQuizBank">
+/* ---- quiz-bank.js : starter diagnostic bank, first-year secondary, Egyptian curriculum ---- */
+(function(){
+  var SD = window.SD = window.SD || {};
+  SD.quizBank = SD.quizBank || {};
+  var B = SD.quizBank;
+  B.physics = { lang:'ar', names:['physics','فيزياء','الفيزياء'], label:{ en:'Physics', ar:'فيزياء' }, q:[
+    { q:'وحدة قياس القوة في النظام الدولي هي:', o:['النيوتن','الجول','الواط','الباسكال'], a:0, e:'القوة تقاس بالنيوتن، والجول للشغل والطاقة.' },
+    { q:'جسم يتحرك بسرعة ثابتة في خط مستقيم، تكون عجلته:', o:['صفر','ثابتة موجبة','متزايدة','سالبة'], a:0, e:'العجلة هي معدل تغير السرعة، والسرعة الثابتة لا تتغير.' },
+    { q:'وحدة قياس العجلة هي:', o:['م/ث²','م/ث','م','نيوتن'], a:0, e:'العجلة = تغير السرعة ÷ الزمن، أي (م/ث) ÷ ث = م/ث².' },
+    { q:'جسم يتحرك بسرعة ٥ م/ث لمدة ٤ ثوانٍ، المسافة التي يقطعها:', o:['٢٠ م','٩ م','١٫٢٥ م','٤٥ م'], a:0, e:'المسافة = السرعة × الزمن = ٥ × ٤ = ٢٠ متر.' },
+    { q:'قانون نيوتن الأول: الجسم الساكن يبقى ساكناً ما لم تؤثر عليه:', o:['قوة محصلة','قوة احتكاك فقط','قوة جاذبية فقط','كتلة أخرى'], a:0, e:'الجسم يحافظ على حالته إلا إذا أثرت عليه قوة محصلة.' },
+    { q:'جسم كتلته ٢ كجم يتحرك بسرعة ٣ م/ث، طاقة حركته تساوي:', o:['٩ جول','٦ جول','١٨ جول','٣٦ جول'], a:0, e:'طاقة الحركة = ½ × الكتلة × مربع السرعة = ½ × ٢ × ٩ = ٩ جول.' },
+    { q:'قوة مقدارها ١٠ نيوتن تحرّك جسماً مسافة ٣ أمتار في اتجاه القوة، الشغل المبذول:', o:['٣٠ جول','١٣ جول','٣٫٣ جول','١٠ جول'], a:0, e:'الشغل = القوة × الإزاحة = ١٠ × ٣ = ٣٠ جول.' },
+    { q:'جسم كتلته ٤ كجم تؤثر عليه قوة تعطيه عجلة ٢ م/ث²، مقدار القوة:', o:['٨ نيوتن','٢ نيوتن','٦ نيوتن','٠٫٥ نيوتن'], a:0, e:'من قانون نيوتن الثاني: القوة = الكتلة × العجلة = ٤ × ٢ = ٨ نيوتن.' },
+    { q:'كثافة جسم كتلته ٢٠٠ جم وحجمه ١٠٠ سم³ تساوي:', o:['٢ جم/سم³','٠٫٥ جم/سم³','٢٠٠ جم/سم³','١٠٠ جم/سم³'], a:0, e:'الكثافة = الكتلة ÷ الحجم = ٢٠٠ ÷ ١٠٠ = ٢ جم/سم³.' },
+    { q:'في الحركة في اتجاه واحد، السرعة المتوسطة تساوي:', o:['المسافة الكلية ÷ الزمن الكلي','مجموع السرعات ÷ ٢','السرعة النهائية − السرعة الابتدائية','الإزاحة × الزمن'], a:0, e:'السرعة المتوسطة = المسافة الكلية التي قطعها الجسم ÷ الزمن الكلي.' }
+  ]};
+  B.chemistry = { lang:'ar', names:['chemistry','كيمياء','الكيمياء'], label:{ en:'Chemistry', ar:'كيمياء' }, q:[
+    { q:'العدد الذري لأي عنصر يساوي عدد:', o:['البروتونات','النيوترونات','مستويات الطاقة','الإلكترونات المفقودة'], a:0, e:'العدد الذري هو عدد البروتونات في نواة الذرة.' },
+    { q:'الذرة المتعادلة كهربياً يكون فيها عدد الإلكترونات:', o:['مساوياً لعدد البروتونات','أكبر من عدد البروتونات','أقل من عدد البروتونات','مساوياً لعدد النيوترونات'], a:0, e:'التعادل يعني تساوي الشحنات الموجبة والسالبة.' },
+    { q:'الرمز الكيميائي لعنصر الصوديوم هو:', o:['Na','S','So','Nd'], a:0, e:'الصوديوم Sodium ورمزه Na من اللاتينية Natrium.' },
+    { q:'صيغة مركّب الماء هي:', o:['H₂O','HO₂','H₂O₂','OH'], a:0, e:'جزيء الماء يحتوي ذرتي هيدروجين وذرة أكسجين واحدة.' },
+    { q:'المحلول الحمضي يكون الرقم الهيدروجيني له:', o:['أقل من ٧','أكبر من ٧','يساوي ٧ تماماً','يساوي صفراً دائماً'], a:0, e:'الحمض أقل من ٧، والمتعادل ٧، والقاعدة أكبر من ٧.' },
+    { q:'الغازات النبيلة توجد في الجدول الدوري في:', o:['المجموعة الثامنة عشرة (الصفرية)','المجموعة الأولى','المجموعة الثانية','المجموعة السابعة عشرة'], a:0, e:'الغازات النبيلة في المجموعة الصفرية ومستوياتها ممتلئة، فهي خاملة.' },
+    { q:'العنصر الذي عدده الذري ١١ هو:', o:['الصوديوم','الماغنسيوم','البوتاسيوم','النيون'], a:0, e:'العدد الذري ١١ يعني ١١ بروتوناً، وهو الصوديوم.' },
+    { q:'تفاعل ينتج عنه مركّب واحد من اتحاد عنصرين أو أكثر يسمى تفاعل:', o:['اتحاد (تركيب)','تحلل','إحلال بسيط','احتراق'], a:0, e:'تفاعل الاتحاد يجمع مواد أبسط في مركّب واحد.' },
+    { q:'الأيون الموجب يتكوّن عندما:', o:['تفقد الذرة إلكترونات','تكسب الذرة إلكترونات','تفقد الذرة بروتونات','تكسب الذرة نيوترونات'], a:0, e:'فقدان الإلكترونات (شحنات سالبة) يجعل الذرة موجبة.' },
+    { q:'الكتلة المولية للماء H₂O تساوي (H = ١، O = ١٦):', o:['١٨ جم/مول','١٧ جم/مول','٣٤ جم/مول','٢٠ جم/مول'], a:0, e:'٢ × ١ + ١٦ = ١٨ جم/مول.' }
+  ]};
+  B.biology = { lang:'ar', names:['biology','أحياء','الأحياء','بيولوجي'], label:{ en:'Biology', ar:'أحياء' }, q:[
+    { q:'الوحدة البنائية الأساسية لجسم الكائن الحي هي:', o:['الخلية','النسيج','العضو','الجهاز'], a:0, e:'الخلية هي أصغر وحدة قادرة على الحياة.' },
+    { q:'توجد البلاستيدات الخضراء في:', o:['الخلايا النباتية','الخلايا الحيوانية فقط','البكتيريا فقط','الفيروسات'], a:0, e:'البلاستيدات الخضراء مسؤولة عن البناء الضوئي وموجودة في النبات.' },
+    { q:'العضيّ المسؤول عن إنتاج الطاقة في الخلية هو:', o:['الميتوكوندريا','النواة','الفجوة العصارية','الجدار الخلوي'], a:0, e:'الميتوكوندريا مكان التنفس الخلوي وإنتاج الطاقة.' },
+    { q:'توجد المادة الوراثية (DNA) في الخلية أساساً في:', o:['النواة','الجدار الخلوي','الغشاء البلازمي','السيتوبلازم فقط'], a:0, e:'النواة تحمل الكروموسومات التي بها DNA.' },
+    { q:'نواتج عملية البناء الضوئي هي:', o:['جلوكوز وأكسجين','ثاني أكسيد الكربون وماء','بروتينات ودهون','أملاح وماء'], a:0, e:'النبات يصنع الجلوكوز ويطلق الأكسجين مستخدماً الضوء وثاني أكسيد الكربون والماء.' },
+    { q:'الكائنات التي تصنع غذاءها بنفسها تسمى:', o:['ذاتية التغذية','غيرية التغذية','متطفلة','محللة'], a:0, e:'ذاتية التغذية مثل النبات تبني غذاءها من مواد غير عضوية.' },
+    { q:'الجدار الخلوي في الخلية النباتية يتكوّن أساساً من:', o:['السليلوز','الكيتين','البروتين','الدهون'], a:0, e:'السليلوز مادة قوية تعطي النبات الدعامة.' },
+    { q:'الكائنات التي ليس لنواها غشاء محدد تسمى:', o:['بدائية النواة','حقيقية النواة','فطريات','طحالب'], a:0, e:'البكتيريا بدائية النواة: لا نواة محددة الغشاء.' },
+    { q:'النسيج المسؤول عن نقل الماء والأملاح من الجذر إلى الأوراق هو:', o:['الخشب','اللحاء','البشرة','الكامبيوم'], a:0, e:'الخشب ينقل الماء والأملاح صاعداً، واللحاء ينقل الغذاء.' },
+    { q:'التكاثر الذي لا يحتاج إلى فردين هو:', o:['التكاثر اللاجنسي','التكاثر الجنسي','الإخصاب الخارجي','التلقيح الخلطي'], a:0, e:'اللاجنسي يتم من فرد واحد دون إخصاب.' }
+  ]};
+})();
+
+(function(){
+  var SD = window.SD = window.SD || {};
+  SD.quizBank = SD.quizBank || {};
+  var B = SD.quizBank;
+  B.math = { lang:'ar', names:['math','maths','mathematics','رياضيات','الرياضيات','ماث'], label:{ en:'Math', ar:'رياضيات' }, q:[
+    { q:'حل المعادلة ٢س + ٣ = ١١ هو:', o:['س = ٤','س = ٧','س = ٥٫٥','س = ١٤'], a:0, e:'٢س = ١١ − ٣ = ٨، إذن س = ٤.' },
+    { q:'قيمة جا ٣٠° تساوي:', o:['١/٢','١','√٣/٢','صفر'], a:0, e:'جا ٣٠° = ١/٢، وجتا ٣٠° = √٣/٢.' },
+    { q:'المفكوك الصحيح لـ (أ + ب)² هو:', o:['أ² + ٢أب + ب²','أ² + ب²','أ² − ٢أب + ب²','٢أ + ٢ب'], a:0, e:'مربع مجموع حدين = مربع الأول + ضعف حاصل ضربهما + مربع الثاني.' },
+    { q:'مساحة مثلث قاعدته ٦ سم وارتفاعه ٤ سم تساوي:', o:['١٢ سم²','٢٤ سم²','١٠ سم²','٢٠ سم²'], a:0, e:'مساحة المثلث = ½ × القاعدة × الارتفاع = ½ × ٦ × ٤ = ١٢.' },
+    { q:'مجموعة حل المعادلة |س| = ٥ هي:', o:['{٥، −٥}','{٥}','{−٥}','{٢٥}'], a:0, e:'القيمة المطلقة تساوي ٥ للعددين ٥ و−٥.' },
+    { q:'أي الأعداد التالية أولي؟', o:['١٧','١٥','٢١','٢٧'], a:0, e:'١٧ لا يقبل القسمة إلا على ١ ونفسه، أما الباقي فمضاعفات ٣ أو ٥.' },
+    { q:'ميل المستقيم المار بالنقطتين (١، ٢) و(٣، ٦) يساوي:', o:['٢','٤','١/٢','٣'], a:0, e:'الميل = (٦ − ٢) ÷ (٣ − ١) = ٤ ÷ ٢ = ٢.' },
+    { q:'أي العلاقات التالية صحيحة دائماً؟', o:['جا²θ + جتا²θ = ١','جاθ + جتاθ = ١','جا²θ − جتا²θ = ١','جاθ ÷ جتاθ = ١'], a:0, e:'هذه المتطابقة الأساسية ناتجة من نظرية فيثاغورس في دائرة الوحدة.' },
+    { q:'مجموع قياسات زوايا أي مثلث يساوي:', o:['١٨٠°','٩٠°','٣٦٠°','٢٧٠°'], a:0, e:'مجموع زوايا المثلث ١٨٠ درجة.' },
+    { q:'إذا كان ٣س − ٦ = ٠ فإن س تساوي:', o:['٢','−٢','٣','٦'], a:0, e:'٣س = ٦، إذن س = ٢.' }
+  ]};
+  B.english = { lang:'en', names:['english','إنجليزي','الانجليزي','الإنجليزية','لغة إنجليزية','انجليزي'], label:{ en:'English', ar:'إنجليزي' }, q:[
+    { q:'She ____ to school every day.', o:['goes','go','going','gone'], a:0, e:'Present simple with he/she/it adds -es: she goes.' },
+    { q:'I have lived here ____ 2019.', o:['since','for','from','during'], a:0, e:'"Since" marks the starting point; "for" would need a length of time.' },
+    { q:'The past simple of "study" is:', o:['studied','studyed','studed','studying'], a:0, e:'A verb ending in consonant + y changes y to i before -ed.' },
+    { q:'If it rains, we ____ at home.', o:['will stay','stayed','would stayed','staying'], a:0, e:'First conditional: if + present simple, then will + base verb.' },
+    { q:'He is taller ____ his brother.', o:['than','then','that','as'], a:0, e:'Comparative adjectives take "than".' },
+    { q:'The plural of "child" is:', o:['children','childs','childes','childrens'], a:0, e:'"Child" has an irregular plural: children.' },
+    { q:'They ____ watching TV when I arrived.', o:['were','was','are','been'], a:0, e:'Past continuous with "they" takes "were".' },
+    { q:'She is good ____ maths.', o:['at','in','on','for'], a:0, e:'The fixed phrase is "good at" something.' },
+    { q:'This is the man ____ helped me.', o:['who','which','whose','whom'], a:0, e:'"Who" is the relative pronoun for a person acting as subject.' },
+    { q:'I ____ my homework yet.', o:["haven't finished",'didn\'t finish','don\'t finish','am not finishing'], a:0, e:'"Yet" with present perfect: have/has + not + past participle.' }
+  ]};
+  B.arabic = { lang:'ar', names:['arabic','عربي','العربي','لغة عربية','اللغة العربية','عربية'], label:{ en:'Arabic', ar:'لغة عربية' }, q:[
+    { q:'الفاعل في جملة «كتب الطالبُ الدرسَ» هو:', o:['الطالب','الدرس','كتب','ضمير مستتر'], a:0, e:'الفاعل هو من قام بالفعل، وهو «الطالب» مرفوع بالضمة.' },
+    { q:'المفعول به في جملة «قرأ محمدٌ الكتابَ» هو:', o:['الكتاب','محمد','قرأ','لا يوجد مفعول'], a:0, e:'المفعول به هو ما وقع عليه الفعل، وهو «الكتاب» منصوب.' },
+    { q:'جمع كلمة «كتاب» هو:', o:['كتب','كتابات','أكتاب','كتائب'], a:0, e:'«كتب» جمع تكسير للكلمة «كتاب».' },
+    { q:'نوع جملة «العلمُ نورٌ» هو:', o:['جملة اسمية','جملة فعلية','شبه جملة','جملة شرطية'], a:0, e:'بدأت باسم، فهي جملة اسمية (مبتدأ وخبر).' },
+    { q:'نوع جملة «يذاكر الطالبُ دروسَه» هو:', o:['جملة فعلية','جملة اسمية','جملة استفهامية','جملة نداء'], a:0, e:'بدأت بفعل، فهي جملة فعلية (فعل وفاعل ومفعول به).' },
+    { q:'همزة كلمة «أحمد» هي همزة:', o:['قطع','وصل','مد','تخفيف'], a:0, e:'تُنطق الهمزة في أول الكلام ووسطه، فهي همزة قطع.' },
+    { q:'ضد كلمة «الكرم» هو:', o:['البخل','الجود','السخاء','العطاء'], a:0, e:'البخل عكس الكرم، أما الجود والسخاء فمرادفان له.' },
+    { q:'«لم» أداة:', o:['جزم','نصب','جر','استفهام'], a:0, e:'«لم» تجزم الفعل المضارع وتقلبه إلى معنى الماضي.' },
+    { q:'اسم الفاعل من الفعل «كتب» هو:', o:['كاتب','مكتوب','كتابة','مكتب'], a:0, e:'اسم الفاعل على وزن فاعل: كاتب. و«مكتوب» اسم مفعول.' },
+    { q:'مفرد كلمة «تلاميذ» هو:', o:['تلميذ','تلميذة','تالميذ','مِتلمذ'], a:0, e:'«تلاميذ» جمع تكسير، ومفرده «تلميذ».' }
+  ]};
+})();
+
+</script>
+<script id="sdQuizJs">
+/* ---- features-quiz.js ---- */
+/* ================= diagnostic quiz per subject =================
+   A short, rules-based test: 10 multiple-choice questions from a fixed bank,
+   one at a time, immediate feedback, then a score that feeds the same level
+   calculation the Intelligence page already uses.
+
+   THE WEIGHT: the level is a weighted average of the signals that have data
+   (see features-intelligence.js). The quiz enters as
+       Quiz  - weight 3  - the score as a percentage
+   alongside Sessions (3), Focus (2), Exams (3) and Lessons (1). It carries the
+   same weight as an exam score because it measures the same thing: what you can
+   answer on the subject, not how much time you put in. A quiz on its own is
+   enough to give a subject a level, so a student with no timetable yet still
+   sees where they stand.
+
+   Storage: studydesk.quiz.v1, the newest result per subject plus a short
+   history. It goes through SD.write, so it lands in the same per-user store as
+   the rest of the data (local account copy and the cloud document), and a
+   guest keeps it on the device the same way. No network call, no AI, no push.
+*/
+(function(){
+  var SD = window.SD;
+  if(!SD || !SD.el) return;
+
+  var KEY = 'studydesk.quiz.v1', N = 10, MAXH = 30;
+  var LETTERS = { en:['A','B','C','D'], ar:['أ','ب','ج','د'] };
+
+  function L(en, ar){ return (SD.lang && SD.lang() === 'ar') ? ar : en; }
+  function el(tag, cls, text){ return SD.el(tag, cls, text); }
+  function norm(s){
+    return String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  /* ---------- the bank ---------- */
+  function bankFor(name){
+    var n = norm(name), B = SD.quizBank || {};
+    for(var k in B){
+      var b = B[k];
+      if(!b || !b.q || !b.q.length) continue;
+      if(norm(b.label.en) === n || norm(b.label.ar) === n) return { id:k, b:b };
+      for(var i = 0; i < b.names.length; i++) if(norm(b.names[i]) === n) return { id:k, b:b };
+    }
+    return null;
+  }
+  function bankList(){
+    var B = SD.quizBank || {}, out = [];
+    for(var k in B) if(B[k] && B[k].q && B[k].q.length) out.push({ id:k, b:B[k] });
+    return out;
+  }
+
+  /* ---------- stored results ---------- */
+  function read(){
+    var d = SD.read(KEY, null);
+    if(!d || typeof d !== 'object' || !d.latest || typeof d.latest !== 'object') d = { v:1, latest:{}, history:[] };
+    if(!Array.isArray(d.history)) d.history = [];
+    return d;
+  }
+  function latestFor(name){ var d = read(); return d.latest[norm(name)] || null; }
+  function latestList(){
+    var d = read(), out = [];
+    for(var k in d.latest){ var r = d.latest[k]; if(r && r.subject) out.push(r); }
+    return out;
+  }
+  function saveResult(name, bankId, correct, total, lang){
+    var d = read(), k = norm(name), pct = Math.round(correct / total * 100);
+    var rec = { subject:String(name || '').trim(), key:k, bank:bankId, correct:correct, total:total,
+      pct:pct, date:SD.iso(new Date()), at:new Date().toISOString(), lang:lang || '' };
+    d.latest[k] = rec;
+    d.history.push({ subject:rec.subject, bank:bankId, correct:correct, total:total, pct:pct, date:rec.date });
+    if(d.history.length > MAXH) d.history = d.history.slice(-MAXH);
+    SD.write(KEY, d);
+    return rec;
+  }
+
+  /* ---------- levels, read from the one rule in the Intelligence module ---------- */
+  function levelName(lv){
+    if(lv === 5) return L('Excellent', 'ممتاز');
+    if(lv === 4) return L('Strong', 'قوي');
+    if(lv === 3) return L('Steady', 'ثابت');
+    if(lv === 2) return L('Building', 'بيتبني');
+    if(lv === 1) return L('Needs work', 'محتاج شغل');
+    return L('No level yet', 'لسه مفيش مستوى');
+  }
+  function levelOfSubject(name){
+    try {
+      var a = SD.intel.analyse(), k = norm(name);
+      for(var i = 0; i < a.subjects.length; i++){
+        var s = a.subjects[i];
+        if(s.key === k) return { level:s.rated ? s.level : 0, strength:s.strength };
+      }
+    } catch(e){}
+    return { level:0, strength:null };
+  }
+  SD.quiz = { bank:bankFor, latest:latestFor, all:latestList, save:saveResult, KEY:KEY };
+
+  /* ---------- the entry, one row per subject ---------- */
+  function shortDate(iso){ var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return p ? (p[3] + '/' + p[2]) : (iso || ''); }
+  function arNum(n){
+    if(!SD.lang || SD.lang() !== 'ar') return String(n);
+    return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+  }
+
+  function quizRow(name){
+    var last = latestFor(name), lv = levelOfSubject(name);
+    var row = el('div', 'q-item');
+    var main = el('div', 'q-main');
+    var top = el('div', 'q-top');
+    top.appendChild(el('span', 'q-name', name));
+    if(lv.level) top.appendChild(el('span', 'lv-badge l' + lv.level, arNum(lv.level)));
+    main.appendChild(top);
+    main.appendChild(el('div', 'q-meta', last
+      ? L('Last test ' + last.correct + ' of ' + last.total + ' (' + last.pct + '%) on ' + shortDate(last.date),
+          'آخر اختبار ' + arNum(last.correct) + ' من ' + arNum(last.total) + ' (' + arNum(last.pct) + '٪) يوم ' + arNum(shortDate(last.date)))
+      : L('Not tested yet', 'لسه متختبرتش')));
+    row.appendChild(main);
+    var btn = el('button', 'btn ' + (last ? 'quiet' : 'solid') + ' sm', last ? L('Test again', 'اختبر تاني') : L('Check my level', 'اختبر مستواك'));
+    btn.type = 'button';
+    btn.addEventListener('click', function(){ startQuiz(name); });
+    row.appendChild(btn);
+    return row;
+  }
+
+  function quizPanel(){
+    var names = [];
+    try {
+      SD.intel.analyse().subjects.forEach(function(s){ names.push(s.name); });
+    } catch(e){}
+    if(!names.length) names = bankList().map(function(e){ return e.b.label[(SD.lang && SD.lang() === 'ar') ? 'ar' : 'en']; });
+    names = names.filter(function(n){ return !!bankFor(n); });
+
+    var p = el('div', 'panel q-panel');
+    var head = el('div', 'panel-head');
+    var info = el('div');
+    info.appendChild(el('h2', '', L('Check your level', 'اختبر مستواك')));
+    info.appendChild(el('div', 'sub', L('Ten questions, one at a time, each answer explained. The score moves that subject\'s level.',
+      'عشرة أسئلة، سؤال ورا سؤال، وكل إجابة بتتشرح على طول. النتيجة بتحرّك مستوى المادة.')));
+    head.appendChild(info);
+    head.appendChild(el('span', 'pill gold', L('10 questions', '١٠ أسئلة')));
+    p.appendChild(head);
+    if(!names.length){
+      p.appendChild(el('div', 'empty-line', L('No question bank matches your subjects yet.', 'لسه مفيش بنك أسئلة بيطابق موادك.')));
+      return p;
+    }
+    var box = el('div', 'q-list');
+    names.forEach(function(n){ box.appendChild(quizRow(n)); });
+    p.appendChild(box);
+    return p;
+  }
+
+  /* ---------- the quiz itself ---------- */
+  var state = null;
+
+  function shuffle(a){
+    a = a.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function build(name){
+    var hit = bankFor(name);
+    if(!hit) return null;
+    var qs = hit.b.q.slice(0, N).map(function(q){
+      var opts = q.o.map(function(t, i){ return { t:t, ok:i === q.a }; });
+      return { q:q.q, e:q.e, opts:shuffle(opts) };
+    });
+    return { subject:name, id:hit.id, lang:hit.b.lang, qs:shuffle(qs), idx:0, correct:0, picked:-1, answered:false, saved:null };
+  }
+
+  function ensureOverlay(){
+    var o = SD.$('qOverlay');
+    if(o) return o;
+    o = el('div', 'overlay q-overlay');
+    o.id = 'qOverlay';
+    o.hidden = true;
+    var m = el('div', 'modal q-modal');
+    m.id = 'qModal';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-label', L('Level test', 'اختبار المستوى'));
+    o.appendChild(m);
+    o.addEventListener('click', function(ev){ if(ev.target === o) closeQuiz(); });
+    document.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape' && o && !o.hidden) closeQuiz();
+    });
+    document.body.appendChild(o);
+    return o;
+  }
+  function closeQuiz(){
+    var o = SD.$('qOverlay');
+    if(o) o.hidden = true;
+    state = null;
+    if(SD.intel && SD.intel.render) SD.intel.render();
+  }
+  function startQuiz(name){
+    var q = build(name);
+    if(!q){ SD.toast(L('No question bank for this subject yet.', 'لسه مفيش بنك أسئلة للمادة دي.')); return; }
+    state = q;
+    var o = ensureOverlay();
+    o.hidden = false;
+    paint();
+  }
+
+  function answer(i){
+    if(!state || state.answered) return;
+    state.picked = i;
+    state.answered = true;
+    if(state.qs[state.idx].opts[i] && state.qs[state.idx].opts[i].ok) state.correct++;
+    paint();
+  }
+
+  function paint(){
+    var m = SD.$('qModal');
+    if(!m || !state) return;
+    m.replaceChildren();
+    if(state.idx >= state.qs.length){ finish(); return; }
+
+    var q = state.qs[state.idx];
+    var head = el('div', 'modal-head');
+    var box = el('div');
+    var eye = el('div', 'q-eye');
+    eye.appendChild(el('span', 'q-subject', state.subject));
+    eye.appendChild(el('span', 'q-count', L('Question ' + (state.idx + 1) + ' of ' + state.qs.length,
+      'سؤال ' + arNum(state.idx + 1) + ' من ' + arNum(state.qs.length))));
+    box.appendChild(eye);
+    head.appendChild(box);
+    var x = el('button', 'x', '✕');
+    x.type = 'button';
+    x.title = L('Close', 'إغلاق');
+    x.setAttribute('aria-label', L('Close', 'إغلاق'));
+    x.addEventListener('click', closeQuiz);
+    head.appendChild(x);
+    m.appendChild(head);
+
+    var bar = el('div', 'q-bar'), fill = el('i');
+    fill.style.width = Math.round((state.idx + (state.answered ? 1 : 0)) / state.qs.length * 100) + '%';
+    bar.appendChild(fill);
+    m.appendChild(bar);
+
+    var qDir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    var qt = el('p', 'q-text', q.q);
+    qt.setAttribute('dir', qDir);
+    m.appendChild(qt);
+
+    var list = el('div', 'q-opts');
+    var letters = LETTERS[state.lang === 'ar' ? 'ar' : 'en'];
+    q.opts.forEach(function(op, i){
+      var b = el('button', 'q-opt');
+      b.type = 'button';
+      b.setAttribute('dir', qDir);
+      b.appendChild(el('span', 'q-let', letters[i] || ''));
+      b.appendChild(el('span', 'q-lab', op.t));
+      if(state.answered){
+        b.disabled = true;
+        if(op.ok) b.classList.add('right');
+        else if(i === state.picked) b.classList.add('wrong');
+      } else {
+        b.addEventListener('click', function(){ answer(i); });
+      }
+      list.appendChild(b);
+    });
+    m.appendChild(list);
+
+    if(state.answered){
+      var ok = !!(q.opts[state.picked] && q.opts[state.picked].ok);
+      var fb = el('div', 'q-fb ' + (ok ? 'ok' : 'no'));
+      fb.appendChild(el('b', '', ok ? L('Correct', 'صح') : L('Not quite', 'مش صح')));
+      fb.appendChild(el('span', '', ' ' + q.e));
+      m.appendChild(fb);
+      var foot = el('div', 'modal-foot');
+      var right = el('div', 'q-right');
+      var next = el('button', 'btn solid', state.idx === state.qs.length - 1 ? L('See my score', 'شوف النتيجة') : L('Next question', 'السؤال اللي بعده'));
+      next.type = 'button';
+      next.addEventListener('click', function(){ state.idx++; state.picked = -1; state.answered = false; paint(); });
+      right.appendChild(next);
+      foot.appendChild(right);
+      m.appendChild(foot);
+    }
+  }
+
+  function finish(){
+    var m = SD.$('qModal');
+    if(!m || !state) return;
+    if(!state.saved){
+      var before = levelOfSubject(state.subject);
+      state.before = before;
+      state.saved = saveResult(state.subject, state.id, state.correct, state.qs.length, state.lang);
+      state.after = levelOfSubject(state.subject);
+      if(SD.intel && SD.intel.render) SD.intel.render();
+    }
+    var rec = state.saved, before2 = state.before, after = state.after;
+    m.replaceChildren();
+
+    var head = el('div', 'modal-head');
+    var box = el('div');
+    var eye = el('div', 'q-eye');
+    eye.appendChild(el('span', 'q-subject', state.subject));
+    eye.appendChild(el('span', 'q-count', L('Result', 'النتيجة')));
+    box.appendChild(eye);
+    head.appendChild(box);
+    var x = el('button', 'x', '✕');
+    x.type = 'button';
+    x.title = L('Close', 'إغلاق');
+    x.addEventListener('click', closeQuiz);
+    head.appendChild(x);
+    m.appendChild(head);
+
+    var score = el('div', 'q-score');
+    score.appendChild(el('div', 'q-big', L(rec.correct + ' / ' + rec.total, arNum(rec.correct) + ' من ' + arNum(rec.total))));
+    score.appendChild(el('div', 'q-pct', L(rec.pct + '%', arNum(rec.pct) + '٪')));
+    m.appendChild(score);
+
+    var lv = el('div', 'q-level');
+    var was = el('span', 'q-lv');
+    was.appendChild(el('span', 'lbl', L('Level before', 'المستوى قبل')));
+    was.appendChild(el('span', 'lv-badge' + (before2.level ? ' l' + before2.level : ''), before2.level ? arNum(before2.level) : '·'));
+    lv.appendChild(was);
+    lv.appendChild(el('span', 'q-arrow', '→'));
+    var now = el('span', 'q-lv');
+    now.appendChild(el('span', 'lbl', L('Now', 'دلوقتي')));
+    now.appendChild(el('span', 'lv-badge' + (after.level ? ' l' + after.level : ''), after.level ? arNum(after.level) : '·'));
+    lv.appendChild(now);
+    m.appendChild(lv);
+
+    var pct = rec.pct;
+    var msg = pct >= 85 ? L('Strong grasp of this subject. Keep the level by staying on the sessions.', 'مستواك قوي في المادة دي. حافظ عليه بحصصك.')
+      : pct >= 70 ? L('Solid. A couple of gaps to close, and the level follows.', 'مستوى كويس. فيه كام فجوة تتقفل والمستوى هيعلى.')
+      : pct >= 55 ? L('Half the ground is there. Review what you missed and test again.', 'نص الطريق واضح. راجع اللي غلطت فيه واختبر تاني.')
+      : L('Start with the basics: review the questions you missed, then take the test again.', 'ابدأ من الأساسيات: راجع الأسئلة اللي غلطت فيها وبعدها أعد الاختبار.');
+    m.appendChild(el('p', 'q-msg', msg));
+    m.appendChild(el('p', 'q-note', L('Saved to your account, and the level in Student intelligence now includes it.',
+      'اتسجلت في بياناتك، والمستوى في ذكاء الطالب بقى شاملها.')));
+
+    var foot = el('div', 'modal-foot');
+    var left = el('div', 'q-left');
+    var again = el('button', 'btn quiet', L('Test again', 'اختبر تاني'));
+    again.type = 'button';
+    again.addEventListener('click', function(){ startQuiz(state.subject); });
+    left.appendChild(again);
+    foot.appendChild(left);
+    var right = el('div', 'q-right');
+    var done = el('button', 'btn solid', L('Done', 'تمام'));
+    done.type = 'button';
+    done.addEventListener('click', closeQuiz);
+    right.appendChild(done);
+    foot.appendChild(right);
+    m.appendChild(foot);
+  }
+
+  SD.quizPanel = quizPanel;
+  SD.startQuiz = startQuiz;
+})();
+
 </script>
 </body>
  </html>
