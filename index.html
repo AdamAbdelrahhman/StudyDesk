@@ -18968,7 +18968,31 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       var b = t.subjects[k];
       if(loose(b.name_en) === n || loose(b.name_ar) === n) return { id:k, b:b, grade:c.grade, term:c.term };
     }
+    /* a subject the student added with their own short name ("Math", "رياضيات",
+       "Physics"): map it to the book of that subject, in the language they named it in */
+    var ids = aliasIds(name), arName = /[\u0600-\u06ff]/.test(String(name || ''));
+    for(var a = 0; a < ids.length; a++){
+      var cand = arName ? ids[a].slice() : ids[a].slice().reverse();
+      for(var z = 0; z < cand.length; z++){
+        if(t.subjects[cand[z]]) return { id:cand[z], b:t.subjects[cand[z]], grade:c.grade, term:c.term };
+      }
+    }
     return null;
+  }
+  /* short subject names -> candidate book ids, most specific first */
+  function aliasIds(name){
+    var n = loose(name);
+    var table = [
+      [['math','maths','mathematics','رياضيات','رياضه','ماث'], ['math-in-arabic','math-in-english']],
+      [['english','انجليزي','الانجليزي','انجليزيه','اللغه الانجليزيه','لغة انجليزية'], ['english-first-foreign-language','english-second-foreign-language']],
+      [['programming','programming and artificial intelligence','ict','برمجه','البرمجه','برمجه والذكاء الاصطناعي','البرمجه والذكاء الاصطناعي','الذكاء الاصطناعي','حاسب الي'], ['programming-and-artificial-intelligence-in-arabic','programming-and-artificial-intelligence-in-english']],
+      [['science','sciences','integrated sciences','علوم','العلوم','العلوم المتكامله','علوم متكامله'], ['integrated-sciences-in-arabic','integrated-sciences-in-english']],
+      [['philosophy','logic','فلسفه','الفلسفه','منطق','المنطق','الفلسفه والمنطق'], ['philosophy-and-logic']]
+    ];
+    for(var i = 0; i < table.length; i++){
+      if(table[i][0].indexOf(n) >= 0) return table[i][1];
+    }
+    return [];
   }
   function hasChapters(name){ var h = chapterBank(name); return !!(h && h.b.chapters && h.b.chapters.length); }
 
