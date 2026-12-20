@@ -19803,6 +19803,22 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     host.appendChild(badges);
   }
 
+  /* ---------- the one visible sign that the app is running offline ---------- */
+  function paintNet(){
+    var host = document.querySelector('.top-actions');
+    if(!host) return;
+    var pill = document.getElementById('sdNetPill');
+    if(navigator.onLine){ if(pill) pill.remove(); return; }
+    if(!pill){
+      pill = el('span', 'sd-net', '');
+      pill.id = 'sdNetPill';
+      pill.title = L('No connection. Everything you change is kept on this device and syncs when it is back.',
+        'مفيش نت. أي حاجة تعدلها محفوظة على الجهاز وهتتزامن أول ما يرجع.');
+      host.insertBefore(pill, host.lastElementChild || null);
+    }
+    pill.textContent = L('Offline', 'أوفلاين');
+  }
+
   SD.game = {
     xp:function(){ return totalXp(sync()); },
     level:function(){ return levelOf(totalXp(sync())); },
@@ -19823,6 +19839,9 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     var prevLang = SD.onLangChange;
     SD.onLangChange = function(){ if(prevLang) prevLang(); render(); };
     ['studydesk-sync', 'studydesk-workspace'].forEach(function(ev){ document.addEventListener(ev, function(){ render(); }); });
+    window.addEventListener('online', paintNet);
+    window.addEventListener('offline', paintNet);
+    paintNet();
     render();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); });
@@ -20075,8 +20094,8 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 .mk-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .mk-subject{font-family:var(--serif);font-size:14px;letter-spacing:.01em}
 .mk-where{font-size:10.5px;color:var(--muted-2)}
-.mk-q{font-size:13px;line-height:1.6;color:var(--text)}
-.mk-e{font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:6px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft)}
+.mk-q{font-size:13px;line-height:1.6;color:var(--text);text-align:start}
+.mk-e{font-size:11.5px;line-height:1.6;color:var(--muted);margin-top:6px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft);text-align:start}
 .mk-foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:10px;letter-spacing:.04em;color:var(--muted-2)}
 .mk-wrong{color:var(--red)}
 .mk-right{color:var(--green)}
@@ -20087,14 +20106,16 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 .q-mistake-lab{font-size:11.5px;color:var(--muted)}
 .q-timer{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--gold-bright)}
 .q-timer.low{color:var(--red)}
-.q-missed{margin-top:16px}
+.q-missed{margin-top:16px;max-height:min(38vh,340px);overflow:auto;overscroll-behavior:contain;padding-inline-end:4px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 14px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 14px),transparent 100%)}
 .q-miss{padding:11px 0;border-top:1px solid var(--line-soft)}
 .q-miss:first-of-type{border-top:0;padding-top:2px}
-.q-miss-q{font-size:12.5px;line-height:1.55;color:var(--text)}
+.q-miss-q{font-size:12.5px;line-height:1.55;color:var(--text);text-align:start}
 .q-miss-r{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px}
 .q-miss-r b{color:var(--green);font-weight:600}
 .q-miss-p{color:var(--muted-2);font-size:10.5px}
-.q-miss-e{font-size:11px;line-height:1.6;color:var(--muted);margin-top:5px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft)}
+.q-miss-e{font-size:11px;line-height:1.6;color:var(--muted);margin-top:5px;padding-inline-start:9px;border-inline-start:1px solid var(--line-soft);text-align:start}
 
 /* ---------- points and levels ---------- */
 .xp-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -20122,6 +20143,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 .xp-bwrap{display:flex;gap:7px;flex-wrap:wrap}
 .xp-badge{font-size:10.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-soft);color:var(--muted-2);white-space:nowrap}
 .xp-badge.on{color:var(--gold-bright);border-color:var(--gold-dim);background:rgba(201,169,106,.07)}
+.sd-net{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;border:1px solid rgba(196,121,107,.42);
+  color:#C4796B;font-size:9px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;line-height:1}
+.sd-net::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.85}
+html[dir="rtl"] .sd-net{letter-spacing:0;text-transform:none;font-size:9.5px}
 
 /* ---------- quick exam ---------- */
 #sdExamPanel .ex-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
@@ -20137,6 +20162,15 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   .ex-lbl{flex-basis:100%}
   .mk-src{max-width:100%}
   .xp-top{gap:11px}
+}
+/* on a laptop the new panels keep a readable column instead of stretching a
+   phone layout across the whole screen */
+@media (min-width:901px){
+  #sdExamBody{max-width:720px}
+  #sdExamBody .ex-row .field{max-width:340px;flex:0 1 340px}
+  #sdGameBody{max-width:780px}
+  .mk-summary,.mk-chips,.mk-list{max-width:920px}
+  .q-overlay .q-modal{max-width:640px}
 }
 
 </style>
