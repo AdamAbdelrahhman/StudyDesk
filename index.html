@@ -12164,7 +12164,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261223-2145';
+  var BUILD_ID = '20261223-2255';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
@@ -13267,6 +13267,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     lastTick: 0, hiddenAt: 0, lastReport: null, lastSaved: false, awayEnded: null
   };
   var SESSION_KEY = 'studydesk.focus.session.v1';
+  /* The session lives in storage, so the app may reload the page for a new
+     build even while one is running: the fresh page picks it up from here. The
+     native side reads this to know it can stop deferring the reload. */
+  window.SD_PERSISTENT_SESSION = true;
   /* Notification ids are partitioned: lesson reminders own 0x53xxxxxx
      (reminder-schedule.js), the focus alarm and the daily plan sit in their own
      ranges, so cancelling one kind never touches another. */
@@ -13554,7 +13558,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     };
   }
   function saveRecord(rec){
-    if(rec.focused < 30) return false;
+    /* A session that reached its planned end is always part of the history,
+       whatever the clock did to the focus figure; only a session he ended
+       himself in the first half minute is dropped as noise. */
+    if(rec.focused < 30 && !rec.done) return false;
     var all = readAll();
     all.push(rec);
     writeAll(all);
