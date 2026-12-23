@@ -89,9 +89,15 @@ def proof_result(tag_text):
 
 
 def foreground():
-    out = adb("shell", "dumpsys", "activity", "activities")
-    for line in out.splitlines():
-        if "mResumedActivity" in line and PKG in line:
+    """True when our activity is the one on screen. API 34 reports it in a few
+    different places, so check the focused window and the resumed activity."""
+    window = adb("shell", "dumpsys", "window", "windows")
+    for line in window.splitlines():
+        if "mCurrentFocus" in line and PKG in line:
+            return True
+    activity = adb("shell", "dumpsys", "activity", "activities")
+    for line in activity.splitlines():
+        if ("ResumedActivity" in line or "mFocusedApp" in line) and PKG in line:
             return True
     return False
 
