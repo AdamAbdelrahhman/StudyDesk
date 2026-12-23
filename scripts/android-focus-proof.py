@@ -248,6 +248,32 @@ def main():
           (ok_minutes.group(0) if ok_minutes else "no focused field"))
     check("the timer is not left running", '"state":"running"' not in result, result[:200])
 
+    # ------------------------------------------- away far past the end
+    # Adam's shape: a session that ran out long before he came back must be
+    # recorded as the time it covered, with no drift and no breaks.
+    log("== a one minute session, then four minutes away past its end")
+    adb("logcat", "-c")
+    launch(["--es", "studydesk_proof", "focus:1"])
+    text = wait_log("StudyDeskProof", "RESULT", 180)
+    check("the one minute session started", "focus-started:1" in proof_result(text), proof_result(text))
+    time.sleep(4)
+    check("the app is closed for the long-away case", kill_app())
+    time.sleep(240)
+    adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
+        "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/.MainActivity")
+    time.sleep(12)
+    adb("logcat", "-c")
+    launch(["--ez", "studydesk_proof_state", "true"])
+    text = wait_log("StudyDeskProof", "RESULT", 120)
+    result = proof_result(text)
+    save("logcat-long-away.txt", text)
+    log("state after four minutes away: " + result[:300])
+    check("the long-away session is recorded", '"planned":1' in result, result[:200])
+    check("it counts the minute it covered as focus", '"focused":60' in result, result[:200])
+    check("nothing is charged as drift", '"drift":0' in result, result[:200])
+    check("one session is not eight breaks", '"breaks":0' in result, result[:200])
+    check("it is not thrown away as too short", '"done":true' in result, result[:200])
+
     # ---------------------------------------------------------------- lesson
     log("== lesson reminder: a lesson %d minutes out, 10-minute lead" % LESSON_MIN)
     adb("logcat", "-c")
