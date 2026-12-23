@@ -129,7 +129,12 @@ def main():
     log("== installing")
     log(adb("install", "-r", "app-debug.apk").strip())
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-    adb("shell", "appops", "set", PKG, "SCHEDULE_EXACT_ALARM", "allow")
+    # Exact alarms are left as Android ships them: denied for an app like this
+    # on Android 14+, which is the state Adam's phone is in. The reminders must
+    # still be scheduled and still arrive (inexact, minutes late at worst).
+    adb("shell", "appops", "set", PKG, "SCHEDULE_EXACT_ALARM", "deny")
+    exact_state = adb("shell", "appops", "get", PKG, "SCHEDULE_EXACT_ALARM").strip()
+    log("exact alarm permission: " + exact_state)
     adb("logcat", "-c")
     adb("shell", "am", "force-stop", PKG)
     time.sleep(2)
@@ -231,6 +236,8 @@ def main():
     pending = [l for l in alarms.splitlines() if PKG in l and "RTC" in l]
     check("the lesson reminder is registered with Android", bool(pending),
           (pending[0].strip() if pending else "no RTC alarm"))
+    check("reminders are scheduled with exact alarms denied (Android's default)",
+          "deny" in exact_state, exact_state)
 
     log("== closing the app before the reminder")
     check("app process is gone before the reminder", kill_app())
