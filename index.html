@@ -12164,7 +12164,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261223-2100';
+  var BUILD_ID = '20261223-2145';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
@@ -13460,14 +13460,14 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
      matters, and the only moment it is clearly about this timer. A refusal is
      respected: the alarm then only rings while the app is open. */
   var ASKED_KEY = 'sd.android.notif.asked.v1';
-  function askForNotifications(){
+  function askForNotifications(force){
     var p = notificationsPlugin();
     if(!p) return Promise.resolve('unsupported');
     return Promise.resolve(p.checkPermissions()).then(function(state){
       if(state && state.display === 'granted') return 'granted';
       var asked = false;
       try { asked = localStorage.getItem(ASKED_KEY) === '1'; } catch(e){}
-      if(asked) return (state && state.display) || 'denied';
+      if(asked && !force) return (state && state.display) || 'denied';
       try { localStorage.setItem(ASKED_KEY, '1'); } catch(e){}
       return Promise.resolve(p.requestPermissions()).then(function(res){
         var display = (res && res.display) || 'denied';
@@ -14121,7 +14121,11 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       var preference=override || prefs(), workspace=key();
       var display=(await p.checkPermissions()).display;
       var exact=p.checkExactNotificationSetting ? (await p.checkExactNotificationSetting()).exact_alarm : 'granted';
-      var channelId=preference.enabled && display==='granted' && exact==='granted' ? await ensureChannel(p,preference.sound) : null;
+      /* Exact timing is a precision upgrade, not a requirement: when Android
+         refuses exact alarms the plugin schedules an inexact one, which lands a
+         few minutes late at worst. Gating on it meant a phone that had never
+         granted it scheduled nothing at all. */
+      var channelId=preference.enabled && display==='granted' ? await ensureChannel(p,preference.sound) : null;
       var rows=SD.bridge.sessions ? SD.bridge.sessions() : SD.bridge.lessons();
       var plan=channelId ? core.plan(rows,preference,SD.lang(),null,channelId) : [];
       var signature=JSON.stringify([workspace,exact,plan]);
@@ -14478,13 +14482,25 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       if(ls.enabled){
         var stateNote=el('p','set-note'); box.appendChild(stateNote);
         var exact=el('button','btn quiet',L2('Allow exact timing in Android','اسمح بالتوقيت الدقيق في أندرويد'));exact.type='button';exact.hidden=true;
+        var allow=el('button','btn solid',L2('Allow notifications','اسمح بالإشعارات'));allow.type='button';allow.hidden=true;
         function statusAlarms(state){
           exact.hidden=state.exact!=='denied';
-          stateNote.textContent=state.display!=='granted' ? L2('Notifications are off in Android settings.', 'الإشعارات مقفولة من إعدادات أندرويد.')
-            : state.exact==='denied' ? L2('Allow exact timing in Android before lesson reminders can run.', 'اسمح بالتوقيت الدقيق في أندرويد عشان تذكير الحصص يشتغل.')
+          allow.hidden=state.display==='granted';
+          stateNote.textContent=state.display!=='granted'
+            ? L2('Android is blocking StudyDesk notifications, so nothing can arrive. Allow them here.', 'أندرويد قافل إشعارات ستادي ديسك، فمفيش حاجة هتوصل. اسمح بها من هنا.')
+            : state.exact==='denied' ? L2('Reminders are on. Android may deliver them a few minutes late until you allow exact timing.', 'التذكيرات شغالة. أندرويد ممكن يوصّلها متأخرة كام دقيقة لحد ما تسمح بالتوقيت الدقيق.')
             : L2('Scheduled for the next 30 days: ','مواعيد التذكير في الـ٣٠ يوم الجايين: ')+state.count;
         }
+        allow.addEventListener('click',function(){
+          askForNotifications(true).then(function(display){
+            lessonAlarms.update().then(statusAlarms).catch(function(){});
+            SD.toast(display==='granted'
+              ? L2('Notifications are on','الإشعارات شغالة')
+              : L2('Android has this blocked. Open Settings, Apps, StudyDesk, Notifications and allow it there.','أندرويد قافلها. افتح الإعدادات، التطبيقات، ستادي ديسك، الإشعارات واسمح بها من هناك.'));
+          });
+        });
         exact.addEventListener('click',function(){lessonAlarms.openExact().then(statusAlarms).catch(function(){});});
+        box.appendChild(allow);
         box.appendChild(exact);
         lessonAlarms.update().then(statusAlarms).catch(function(){stateNote.textContent=L2('Could not check scheduled reminders.','معرفناش نراجع مواعيد التذكير.');});
       }
@@ -14562,6 +14578,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     buildOverlay();
     wireFocusPage();
     restore();
+    /* A reminder that is switched on but has no permission can never arrive.
+       Android 13+ starts a fresh install with notifications off, so ask once
+       here rather than waiting for him to find the switch again. */
+    if(NATIVE && (lessonAlarms.prefs().enabled || reminderPrefs().enabled)) askForNotifications();
     paintFocusStats();
     queuePlanSync();
     var prevShow = SD.onShow;
