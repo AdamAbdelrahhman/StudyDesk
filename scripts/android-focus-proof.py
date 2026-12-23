@@ -196,15 +196,30 @@ def main():
     log("== opening the app from the notification's own intent")
     adb("shell", "am", "force-stop", PKG)
     time.sleep(2)
-    adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+    # Exactly the intent the plugin puts on a notification: ACTION_MAIN, the
+    # LAUNCHER category and the notification id in LocalNotificationId.
+    adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
+        "-c", "android.intent.category.LAUNCHER",
         "-n", PKG + "/.MainActivity", "--ei", "LocalNotificationId", "1409286145")
-    time.sleep(10)
-    check("the notification's intent opens the app", foreground(), "activity resumed")
-    xml = screen_text()
+    # A cold start of a WebView app takes a while: wait for the window, then for
+    # the report to be on screen, instead of guessing one fixed delay.
+    opened = False
+    for _ in range(24):
+        time.sleep(3)
+        if foreground():
+            opened = True
+            break
+    check("the notification's intent opens the app", opened, "activity resumed" if opened else "never resumed")
+    landed = False
+    xml = ""
+    for _ in range(20):
+        xml = screen_text()
+        if ("Finished while you were away" in xml) or ("Session saved" in xml) or ("Focused" in xml):
+            landed = True
+            break
+        time.sleep(3)
     save("focus-screen.xml", xml)
-    check("it lands on the focus report",
-          ("Finished while you were away" in xml) or ("Session saved" in xml) or ("Focused" in xml),
-          "report text on screen")
+    check("it lands on the focus report", landed, "report text on screen" if landed else "no report text after 60s")
     shot("3-focus-report")
 
     # ---------------------------------------------------------------- state
