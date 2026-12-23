@@ -227,13 +227,26 @@ public class MainActivity extends BridgeActivity {
 
     private void compareLoadedBuild(WebView web, String remoteBuild, int attempt) {
         if (!activityResumed || web == null || !isStudyDeskPage(web.getUrl())) return;
+        /* A new build is loaded at the first moment it costs nothing. A form
+           being typed into, or a dialog that is not the focus overlay, waits.
+           The focus overlay itself waits only while a session is running on a
+           page that cannot survive a reload; a page that keeps the session in
+           storage (window.SD_PERSISTENT_SESSION) is reloaded at once and picks
+           the session back up. Without that, a phone could sit on an old build
+           for a whole session - which is exactly how the closed-app timer kept
+           misbehaving after it had been fixed. */
         String script = "(function(){"
             + "var b=window.SD_BUILD||'';var a=document.activeElement;"
             + "var edit=!!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable));"
+            + "var overlay=document.getElementById('sdFocus');"
+            + "var focusOpen=!!(overlay&&overlay.classList.contains('on'));"
+            + "var running=!!(window.SD&&SD.focus&&SD.focus.state&&(SD.focus.state()==='running'||SD.focus.state()==='paused'));"
             + "var modal=Array.prototype.some.call(document.querySelectorAll('[role=dialog],dialog[open],.overlay,.modal,.editor'),function(e){"
             + "var s=getComputedStyle(e),r=e.getBoundingClientRect();"
             + "return !e.hidden&&s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0'&&r.width>0&&r.height>0;});"
-            + "return b+'|'+((edit||modal)?'1':'0');})()";
+            + "var otherModal=modal&&!focusOpen;"
+            + "var blockSession=focusOpen&&running&&!window.SD_PERSISTENT_SESSION;"
+            + "return b+'|'+((edit||otherModal||blockSession)?'1':'0');})()";
         web.evaluateJavascript(script, value -> {
             if (!activityResumed || isFinishing()) return;
             String state = decodeJavascriptString(value);
