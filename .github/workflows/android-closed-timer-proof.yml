@@ -1,0 +1,118 @@
+name: Prove the timer and reminders work with the app closed
+
+# The bug this proves fixed: the focus timer stopped counting when the Android
+# app was closed, and the end-of-session alarm never fired.
+#
+# What runs here: a debug build of this commit, pointed at this checkout (the
+# wrapper loads http://10.0.2.2:8080/ from the runner, so the page under test is
+# the branch's own index.html), installed on an emulator. The proof script
+# starts a 10-minute focus session through the app's own code, closes the app,
+# waits past the end, reads the notification back out of Android, taps it, and
+# reads the recorded session back out of the app. It then does the same for a
+# lesson reminder.
+#
+# Runs on a proof branch (so a change can prove itself before it merges) and on
+# demand; it does not run on main by itself, because it holds an emulator for
+# about fifteen minutes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['proof/**']
+    paths:
+      - 'index.html'
+      - 'reminder-schedule.js'
+      - 'capacitor.config.json'
+      - 'android/**'
+      - 'scripts/android-focus-proof.py'
+      - '.github/workflows/android-closed-timer-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Point the app at this checkout
+        run: |
+          python3 - <<'PY'
+          import json
+          c = json.load(open('capacitor.config.json'))
+          c['server'] = {'url': 'http://10.0.2.2:8080/?app=proof', 'cleartext': True}
+          json.dump(c, open('capacitor.config.json', 'w'), indent=2)
+          PY
+          # The emulator reaches the runner over cleartext http; the shipped
+          # build keeps its https URL, so this only affects the proof build.
+          sed -i 's|    <application|    <application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
+          grep -n 'usesCleartextTraffic' android/app/src/main/AndroidManifest.xml
+          cat capacitor.config.json
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Boot the emulator and run the proof
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -x
+            cp android/app/build/outputs/apk/debug/app-debug.apk app-debug.apk
+            python3 -m http.server 8080 --bind 0.0.0.0 > site.log 2>&1 &
+            sleep 2
+            curl -s -o /dev/null -w 'site: %{http_code}\n' http://127.0.0.1:8080/index.html
+            adb shell settings put global window_animation_scale 0 || true
+            adb shell settings put global transition_animation_scale 0 || true
+            adb shell settings put global animator_duration_scale 0 || true
+            python3 scripts/android-focus-proof.py com.adamabdelrahhman.studydesk proof 10 12
+            adb logcat -d > proof/logcat-full.txt || true
+
+      - name: Upload the proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: closed-app-timer-proof
+          path: |
+            proof/
+            site.log
+          if-no-files-found: warn

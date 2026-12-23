@@ -16,7 +16,7 @@
    stale-while-revalidate. The cache name carries the build stamp, so a new
    build starts a new cache and the old one is dropped on activate. */
 
-var SW_VERSION = '20261220-0015';
+var SW_VERSION = '20261223-2100';
 var CACHE = 'studydesk-' + SW_VERSION;
 var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
   './icon-180.png', './icon-192.png', './icon-512.png',

@@ -27,6 +27,9 @@ public class MainActivity extends BridgeActivity {
 
     private static final String INSET_TAG = "StudyDeskInsets";
     private static final String PROBE_TAG = "StudyDeskProbe";
+    private static final String PROOF_TAG = "StudyDeskProof";
+    /** Same id the focus timer uses for its end-of-session alarm. */
+    private static final int FOCUS_NOTIFICATION_ID = 0x54000001;
 
     private boolean viewportProbe = false;
     private boolean activityResumed = false;
@@ -44,6 +47,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LessonChannelPlugin.class);
         super.onCreate(savedInstanceState);
         runChannelSelfTest(getIntent());
+        runProofHooks(getIntent());
         viewportProbe = getIntent() != null && getIntent().getBooleanExtra("studydesk_viewport_probe", false);
         resizeForKeyboard();
         if (viewportProbe) startViewportProbe();
@@ -69,6 +73,7 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         runChannelSelfTest(intent);
+        runProofHooks(intent);
     }
 
     /**
@@ -281,6 +286,71 @@ public class MainActivity extends BridgeActivity {
      * so a device (or an emulator) can show what Android really stored. Started
      * with: adb shell am start -n <pkg>/.MainActivity --ez studydesk_channel_selftest true
      */
+    /**
+     * Two jobs, both driven by the launch intent.
+     *
+     * A tap on the focus timer's end-of-session notification must land on the
+     * focus screen. The LocalNotifications plugin reports that tap to the page
+     * through its own listener, but only once the page is listening; when the
+     * tap is what started the app the page does not exist yet, so the intent is
+     * read here and the page is told as soon as it is up.
+     *
+     * The rest drives the CI proof that starts a session, closes the app and
+     * checks the alarm. Each action is one a tap can do anyway: start a focus
+     * session, add a lesson to the timetable, or read the timer's state. The
+     * page keeps the answer in window.__sdProofResult and this reads it back,
+     * so the proof never depends on console logging.
+     */
+    private void runProofHooks(Intent intent) {
+        if (intent == null) return;
+        String proof = intent.getStringExtra("studydesk_proof");
+        boolean wantState = intent.getBooleanExtra("studydesk_proof_state", false);
+        boolean fromFocusNotification = intent.getIntExtra("LocalNotificationId", Integer.MIN_VALUE) == FOCUS_NOTIFICATION_ID;
+        String action = null;
+        if (proof != null) {
+            String[] parts = proof.split(":", 2);
+            String mode = parts[0].replaceAll("[^a-z]", "");
+            String minutes = parts.length > 1 ? parts[1].replaceAll("[^0-9]", "") : "1";
+            if (minutes.isEmpty()) minutes = "1";
+            action = "run('" + mode + "','" + minutes + "')";
+        } else if (wantState) {
+            action = "state()";
+        } else if (fromFocusNotification) {
+            action = "focus()";
+        }
+        if (action == null) return;
+        injectProof(action);
+    }
+
+    private void injectProof(final String action) {
+        final WebView web = bridge == null ? null : bridge.getWebView();
+        if (web == null) return;
+        Log.i(PROOF_TAG, "action " + action);
+        String js = "(function(){var n=0;function act(){try{"
+            + "if(!window.SDProof){if(n++<120){return setTimeout(act,500);}window.__sdProofResult='no-hooks';return;}"
+            + "Promise.resolve(window.SDProof." + action + ").then(function(r){"
+            + "if(window.__sdProofResult===undefined||window.__sdProofResult==='')window.__sdProofResult=String(r);"
+            + "},function(e){window.__sdProofResult='error:'+e;});"
+            + "}catch(e){window.__sdProofResult='error:'+e;}}act();return 'injected';})()";
+        web.postDelayed(() -> web.evaluateJavascript(js, value -> Log.d(PROOF_TAG, "inject " + value)), 1200);
+        web.postDelayed(() -> pollProofResult(web, 0), 2500);
+    }
+
+    private void pollProofResult(final WebView web, final int attempt) {
+        if (web == null || attempt > 120) {
+            Log.i(PROOF_TAG, "no-result");
+            return;
+        }
+        web.evaluateJavascript("window.__sdProofResult||''", value -> {
+            String text = decodeJavascriptString(value);
+            if (text == null || text.isEmpty()) {
+                web.postDelayed(() -> pollProofResult(web, attempt + 1), 700);
+                return;
+            }
+            Log.i(PROOF_TAG, "RESULT " + text);
+        });
+    }
+
     private void runChannelSelfTest(Intent intent) {
         if (intent == null || !intent.getBooleanExtra("studydesk_channel_selftest", false)) return;
         final Context context = getApplicationContext();

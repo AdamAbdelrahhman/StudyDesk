@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Proves the focus timer and the lesson reminders work with the app closed.
+
+Run on an emulator against a debug build that loads this checkout (the workflow
+points the wrapper at http://10.0.2.2:8080/). Steps:
+
+  1. start a focus session of FOCUS_MIN minutes through the app's own code,
+     check the alarm is registered with Android, then background and kill the
+     app (am kill: a normal process death, the same as swiping it away - not a
+     force-stop, which Android treats as "the user stopped this app" and which
+     cancels its alarms by design);
+  2. wait past the end and read the notification back out of Android;
+  3. tap that notification and check the focus screen opens on the report;
+  4. relaunch and check the finished session was recorded with the full minutes;
+  5. do the same for a lesson reminder: add a lesson LESSON_MIN minutes out with
+     a 10-minute lead, kill the app, and wait for its notification.
+
+Usage: android-focus-proof.py <package-name> <output-dir> [focus-minutes] [lesson-minutes]
+"""
+
+import os
+import re
+import subprocess
+import sys
+import time
+
+PKG = sys.argv[1]
+OUT = sys.argv[2]
+FOCUS_MIN = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+LESSON_MIN = int(sys.argv[4]) if len(sys.argv) > 4 else 12
+os.makedirs(OUT, exist_ok=True)
+
+results = []
+
+
+def adb(*args):
+    return subprocess.run(["adb"] + list(args), capture_output=True).stdout.decode("utf-8", "replace")
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def check(name, ok, detail=""):
+    results.append((name, ok, detail))
+    log(("PASS  " if ok else "FAIL  ") + name + (("  :: " + detail) if detail else ""))
+
+
+def shot(name):
+    path = os.path.join(OUT, name + ".png")
+    with open(path, "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    log("shot " + path)
+
+
+def save(name, text):
+    path = os.path.join(OUT, name)
+    with open(path, "w") as f:
+        f.write(text)
+    log("saved " + path)
+    return text
+
+
+def notifications():
+    return adb("shell", "dumpsys", "notification", "--noredact")
+
+
+def alarm_dump():
+    return adb("shell", "dumpsys", "alarm")
+
+
+def wait_log(tag, needle, seconds):
+    """Waits for a line in logcat that contains needle, returns the whole log."""
+    end = time.time() + seconds
+    while time.time() < end:
+        text = adb("logcat", "-d", "-s", tag + ":I")
+        if needle in text:
+            return text
+        time.sleep(3)
+    return adb("logcat", "-d", "-s", tag + ":I")
+
+
+def proof_result(tag_text):
+    for line in tag_text.splitlines():
+        m = re.search(r"RESULT (\{.*\}|[a-z][^\n]*)$", line)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def foreground():
+    out = adb("shell", "dumpsys", "activity", "activities")
+    for line in out.splitlines():
+        if "mResumedActivity" in line and PKG in line:
+            return True
+    return False
+
+
+def screen_text():
+    adb("shell", "rm", "-f", "/sdcard/ui.xml")
+    for _ in range(3):
+        out = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        if "dumped to" in out:
+            break
+        time.sleep(1)
+    return adb("exec-out", "cat", "/sdcard/ui.xml")
+
+
+def launch(extra_args=None):
+    args = ["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"]
+    if extra_args:
+        args += extra_args
+    return adb(*args)
+
+
+def kill_app():
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    adb("shell", "am", "kill", PKG)
+    for _ in range(10):
+        if not adb("shell", "pidof", PKG).strip():
+            return True
+        time.sleep(2)
+        adb("shell", "am", "kill", PKG)
+    return not adb("shell", "pidof", PKG).strip()
+
+
+def main():
+    log("== installing")
+    log(adb("install", "-r", "app-debug.apk").strip())
+    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "appops", "set", PKG, "SCHEDULE_EXACT_ALARM", "allow")
+    adb("logcat", "-c")
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(2)
+
+    # ---------------------------------------------------------------- focus
+    log("== starting a %d minute focus session" % FOCUS_MIN)
+    launch(["--es", "studydesk_proof", "focus:%d" % FOCUS_MIN])
+    text = wait_log("StudyDeskProof", "RESULT", 180)
+    result = proof_result(text)
+    check("focus session started", "focus-started:%d" % FOCUS_MIN in result, result)
+    time.sleep(4)
+    shot("1-session-running")
+
+    alarms = alarm_dump()
+    save("alarms-focus.txt", alarms)
+    pending = [l for l in alarms.splitlines() if PKG in l and "RTC" in l]
+    check("the end-of-session alarm is registered with Android", bool(pending),
+          (pending[0].strip() if pending else "no RTC alarm for the package"))
+
+    log("== closing the app completely")
+    killed = kill_app()
+    check("app process is gone (closed, not force-stopped)", killed,
+          "pidof empty" if killed else "still running")
+
+    # ---------------------------------------------------------------- wait
+    deadline = time.time() + FOCUS_MIN * 60 + 45
+    log("== waiting for the session to end with the app closed")
+    while time.time() < deadline:
+        time.sleep(15)
+        if "Focus session complete" in notifications():
+            break
+    time.sleep(3)
+
+    notes = notifications()
+    save("notifications-after-focus.txt", notes)
+    check("notification arrived with the app closed",
+          "Focus session complete" in notes,
+          "title found in dumpsys notification" if "Focus session complete" in notes else "no matching notification")
+
+    # body of the notification, as Android stored it
+    body = ""
+    for line in notes.splitlines():
+        if "android.text=" in line and "min" in line:
+            body = line.strip()
+            break
+    check("the notification names the session", "min" in body, body)
+
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    shot("2-notification-shade")
+    adb("shell", "cmd", "statusbar", "collapse")
+
+    # ---------------------------------------------------------------- tap
+    log("== tapping the notification")
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(2)
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    xml = screen_text()
+    save("shade.xml", xml)
+    tap = None
+    for m in re.finditer(r'<node[^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+        if "Focus session complete" in m.group(1):
+            x1, y1, x2, y2 = (int(m.group(i)) for i in range(2, 6))
+            tap = ((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+    if tap:
+        adb("shell", "input", "tap", str(tap[0]), str(tap[1]))
+        time.sleep(6)
+        shot("3-after-tap")
+        check("tapping the notification opens the app", foreground(), "activity resumed")
+        xml = screen_text()
+        save("focus-screen.xml", xml)
+        check("the focus screen shows the finished session",
+              ("Finished while you were away" in xml) or ("Session saved" in xml) or ("Focused" in xml),
+              "report text on screen")
+    else:
+        check("notification tap target found", False, "no node with the title in the shade dump")
+
+    # ---------------------------------------------------------------- state
+    log("== reading the recorded session back")
+    adb("logcat", "-c")
+    launch(["--ez", "studydesk_proof_state", "true"])
+    text = wait_log("StudyDeskProof", "RESULT", 120)
+    save("logcat-state.txt", text)
+    result = proof_result(text)
+    log("state: " + result)
+    ok_minutes = re.search(r'"focused":(\d+)', result)
+    ok_sessions = re.search(r'"sessions":(\d+)', result)
+    check("the session was recorded", bool(ok_sessions) and int(ok_sessions.group(1)) >= 1, result[:300])
+    check("the recorded minutes match the session",
+          bool(ok_minutes) and int(ok_minutes.group(1)) >= FOCUS_MIN * 60 - 30,
+          (ok_minutes.group(0) if ok_minutes else "no focused field"))
+    check("the timer is not left running", '"state":"running"' not in result, result[:200])
+
+    # ---------------------------------------------------------------- lesson
+    log("== lesson reminder: a lesson %d minutes out, 10-minute lead" % LESSON_MIN)
+    adb("logcat", "-c")
+    launch(["--es", "studydesk_proof", "lesson:%d" % LESSON_MIN])
+    text = wait_log("StudyDeskProof", "RESULT", 180)
+    result = proof_result(text)
+    check("lesson added and reminders scheduled", "lesson-added" in result, result)
+    time.sleep(5)
+    alarms = alarm_dump()
+    save("alarms-lesson.txt", alarms)
+    pending = [l for l in alarms.splitlines() if PKG in l and "RTC" in l]
+    check("the lesson reminder is registered with Android", bool(pending),
+          (pending[0].strip() if pending else "no RTC alarm"))
+
+    log("== closing the app before the reminder")
+    check("app process is gone before the reminder", kill_app())
+
+    deadline = time.time() + (LESSON_MIN - 10) * 60 + 120
+    log("== waiting for the lesson reminder with the app closed")
+    while time.time() < deadline:
+        time.sleep(15)
+        if "Proof lesson" in notifications():
+            break
+    time.sleep(3)
+    notes = notifications()
+    save("notifications-after-lesson.txt", notes)
+    check("lesson reminder arrived with the app closed", "Proof lesson" in notes,
+          "found in dumpsys notification" if "Proof lesson" in notes else "no lesson notification")
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    shot("4-lesson-notification")
+    adb("shell", "cmd", "statusbar", "collapse")
+
+    # ---------------------------------------------------------------- summary
+    failed = [r for r in results if not r[1]]
+    lines = ["%s  %s  %s" % ("PASS" if ok else "FAIL", name, detail) for name, ok, detail in results]
+    lines.append("")
+    lines.append("%d checks, %d failed" % (len(results), len(failed)))
+    save("summary.txt", "\n".join(lines))
+    log("\n".join(lines))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

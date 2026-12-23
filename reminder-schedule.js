@@ -34,7 +34,9 @@
     var p=normalise(prefs);
     if(!p.enabled || !Array.isArray(rows)) return [];
     now = now || new Date();
-    var end=new Date(+now); end.setDate(end.getDate()+14);
+    /* 30 days, not 14: a phone that is not opened for a while still has its
+       reminders, and re-planning on every launch simply extends the window. */
+    var end=new Date(+now); end.setDate(end.getDate()+30);
     var seen=new Set(), ids=new Set(), ar=lang==='ar';
     return rows.map(function(row){
       if(!row || row.cancelled || row.canceled || row.dayOff || /^(cancelled|canceled|day[-_ ]?off)$/i.test(row.status || '')) return null;

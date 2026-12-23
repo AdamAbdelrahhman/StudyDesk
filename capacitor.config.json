@@ -3,7 +3,7 @@
   "appName": "StudyDesk",
   "webDir": "www",
   "server": {
-    "url": "https://adamabdelrahhman.github.io/StudyDesk/?app=1.8"
+    "url": "https://adamabdelrahhman.github.io/StudyDesk/?app=1.10"
   },
   "android": {
     "backgroundColor": "#0B0A09",

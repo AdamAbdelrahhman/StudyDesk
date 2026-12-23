@@ -2888,7 +2888,7 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
   };
   var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
     'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1','studydesk.quiz.v1',
-    'studydesk.mistakes.v1','studydesk.game.v1']);
+    'studydesk.mistakes.v1','studydesk.game.v1','studydesk.focus.session.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
   function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
@@ -12164,7 +12164,7 @@ else (async()=>{
   }
 
   /* ---------- build stamp: pick up a fresh deploy without the ten-minute cache wait ---------- */
-  var BUILD_ID = '20261220-0015';
+  var BUILD_ID = '20261223-2100';
   (function checkBuild(){
     try{
       window.SD_BUILD = BUILD_ID;
@@ -13027,7 +13027,12 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       'Open StudyDesk and plan the day':'افتح ستادي ديسك وظبّط يومك','Your plan for today':'خطة النهاردة',
       'Reminder failed':'التذكير فشل','Try again':'جرّب تاني','Working':'بشتغل','Ended early':'خلصتها بدري',
       '5 min':'٥ دقايق','10 min':'١٠ دقايق','25 min':'٢٥ دقيقة','45 min':'٤٥ دقيقة','60 min':'٦٠ دقيقة','Save':'احفظ','Devices':'الأجهزة','Last sent':'آخر إرسال',
-      'All focus sessions':'كل حصص التركيز','Other':'غير محدد','Too short to save':'قصيرة أوي على ما تتسجل'
+      'All focus sessions':'كل حصص التركيز','Other':'غير محدد','Too short to save':'قصيرة أوي على ما تتسجل',
+      'Finished while you were away':'خلصت وانت مش في التطبيق','Planned':'المخطط','Finished':'خلصت الساعة',
+      'Keeps running with StudyDesk closed':'بيكمل وستادي ديسك مقفول',
+      'Focus session complete':'خلصت حصة التركيز',
+      'Notifications are off, so the alarm only rings while StudyDesk is open.':'الإشعارات مقفولة، فالتنبيه هيشتغل بس والتطبيق مفتوح.',
+      'Saved to your focus history. The timer kept running while StudyDesk was closed.':'اتسجلت في تاريخ تركيزك. المؤقت فضل شغال وستادي ديسك مقفول.'
     };
     Object.keys(add).forEach(function(k){ D[k] = add[k]; });
   }
@@ -13249,12 +13254,43 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   }
 
   /* ================= the session engine ================= */
+  /* The session is a wall-clock timer, not a count of ticks. It stores the
+     moment it started and the moment it should end, and every render works out
+     what is left from the clock. Closing the app, the phone sleeping or the
+     WebView being frozen therefore cannot lose or stall the countdown, and a
+     session that ran out while the app was closed is settled the next time
+     StudyDesk opens. */
   var S = {
     state: 'idle', planned: 25 * 60, left: 25 * 60,
-    focused: 0, drift: 0, breaks: 0, away: 0,
-    subject: '', startedAt: 0, ticker: null, wake: null, open: false,
-    lastTick: 0, awaySince: 0
+    drift: 0, breaks: 0, away: 0,
+    subject: '', startedAt: 0, endsAt: 0, ticker: null, wake: null, open: false,
+    lastTick: 0, hiddenAt: 0, lastReport: null, lastSaved: false, awayEnded: null
   };
+  var SESSION_KEY = 'studydesk.focus.session.v1';
+  /* Notification ids are partitioned: lesson reminders own 0x53xxxxxx
+     (reminder-schedule.js), the focus alarm and the daily plan sit in their own
+     ranges, so cancelling one kind never touches another. */
+  var FOCUS_ALARM = 0x54000001, PLAN_ID_BASE = 0x55000000, PLAN_DAYS = 14;
+  var FOCUS_NOTIFICATION_ID = FOCUS_ALARM;
+
+  function nativeApp(){
+    var C = window.Capacitor;
+    if(!C) return false;
+    if(typeof C.isNativePlatform === 'function') return !!C.isNativePlatform();
+    return !!C.isNative;
+  }
+  var NATIVE = nativeApp();
+
+  function notificationsPlugin(){
+    var P = window.Capacitor && window.Capacitor.Plugins;
+    var p = P && P.LocalNotifications;
+    return (NATIVE && p && typeof p.schedule === 'function') ? p : null;
+  }
+  function channelsPlugin(){
+    var P = window.Capacitor && window.Capacitor.Plugins;
+    var p = P && P.LessonChannels;
+    return (NATIVE && p && typeof p.ensureChannel === 'function') ? p : null;
+  }
 
   function nowIso(){ return new Date().toISOString(); }
   function here(){ return document.visibilityState === 'visible' && document.hasFocus(); }
@@ -13277,34 +13313,42 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     if(S.wake){ try { S.wake.release(); } catch(e){} S.wake = null; }
   }
 
-  /* Wall-clock accounting. Every second of a running session is either focus
-     (the session was in front of him) or drift (it was not). Timestamps rather
-     than tick counting, so a locked phone or a tab the browser suspends is
-     charged as drift instead of quietly disappearing from the total. */
-  function accrue(ms, inFocus){
-    var sec = Math.max(0, ms / 1000);
-    if(!sec) return;
-    if(inFocus){ S.focused += sec; S.left = Math.max(0, S.left - sec); }
-    else { S.drift += sec; S.away += sec; }
+  /* Time accounting. The countdown is the clock, always. In the Android app a
+     session keeps running with the app closed, and that time is the session, so
+     it is charged as focus. A browser page cannot run in the background, so
+     time with the tab hidden is charged as drift and the countdown is moved
+     back by exactly that much, which is what a suspended tab did before. */
+  function elapsedSec(at){
+    if(S.state === 'paused') return Math.min(S.planned, Math.max(0, S.planned - S.left));
+    /* Only a running session has elapsed time; an idle or finished one shows
+       the length it is set to. */
+    if(S.state !== 'running' || !S.startedAt) return 0;
+    return Math.min(S.planned, Math.max(0, ((at || Date.now()) - S.startedAt) / 1000));
   }
-  function markAway(){
-    if(S.state !== 'running' || S.awaySince) return;
-    var nowMs = Date.now();
-    accrue(nowMs - S.lastTick, false);
-    S.lastTick = nowMs;
-    S.awaySince = nowMs;
-    paintEngine();
+  function leftSec(){
+    if(S.state === 'paused') return Math.max(0, S.left);
+    return Math.max(0, S.planned - elapsedSec());
   }
-  function markBack(){
-    if(S.state !== 'running'){ S.lastTick = Date.now(); return; }
-    var nowMs = Date.now();
-    if(S.awaySince){
-      accrue(nowMs - Math.max(S.lastTick, S.awaySince), false);
-      if(S.away >= 5) S.breaks++;
-      S.away = 0;
-      S.awaySince = 0;
+  function focusedSec(){
+    return Math.max(0, elapsedSec() - S.drift);
+  }
+  function noteHidden(){
+    if(S.state !== 'running' || NATIVE || S.hiddenAt) return;
+    S.hiddenAt = Date.now();
+    saveSession();
+  }
+  function noteShown(){
+    if(S.state !== 'running' || NATIVE){ S.lastTick = Date.now(); return; }
+    if(!S.hiddenAt){ S.lastTick = Date.now(); return; }
+    var gap = Math.max(0, Date.now() - S.hiddenAt);
+    S.hiddenAt = 0;
+    if(gap > 1000){
+      S.drift += gap / 1000;
+      S.endsAt += gap;
+      if(gap >= 5000) S.breaks++;
     }
-    S.lastTick = nowMs;
+    S.lastTick = Date.now();
+    saveSession();
     acquireWake();
     paintEngine();
   }
@@ -13328,75 +13372,268 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     } catch(e){ return ''; }
   }
 
+  /* ---------- the session record on disk ---------- */
+  function saveSession(){
+    if(S.state !== 'running' && S.state !== 'paused'){ clearSession(); return; }
+    if(!SD.write) return;
+    SD.write(SESSION_KEY, {
+      v: 1, state: S.state, planned: Math.round(S.planned), left: Math.round(leftSec()),
+      subject: S.subject, startedAt: S.startedAt, endsAt: S.endsAt,
+      drift: Math.round(S.drift), breaks: S.breaks, hiddenAt: S.hiddenAt || 0,
+      savedAt: Date.now()
+    });
+  }
+  function clearSession(){
+    try { if(SD.write) SD.write(SESSION_KEY, null); } catch(e){}
+  }
+  function startTicker(){
+    if(S.ticker) clearInterval(S.ticker);
+    S.ticker = setInterval(tick, 1000);
+  }
+  function stopTicker(){ if(S.ticker) clearInterval(S.ticker); S.ticker = null; }
+
+  /* ---------- the alarm that goes off when the session ends ---------- */
+  function notificationSound(){
+    var prefs = SD.lessonAlarms && SD.lessonAlarms.prefs ? SD.lessonAlarms.prefs() : null;
+    return (prefs && prefs.sound) || 'sd_lesson_system_v1';
+  }
+  /* The channel is where Android keeps the sound, and it is fixed the moment it
+     is created, so the native side creates it with the sound he picked. */
+  function ensureChannel(kind){
+    var native = channelsPlugin();
+    var sound = notificationSound();
+    if(native){
+      return Promise.resolve(native.ensureChannel({ sound: sound, kind: kind })).then(function(info){
+        return (info && info.id) ? info.id : ('sd_' + kind + '_default');
+      }, function(){ return 'sd_' + kind + '_default'; });
+    }
+    return Promise.resolve('sd_' + kind + '_default');
+  }
+  function scheduleFocusAlarm(){
+    var p = notificationsPlugin();
+    if(!p || S.state !== 'running' || S.endsAt <= Date.now()) return Promise.resolve(false);
+    var minutes = Math.round(S.planned / 60);
+    var body = S.subject
+      ? L(minutes + ' min · ' + S.subject + ' · open StudyDesk for the report',
+          minutes + ' دقيقة · ' + S.subject + ' · افتح ستادي ديسك تشوف الحصة')
+      : L(minutes + ' min · open StudyDesk for the report',
+          minutes + ' دقيقة · افتح ستادي ديسك تشوف الحصة');
+    return ensureChannel('focus').then(function(channelId){
+      return p.schedule({ notifications: [{
+        id: FOCUS_ALARM,
+        title: L('Focus session complete', 'خلصت حصة التركيز'),
+        body: body,
+        channelId: channelId,
+        schedule: { at: new Date(S.endsAt), allowWhileIdle: true },
+        extra: { source: 'focus', startedAt: S.startedAt, endsAt: S.endsAt }
+      }] });
+    }).then(function(){ return true; }, function(){ return false; });
+  }
+  function cancelFocusAlarm(){
+    var p = notificationsPlugin();
+    if(!p) return Promise.resolve(false);
+    return Promise.resolve(p.cancel({ notifications: [{ id: FOCUS_ALARM }] })).then(function(){ return true; }, function(){ return false; });
+  }
+
+  /* The alarm inside the page: a short ring, so a session that ends while
+     StudyDesk is open is noticed even with notifications switched off. */
+  function ringAlarm(){
+    try { if(navigator.vibrate) navigator.vibrate([320, 160, 320, 160, 320]); } catch(e){}
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return;
+      var ctx = new Ctx(), t0 = ctx.currentTime;
+      [0, 0.45, 0.9].forEach(function(offset){
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, t0 + offset);
+        gain.gain.exponentialRampToValueAtTime(0.22, t0 + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.32);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t0 + offset); osc.stop(t0 + offset + 0.36);
+      });
+      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 1800);
+    } catch(e){ /* no sound is better than a broken timer */ }
+  }
+
+  /* Asked once, when a session starts: that is the first moment the answer
+     matters, and the only moment it is clearly about this timer. A refusal is
+     respected: the alarm then only rings while the app is open. */
+  var ASKED_KEY = 'sd.android.notif.asked.v1';
+  function askForNotifications(){
+    var p = notificationsPlugin();
+    if(!p) return Promise.resolve('unsupported');
+    return Promise.resolve(p.checkPermissions()).then(function(state){
+      if(state && state.display === 'granted') return 'granted';
+      var asked = false;
+      try { asked = localStorage.getItem(ASKED_KEY) === '1'; } catch(e){}
+      if(asked) return (state && state.display) || 'denied';
+      try { localStorage.setItem(ASKED_KEY, '1'); } catch(e){}
+      return Promise.resolve(p.requestPermissions()).then(function(res){
+        var display = (res && res.display) || 'denied';
+        if(display !== 'granted') SD.toast(T('Notifications are off, so the alarm only rings while StudyDesk is open.'));
+        return display;
+      });
+    }).catch(function(){ return 'denied'; });
+  }
+
   function start(minutes, subject){
     S.planned = Math.max(60, Math.round((minutes || 25) * 60));
     S.left = S.planned;
-    S.focused = 0; S.drift = 0; S.breaks = 0; S.away = 0;
+    S.drift = 0; S.breaks = 0; S.away = 0; S.hiddenAt = 0;
     S.subject = subject || nextSubject();
     S.startedAt = Date.now();
+    S.endsAt = S.startedAt + S.planned * 1000;
     S.lastTick = S.startedAt;
-    S.awaySince = 0;
     S.state = 'running';
+    S.lastReport = null; S.awayEnded = null;
     acquireWake();
-    if(S.ticker) clearInterval(S.ticker);
-    S.ticker = setInterval(tick, 1000);
+    startTicker();
+    saveSession();
     paintEngine();
+    if(NATIVE) askForNotifications().then(function(display){ if(display === 'granted') return scheduleFocusAlarm(); });
   }
 
   function toggle(){
-    if(S.state === 'running'){ S.state = 'paused'; S.away = 0; S.awaySince = 0; releaseWake(); }
-    else if(S.state === 'paused'){ S.state = 'running'; S.lastTick = Date.now(); acquireWake(); }
+    if(S.state === 'running'){
+      S.left = Math.max(0, Math.round(leftSec()));
+      S.state = 'paused';
+      S.away = 0; S.hiddenAt = 0;
+      stopTicker();
+      releaseWake();
+      saveSession();
+      cancelFocusAlarm();
+    } else if(S.state === 'paused'){
+      S.state = 'running';
+      S.startedAt = Date.now() - (S.planned - S.left) * 1000;
+      S.endsAt = Date.now() + S.left * 1000;
+      S.lastTick = Date.now();
+      acquireWake();
+      startTicker();
+      saveSession();
+      scheduleFocusAlarm();
+    }
     paintEngine();
   }
 
   function reset(){
-    if(S.ticker) clearInterval(S.ticker);
-    S.ticker = null;
-    S.state = 'idle'; S.left = S.planned; S.focused = 0; S.drift = 0; S.breaks = 0; S.away = 0; S.awaySince = 0;
+    stopTicker();
+    S.state = 'idle'; S.left = S.planned; S.drift = 0; S.breaks = 0; S.away = 0; S.hiddenAt = 0;
+    S.lastReport = null; S.awayEnded = null;
     releaseWake();
+    clearSession();
+    cancelFocusAlarm();
     hideOverlay();
     paintEngine();
   }
 
   function tick(){
     if(S.state !== 'running') return;
-    var nowMs = Date.now();
-    var delta = nowMs - S.lastTick;
-    S.lastTick = nowMs;
-    if(S.awaySince) accrue(delta, false);
-    else if(here()) accrue(delta, true);
-    else markAway();
+    S.lastTick = Date.now();
+    var left = leftSec();
+    if(left <= 0){ finish('complete'); return; }
+    if(!NATIVE && here()) acquireWake();
+    if(S.startedAt && (S.lastTick - S.startedAt) % 15000 < 1000) saveSession();
     paintEngine();
-    if(S.left <= 0) finish('complete');
   }
 
-  function finish(reason){
-    if(S.ticker) clearInterval(S.ticker);
-    S.ticker = null;
-    releaseWake();
-    var rec = {
+  function recordFor(reason, endMs){
+    var elapsed = Math.min(S.planned, Math.max(0, (endMs - (S.startedAt || endMs)) / 1000));
+    var drift = Math.min(S.drift, elapsed);
+    return {
       id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      date: isoOf(new Date(S.startedAt || Date.now())),
-      start: new Date(S.startedAt || Date.now()).toISOString(),
-      end: nowIso(),
+      date: isoOf(new Date(S.startedAt || endMs)),
+      start: new Date(S.startedAt || endMs).toISOString(),
+      end: new Date(endMs).toISOString(),
       planned: Math.round(S.planned / 60),
-      focused: Math.round(S.focused),
-      drift: Math.round(S.drift),
+      focused: Math.round(Math.max(0, elapsed - drift)),
+      drift: Math.round(drift),
       breaks: S.breaks,
       subject: S.subject || '',
       done: reason === 'complete'
     };
-    var saved = false;
-    if(rec.focused >= 30){
-      var all = readAll();
-      all.push(rec);
-      writeAll(all);
-      saved = true;
-    }
+  }
+  function saveRecord(rec){
+    if(rec.focused < 30) return false;
+    var all = readAll();
+    all.push(rec);
+    writeAll(all);
+    return true;
+  }
+
+  function finish(reason){
+    if(S.state !== 'running' && S.state !== 'paused') return;
+    var endMs = Date.now();
+    if(reason === 'complete' && S.endsAt && S.endsAt <= endMs) endMs = S.endsAt;
+    var rec = recordFor(reason, endMs);
+    stopTicker();
+    releaseWake();
+    cancelFocusAlarm();
+    clearSession();
     S.state = 'done';
+    S.left = reason === 'complete' ? 0 : Math.max(0, S.planned - (endMs - S.startedAt) / 1000);
+    S.lastReport = rec;
+    S.lastSaved = saveRecord(rec);
+    ringAlarm();
     paintEngine();
-    paintReport(rec, saved);
     paintFocusStats();
+    if(!S.open) showOverlay();
+  }
+
+  /* A session that was running when the app closed is picked up here. If it ran
+     out while StudyDesk was away, it is recorded as a finished session and its
+     report is what he sees when he comes back. */
+  function restore(){
+    var rec = null;
+    try { rec = SD.read ? SD.read(SESSION_KEY, null) : null; } catch(e){ rec = null; }
+    if(!rec || rec.v !== 1) return false;
+    if(rec.state !== 'running' && rec.state !== 'paused') return false;
+    S.planned = Math.max(60, rec.planned || 1500);
+    S.subject = rec.subject || '';
+    S.startedAt = rec.startedAt || Date.now();
+    S.endsAt = rec.endsAt || (S.startedAt + S.planned * 1000);
+    S.drift = rec.drift || 0;
+    S.breaks = rec.breaks || 0;
+    S.hiddenAt = 0;
+    if(rec.state === 'paused'){
+      S.state = 'paused';
+      S.left = Math.max(0, Math.min(S.planned, typeof rec.left === 'number' ? rec.left : S.planned));
+      paintFocusStats();
+      return true;
+    }
+    if(!NATIVE){
+      /* The page was not running: that gap is drift, and the countdown moves
+         back by the same amount, as a suspended tab always did. */
+      var gap = Math.max(0, Date.now() - (rec.savedAt || rec.endsAt || Date.now()));
+      if(gap > 3000){ S.drift += gap / 1000; S.endsAt += gap; }
+    }
+    if(Date.now() >= S.endsAt){
+      var ended = recordFor('complete', S.endsAt);
+      clearSession();
+      cancelFocusAlarm();
+      S.state = 'done';
+      S.left = 0;
+      S.lastReport = ended;
+      S.lastSaved = saveRecord(ended);
+      S.awayEnded = ended;
+      paintFocusStats();
+      if(Date.now() - S.endsAt < 12 * 3600 * 1000) setTimeout(function(){ showOverlay(); }, 500);
+      return true;
+    }
+    S.state = 'running';
+    S.lastTick = Date.now();
+    startTicker();
+    acquireWake();
+    if(NATIVE) scheduleFocusAlarm();
+    paintFocusStats();
+    return true;
+  }
+
+  /* A tap on the end-of-session notification opens the focus screen, whatever
+     state the session is in. */
+  function openFromNotification(){
+    try { if(SD.bridge && SD.bridge.show) SD.bridge.show('focus'); } catch(e){}
+    setTimeout(function(){ showOverlay(); }, 200);
   }
 
   function paintEngine(){
@@ -13407,13 +13644,18 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
   SD.focus = {
     state: function(){ return S.state; },
-    left: function(){ return S.left; },
+    left: function(){ return leftSec(); },
     total: function(){ return S.planned; },
+    startedAt: function(){ return S.startedAt; },
+    endsAt: function(){ return S.endsAt; },
+    focused: focusedSec,
     start: start,
     toggle: toggle,
     reset: reset,
     end: function(){ if(S.state === 'running' || S.state === 'paused') finish('ended'); },
     open: function(){ showOverlay(); },
+    openFromNotification: openFromNotification,
+    restore: restore,
     minutesOn: minsOn,
     read: readAll,
     paint: paintFocusStats
@@ -13511,18 +13753,21 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
   function paintOverlay(){
     var box = buildOverlay();
+    if(S.state === 'done' && S.lastReport){ paintReport(S.lastReport, S.lastSaved); return; }
     var running = S.state === 'running', paused = S.state === 'paused';
     var here = document.visibilityState === 'visible' && document.hasFocus();
-    box.classList.toggle('drift', running && !here);
+    /* In the app, leaving it is not drift: the session keeps running. */
+    box.classList.toggle('drift', running && !NATIVE && !here);
     box.classList.toggle('paused', paused);
 
+    var left = leftSec();
     $('fmKicker').textContent = L('FOCUS MODE', 'وضع التركيز');
     $('fmMin').textContent = L('Minimise', 'تصغير');
-    $('fmClock').textContent = mmss(S.left);
-    $('fmRing').style.setProperty('--p', String(Math.round((1 - S.left / S.planned) * 100)));
+    $('fmClock').textContent = mmss(left);
+    $('fmRing').style.setProperty('--p', String(Math.round((1 - left / Math.max(1, S.planned)) * 100)));
     $('fmMode').textContent = paused
       ? T('Paused')
-      : (running ? (here ? T('In focus') : T('You left the app')) : T('In focus'));
+      : (running ? ((!NATIVE && !here) ? T('You left the app') : T('In focus')) : T('In focus'));
 
     var task = $('fmTask');
     if(S.subject){ task.hidden = false; task.textContent = S.subject; } else { task.hidden = true; }
@@ -13566,8 +13811,13 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     foot.replaceChildren();
     var drift = el('span'); drift.appendChild(el('b', '', T('Drift') + ': ')); drift.appendChild(document.createTextNode(mmss(S.drift)));
     var brk = el('span'); brk.appendChild(el('b', '', T('Breaks') + ': ')); brk.appendChild(document.createTextNode(String(S.breaks)));
-    var foc = el('span'); foc.appendChild(el('b', '', T('Focused') + ': ')); foc.appendChild(document.createTextNode(mmss(S.focused)));
-    foot.appendChild(foc); foot.appendChild(drift); foot.appendChild(brk);
+    var foc = el('span'); foc.appendChild(el('b', '', T('Focused') + ': ')); foc.appendChild(document.createTextNode(mmss(focusedSec())));
+    foot.appendChild(foc);
+    if(NATIVE){
+      foot.appendChild(el('span', '', T('Keeps running with StudyDesk closed')));
+    } else {
+      foot.appendChild(drift); foot.appendChild(brk);
+    }
     $('fmReport').hidden = true;
     $('fmShell').hidden = false;
   }
@@ -13578,8 +13828,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     shell.hidden = true;
     rep.hidden = false;
     rep.replaceChildren();
+    var away = !!(S.awayEnded && rec === S.awayEnded);
     var card = el('div', 'fm-card');
-    card.appendChild(el('h3', '', saved ? T('Session saved') : T('Too short to save')));
+    card.appendChild(el('h3', '', away ? T('Finished while you were away')
+      : (saved ? T('Session saved') : T('Too short to save'))));
     var share = rec.focused + rec.drift > 0 ? Math.round(rec.focused / (rec.focused + rec.drift) * 100) : 100;
     function stat(k, v){
       var row = el('div', 'fm-stat');
@@ -13588,12 +13840,19 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       card.appendChild(row);
     }
     stat(T('Focused'), durText(rec.focused));
-    stat(T('Drift'), durText(rec.drift));
-    stat(T('Breaks'), String(rec.breaks));
-    stat(L('You stayed in the session', 'قعدتك في الحصة'), share + '%');
-    var bar = el('div', 'fm-bar'); var fill = el('i'); fill.style.width = share + '%'; bar.appendChild(fill);
-    card.appendChild(bar);
-    card.appendChild(el('p', 'fm-hint', saved ? T('Saved to your focus history') : L('Too short to save. Give it a full minute next time.', 'قصيرة أوي على ما تتسجل. خلّيها دقيقة كاملة المرة الجاية.')));
+    if(NATIVE){
+      stat(T('Planned'), durText((rec.planned || 0) * 60));
+      stat(T('Finished'), new Date(rec.end).toLocaleTimeString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }));
+    } else {
+      stat(T('Drift'), durText(rec.drift));
+      stat(T('Breaks'), String(rec.breaks));
+      stat(L('You stayed in the session', 'قعدتك في الحصة'), share + '%');
+      var bar = el('div', 'fm-bar'); var fill = el('i'); fill.style.width = share + '%'; bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+    card.appendChild(el('p', 'fm-hint', saved
+      ? (away ? T('Saved to your focus history. The timer kept running while StudyDesk was closed.') : T('Saved to your focus history'))
+      : L('Too short to save. Give it a full minute next time.', 'قصيرة أوي على ما تتسجل. خلّيها دقيقة كاملة المرة الجاية.')));
     var acts = el('div', 'fm-actions');
     var again = el('button', 'btn solid', T('Start another'));
     again.type = 'button';
@@ -13611,9 +13870,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     box.classList.add('on');
     S.open = true;
     document.body.style.overflow = 'hidden';
-    if(S.state === 'done') S.state = 'idle';
     paintOverlay();
-    if(S.state === 'idle' && $('fmReport') && !$('fmReport').hidden){ $('fmReport').hidden = true; $('fmShell').hidden = false; }
     var first = $('fmActions') && $('fmActions').querySelector('button');
     if(first && first.focus) first.focus({ preventScroll: true });
   }
@@ -13626,10 +13883,14 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
   document.addEventListener('visibilitychange', function(){
     if(S.state !== 'running') return;
-    if(here()) markBack(); else markAway();
+    if(document.visibilityState === 'visible'){ noteShown(); if(leftSec() <= 0) finish('complete'); }
+    else noteHidden();
   });
-  window.addEventListener('blur', function(){ if(S.state === 'running') markAway(); });
-  window.addEventListener('focus', function(){ if(S.state === 'running' && here()) markBack(); });
+  window.addEventListener('blur', function(){ noteHidden(); });
+  window.addEventListener('focus', function(){ if(here()) noteShown(); });
+  window.addEventListener('pageshow', function(){
+    if(S.state === 'running' && leftSec() <= 0) finish('complete');
+  });
 
   /* ================= the daily reminder ================= */
   var API = window.STUDYDESK_PUSH_API || 'https://studydesk-ai-zeta.vercel.app/api/push';
@@ -13724,6 +13985,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     isStandalone: isStandalone,
     isIOS: isIOS,
     async enable(time){
+      if(notificationsPlugin()) return await planAlarms.enable(time || reminderPrefs().time);
       var sup = pushSupport();
       if(!sup.ok) throw Object.assign(new Error(sup.why), { code: sup.why });
       var perm = await Notification.requestPermission();
@@ -13747,6 +14009,11 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       return true;
     },
     async disable(){
+      if(notificationsPlugin()){
+        await planAlarms.disable();
+        setReminderPrefs({ enabled: false, time: reminderPrefs().time });
+        return true;
+      }
       try {
         var reg = await navigator.serviceWorker.getRegistration('./');
         var sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -13760,6 +14027,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       return true;
     },
     async saveTime(time){
+      if(notificationsPlugin() && reminderPrefs().enabled){
+        setReminderPrefs({ enabled: true, time: time });
+        return await planAlarms.enable(time);
+      }
       setReminderPrefs({ enabled: reminderPrefs().enabled, time: time });
       if(!reminderPrefs().enabled) return;
       var sub = await currentSubscription();
@@ -13770,13 +14041,26 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       }
     },
     async test(){
+      if(notificationsPlugin()){
+        var native = channelsPlugin();
+        if(!native || !native.postTest) return { sent: false };
+        var ar = SD.lang() === 'ar';
+        var res = await native.postTest({
+          sound: notificationSound(), kind: 'plan',
+          title: ar ? 'تذكير يومي' : 'Daily reminder',
+          body: ar ? 'اختبار · خطة النهاردة' : 'Test · your plan for today'
+        });
+        return { sent: !!(res && res.id) };
+      }
       return await post({ action: 'test', idToken: await idToken(), endpoint: await currentEndpoint() });
     },
     async status(){
+      if(notificationsPlugin()) return null;
       try { return await post({ action: 'status', idToken: await idToken(), endpoint: await currentEndpoint() }); } catch(e){ return null; }
     },
     async syncPlan(){
       if(!reminderPrefs().enabled) return;
+      if(notificationsPlugin()) return planAlarms.reconcile();
       try {
         await post({ action: 'plan', idToken: await idToken(), endpoint: await currentEndpoint(), plan: planSnapshot(), lang: SD.lang() });
       } catch(e){}
@@ -13890,7 +14174,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       // package can return a Promise. Neither should block reminder startup.
       try {
         Promise.resolve(plugin().addListener('localNotificationActionPerformed',function(event){
-          if(event && event.notification && event.notification.extra && event.notification.extra.source==='lesson') SD.bridge.show('calendar');
+          var extra = (event && event.notification && event.notification.extra) || {};
+          if(extra.source === 'focus'){ openFromNotification(); return; }
+          if(extra.source === 'lesson'){ SD.bridge.show('calendar'); return; }
+          if(extra.source === 'plan'){ SD.bridge.show('overview'); return; }
         })).catch(function(){});
       } catch(e) { /* Opening the calendar is optional; the alarms still work. */ }
     }
@@ -13917,6 +14204,106 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     };
   })();
   SD.lessonAlarms = lessonAlarms;
+
+  /* The daily plan reminder on the phone. In a browser it is Web Push, sent by
+     the server; a WebView cannot receive that, so in the app the same reminder
+     is scheduled on the device instead: one notification per day for the next
+     fortnight, each built from the timetable that is on the phone right now and
+     refreshed every time the app opens. It therefore arrives with the app
+     closed, like the lesson reminders. */
+  var planAlarms = (function(){
+    var lastSignature = null, queue = Promise.resolve();
+    var details = { count: 0, error: false };
+    function plugin(){ return notificationsPlugin(); }
+    function planBody(dateIso, ar){
+      var all = (SD.bridge && SD.bridge.sessions) ? SD.bridge.sessions() : [];
+      var lessons = all.filter(function(l){ return l && l.date === dateIso; })
+        .sort(function(a, b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+      var bits = [];
+      if(lessons.length){
+        bits.push(ar ? lessons.length + (lessons.length === 1 ? ' حصة' : ' حصص') + '، أولها ' + (lessons[0].start || '')
+          : lessons.length + (lessons.length === 1 ? ' lesson' : ' lessons') + ', first at ' + (lessons[0].start || ''));
+      } else {
+        bits.push(ar ? 'مفيش حصص' : 'Nothing on your timetable');
+      }
+      if(dateIso === isoOf(new Date())){
+        var tasks = (SD.bridge && SD.bridge.tasks ? SD.bridge.tasks() : []).filter(function(t){ return t && !t.done; });
+        if(tasks.length) bits.push(ar ? tasks.length + ' مهام' : tasks.length + (tasks.length === 1 ? ' task' : ' tasks'));
+      }
+      return bits.join(' · ');
+    }
+    function build(prefs, channelId){
+      var out = [], ar = SD.lang() === 'ar', m = /^(\d{2}):(\d{2})$/.exec(prefs.time || '');
+      if(!m) return out;
+      for(var i = 0; i < PLAN_DAYS; i++){
+        var d = new Date();
+        d.setDate(d.getDate() + i);
+        d.setHours(+m[1], +m[2], 0, 0);
+        if(+d <= Date.now() + 60000) continue;
+        out.push({
+          id: PLAN_ID_BASE + i,
+          title: ar ? 'خطة النهاردة' : 'Your plan for today',
+          body: planBody(isoOf(d), ar),
+          channelId: channelId,
+          schedule: { at: d, allowWhileIdle: true },
+          extra: { source: 'plan', date: isoOf(d) }
+        });
+      }
+      return out;
+    }
+    function ids(){
+      var out = [];
+      for(var i = 0; i < PLAN_DAYS + 2; i++) out.push({ id: PLAN_ID_BASE + i });
+      return out;
+    }
+    function reconcile(){
+      var p = plugin();
+      var prefs = reminderPrefs();
+      if(!p || !prefs.enabled) return Promise.resolve(details);
+      var signature = JSON.stringify([prefs.time, SD.lang(), isoOf(new Date()),
+        (SD.bridge && SD.bridge.sessions ? SD.bridge.sessions().length : 0),
+        (SD.bridge && SD.bridge.tasks ? SD.bridge.tasks().filter(function(t){ return t && !t.done; }).length : 0)]);
+      if(signature === lastSignature) return Promise.resolve(details);
+      return ensureChannel('plan').then(function(channelId){
+        var plan = build(prefs, channelId);
+        return Promise.resolve(p.cancel({ notifications: ids() }))
+          .catch(function(){})
+          .then(function(){ return plan.length ? p.schedule({ notifications: plan }) : null; })
+          .then(function(){
+            lastSignature = signature;
+            details = { count: plan.length, error: false };
+            return details;
+          });
+      }).catch(function(){ details.error = true; return details; });
+    }
+    function enqueue(fn){ var run = queue.then(fn); queue = run.catch(function(){}); return run; }
+    async function enable(time){
+      var p = plugin();
+      if(!p) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
+      if((await p.checkPermissions()).display !== 'granted'){
+        var res = await p.requestPermissions();
+        if(res.display !== 'granted') throw Object.assign(new Error('denied'), { code: 'denied' });
+      }
+      setReminderPrefs({ enabled: true, time: time || reminderPrefs().time });
+      lastSignature = null;
+      await enqueue(reconcile);
+      return true;
+    }
+    async function disable(){
+      setReminderPrefs({ enabled: false, time: reminderPrefs().time });
+      lastSignature = null;
+      var p = plugin();
+      if(p) await Promise.resolve(p.cancel({ notifications: ids() })).catch(function(){});
+      return true;
+    }
+    document.addEventListener('studydesk-timetable', function(){ lastSignature = null; enqueue(reconcile); });
+    document.addEventListener('studydesk-workspace', function(){ lastSignature = null; enqueue(reconcile); });
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) enqueue(reconcile); });
+    window.addEventListener('pageshow', function(){ enqueue(reconcile); });
+    if(plugin()) enqueue(reconcile);
+    return { enable: enable, disable: disable, reconcile: reconcile, state: function(){ return details; } };
+  })();
+  SD.planAlarms = planAlarms;
 
   var planTimer = null;
   function queuePlanSync(){
@@ -13973,6 +14360,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   SD.settingsRemindPage = function(api){
     var L2 = api.L;
     var st = reminderPrefs();
+    var onPhone = !!notificationsPlugin();
     var sup = pushSupport();
     var box = api.box;
 
@@ -13984,7 +14372,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
     box.appendChild(head);
     box.appendChild(status);
 
-    if(!sup.ok){
+    if(!sup.ok && !onPhone){
       var why = el('p', 'set-error');
       why.style.color = 'var(--muted)';
       why.textContent = sup.why === 'denied'
@@ -14072,7 +14460,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
         return {label:n+L2(' min',' دقيقة'),on:n===ls.lead,click:function(){return saveLesson({lead:n});}};
       }));
       var subjects=new Set(ls.muted);
-      var today=isoOf(new Date()), cutoff=new Date();cutoff.setDate(cutoff.getDate()+14);
+      var today=isoOf(new Date()), cutoff=new Date();cutoff.setDate(cutoff.getDate()+30);
       (SD.bridge.sessions ? SD.bridge.sessions() : SD.bridge.lessons()).forEach(function(row){ if(row && row.date>=today && row.date<=isoOf(cutoff)){
         var name=SDLessons.cleanText(row.subject || row.title); if(name) subjects.add(name);
       }});
@@ -14094,7 +14482,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
           exact.hidden=state.exact!=='denied';
           stateNote.textContent=state.display!=='granted' ? L2('Notifications are off in Android settings.', 'الإشعارات مقفولة من إعدادات أندرويد.')
             : state.exact==='denied' ? L2('Allow exact timing in Android before lesson reminders can run.', 'اسمح بالتوقيت الدقيق في أندرويد عشان تذكير الحصص يشتغل.')
-            : L2('Scheduled for the next 14 days: ','مواعيد التذكير في الـ١٤ يوم الجايين: ')+state.count;
+            : L2('Scheduled for the next 30 days: ','مواعيد التذكير في الـ٣٠ يوم الجايين: ')+state.count;
         }
         exact.addEventListener('click',function(){lessonAlarms.openExact().then(statusAlarms).catch(function(){});});
         box.appendChild(exact);
@@ -14130,7 +14518,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
 
     var last = el('p', 'set-note');
     last.id = 'sdRemindLast';
-    if(SD.lastPush){
+    if(onPhone){
+      last.textContent = L2('The reminder is scheduled on your phone and arrives even when StudyDesk is closed. Lesson reminders and the focus timer work the same way.',
+        'التذكير بيتضبط على تليفونك وبيوصل حتى لو ستادي ديسك مقفول. تذكير الحصص ومؤقت التركيز بيشتغلوا بنفس الطريقة.');
+    } else if(SD.lastPush){
       last.textContent = L2('Last notification received', 'آخر إشعار وصل') + ': ' + new Date(SD.lastPush.at).toLocaleTimeString(SD.lang() === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
     } else {
       last.textContent = L2('The reminder arrives as a phone notification, even when StudyDesk is closed.',
@@ -14170,6 +14561,7 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
   function boot(){
     buildOverlay();
     wireFocusPage();
+    restore();
     paintFocusStats();
     queuePlanSync();
     var prevShow = SD.onShow;
@@ -14184,6 +14576,51 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       if(S.open) paintOverlay();
     };
   }
+  /* ---------- emulator proof hooks ----------
+     Used by the CI proof that starts a session, closes the app and checks the
+     alarm. Native only, and each action is one a tap can do anyway: start a
+     session, or add a lesson to the timetable. */
+  if(NATIVE){
+    window.SDProof = {
+      run: function(mode, minutes){
+        minutes = Math.max(1, Math.min(240, parseInt(minutes, 10) || 1));
+        function done(v){ window.__sdProofResult = String(v); return v; }
+        if(mode === 'lesson'){
+          var d = new Date(Date.now() + minutes * 60000);
+          var at = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+          var added = (SD.bridge && SD.bridge.addLessons) ? SD.bridge.addLessons([{
+            date: isoOf(d), start: at, mins: 60, subject: 'Proof lesson', title: 'Proof lesson'
+          }]) : 0;
+          /* The workspace has to be settled before alarms can be planned; on a
+             cold start the account is still loading, so give it a moment. */
+          var tries = 0;
+          function arm(){
+            var ready = (SD.lessonAlarms && SD.lessonAlarms.change)
+              ? SD.lessonAlarms.change({ enabled: true, lead: 10 }) : Promise.resolve(null);
+            return Promise.resolve(ready).catch(function(err){
+              if(tries++ < 20) return new Promise(function(r){ setTimeout(r, 3000); }).then(arm);
+              throw err;
+            });
+          }
+          return arm().then(function(){ return done('lesson-added:' + added + ':at:' + at); });
+        }
+        start(minutes, 'Proof subject');
+        return Promise.resolve(done('focus-started:' + minutes));
+      },
+      focus: function(){ openFromNotification(); return done('focus-open'); },
+      state: function(){
+        var all = readAll();
+        window.__sdProofResult = JSON.stringify({
+          focus: { state: S.state, left: Math.round(leftSec()), planned: Math.round(S.planned), subject: S.subject, awayEnded: !!S.awayEnded },
+          todayMinutes: minsOn(isoOf(new Date())),
+          sessions: all.length,
+          last: all.length ? all[all.length - 1] : null
+        });
+        return window.__sdProofResult;
+      }
+    };
+  }
+
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

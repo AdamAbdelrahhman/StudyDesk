@@ -19,7 +19,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Owns the lesson-reminder notification channel.
+ * Owns StudyDesk's notification channels.
  *
  * Why this exists: on Android 8+ a channel's sound is frozen at the moment the
  * channel is first created. The web code used to create the channel itself, and
@@ -31,13 +31,18 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * channel gets a fresh one, and the sound is always set explicitly (the system
  * notification sound for "system default"). Every call reads the channel back
  * from Android and returns what Android actually stored.
+ *
+ * Kinds share this code because they share the sound choice: "lesson" (the
+ * reminders before a lesson), "focus" (the end of a focus session) and "plan"
+ * (the daily plan reminder). The lesson ids stay exactly as they were, so the
+ * alarms already scheduled on a phone keep their channel.
  */
 @CapacitorPlugin(name = "LessonChannels")
 public class LessonChannelPlugin extends Plugin {
 
     @PluginMethod
     public void ensureChannel(PluginCall call) {
-        JSObject info = LessonChannels.ensure(getContext(), call.getString("sound"));
+        JSObject info = LessonChannels.ensure(getContext(), call.getString("sound"), call.getString("kind"));
         if (info == null) {
             call.reject("channel-unavailable");
             return;
@@ -47,7 +52,7 @@ public class LessonChannelPlugin extends Plugin {
 
     @PluginMethod
     public void channelState(PluginCall call) {
-        JSObject info = LessonChannels.describe(getContext(), call.getString("sound"), false);
+        JSObject info = LessonChannels.describe(getContext(), call.getString("sound"), call.getString("kind"), false);
         if (info == null) {
             call.reject("channel-missing");
             return;
@@ -61,6 +66,7 @@ public class LessonChannelPlugin extends Plugin {
         JSObject info = LessonChannels.post(
             getContext(),
             call.getString("sound"),
+            call.getString("kind"),
             call.getString("title") != null ? call.getString("title") : "StudyDesk",
             call.getString("body") != null ? call.getString("body") : "",
             id != null ? id : LessonChannels.TEST_ID
@@ -96,15 +102,28 @@ final class LessonChannels {
         return "system";
     }
 
-    static String channelId(String sound) {
-        return "sd_lesson_" + key(sound) + "_" + CHANNEL_VERSION;
+    /** One of lesson, focus, plan. Anything else falls back to lesson. */
+    static String kind(String kind) {
+        if ("focus".equals(kind)) return "focus";
+        if ("plan".equals(kind)) return "plan";
+        return "lesson";
     }
 
-    static String label(String sound) {
+    static String channelId(String sound, String kind) {
+        return "sd_" + kind(kind) + "_" + key(sound) + "_" + CHANNEL_VERSION;
+    }
+
+    static String soundLabel(String sound) {
         String k = key(sound);
         if ("chime".equals(k)) return "Chime";
         if ("bell".equals(k)) return "Bell";
         return "System default";
+    }
+
+    static String label(String sound, String kind) {
+        String k = kind(kind);
+        String prefix = "focus".equals(k) ? "Focus timer" : ("plan".equals(k) ? "Daily plan" : "Lessons");
+        return prefix + ": " + soundLabel(sound);
     }
 
     static Uri soundUri(Context context, String sound) {
@@ -126,14 +145,14 @@ final class LessonChannels {
         return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
-    private static NotificationChannel build(Context context, String sound) {
+    private static NotificationChannel build(Context context, String sound, String kind) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
         NotificationChannel channel = new NotificationChannel(
-            channelId(sound),
-            "Lessons: " + label(sound),
+            channelId(sound, kind),
+            label(sound, kind),
             NotificationManager.IMPORTANCE_HIGH
         );
-        channel.setDescription("StudyDesk lesson reminders (" + label(sound) + ")");
+        channel.setDescription("StudyDesk " + label(sound, kind));
         channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
         channel.enableVibration(true);
         Uri uri = soundUri(context, sound);
@@ -148,18 +167,18 @@ final class LessonChannels {
     }
 
     /**
-     * Make sure the channel for this sound exists with that sound, and return
-     * what Android actually stored for it.
+     * Make sure the channel for this sound and kind exists with that sound, and
+     * return what Android actually stored for it.
      */
-    static JSObject ensure(Context context, String sound) {
+    static JSObject ensure(Context context, String sound, String kind) {
         NotificationManager nm = manager(context);
         if (nm == null) return null;
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return describe(context, sound, false);
+            return describe(context, sound, kind, false);
         }
 
-        String id = channelId(sound);
+        String id = channelId(sound, kind);
         Uri want = soundUri(context, sound);
         boolean recreated = false;
 
@@ -177,7 +196,7 @@ final class LessonChannels {
                 nm.deleteNotificationChannel(id);
                 recreated = true;
             }
-            NotificationChannel fresh = build(context, sound);
+            NotificationChannel fresh = build(context, sound, kind);
             if (fresh == null) return null;
             nm.createNotificationChannel(fresh);
             prefs.edit().putString(id, key(sound)).apply();
@@ -187,30 +206,31 @@ final class LessonChannels {
         if (!sameSound(channel, want)) {
             // The platform kept the previous sound; one clean delete and create.
             nm.deleteNotificationChannel(id);
-            NotificationChannel fresh = build(context, sound);
+            NotificationChannel fresh = build(context, sound, kind);
             if (fresh == null) return null;
             nm.createNotificationChannel(fresh);
             channel = nm.getNotificationChannel(id);
             recreated = true;
         }
 
-        Log.i(TAG, "ensure sound=" + key(sound)
+        Log.i(TAG, "ensure kind=" + kind(kind) + " sound=" + key(sound)
             + " id=" + id
             + " channelSound=" + (channel != null && channel.getSound() != null ? channel.getSound().toString() : "null")
             + " importance=" + (channel != null ? channel.getImportance() : -1)
             + " recreated=" + recreated);
 
-        return describe(context, sound, recreated);
+        return describe(context, sound, kind, recreated);
     }
 
-    static JSObject describe(Context context, String sound, boolean recreated) {
+    static JSObject describe(Context context, String sound, String kind, boolean recreated) {
         NotificationManager nm = manager(context);
         if (nm == null) return null;
         JSObject out = new JSObject();
-        String id = channelId(sound);
+        String id = channelId(sound, kind);
         out.put("id", id);
+        out.put("kind", kind(kind));
         out.put("key", key(sound));
-        out.put("label", label(sound));
+        out.put("label", label(sound, kind));
         out.put("recreated", recreated);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = nm.getNotificationChannel(id);
@@ -227,10 +247,10 @@ final class LessonChannels {
         return out;
     }
 
-    /** Post a notification on the lesson channel, the same way a reminder does. */
-    static JSObject post(Context context, String sound, String title, String body, int id) {
-        ensure(context, sound);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId(sound))
+    /** Post a notification on a StudyDesk channel, the same way a reminder does. */
+    static JSObject post(Context context, String sound, String kind, String title, String body, int id) {
+        ensure(context, sound, kind);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId(sound, kind))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
@@ -246,8 +266,8 @@ final class LessonChannels {
             Log.w(TAG, "post denied: " + e.getMessage());
             return null;
         }
-        Log.i(TAG, "post id=" + id + " channel=" + channelId(sound));
-        return describe(context, sound, false);
+        Log.i(TAG, "post id=" + id + " channel=" + channelId(sound, kind));
+        return describe(context, sound, kind, false);
     }
 
     /** Drives every sound once, posting a notification on each channel. */
@@ -270,10 +290,10 @@ final class LessonChannels {
         }
         String[] sounds = {"sd_lesson_system_v1", "sd_lesson_chime_v1", "sd_lesson_bell_v1"};
         for (int i = 0; i < sounds.length; i++) {
-            JSObject info = ensure(context, sounds[i]);
+            JSObject info = ensure(context, sounds[i], "lesson");
             Log.i(TAG, "SELFTEST " + sounds[i] + " -> " + (info != null ? info.toString() : "null"));
-            post(context, sounds[i], "Lesson reminder", "Starts at 09:00 · 15 min to go", TEST_ID + i);
-            Log.i(TAG, "SELFTEST-POST " + sounds[i] + " -> channel " + channelId(sounds[i]));
+            post(context, sounds[i], "lesson", "Lesson reminder", "Starts at 09:00 · 15 min to go", TEST_ID + i);
+            Log.i(TAG, "SELFTEST-POST " + sounds[i] + " -> channel " + channelId(sounds[i], "lesson"));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = manager(context);
