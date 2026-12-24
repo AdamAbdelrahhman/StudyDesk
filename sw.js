@@ -16,39 +16,17 @@
    stale-while-revalidate. The cache name carries the build stamp, so a new
    build starts a new cache and the old one is dropped on activate. */
 
-var SW_VERSION = '20261224-1230';
+var SW_VERSION = '20261224-1245';
 var CACHE = 'studydesk-' + SW_VERSION;
 var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
   './assets/app.css',
-  './assets/data/catalogueData.js',
-  './assets/data/lessonsSeed.js',
-  './assets/data/quizBankData.js',
-  './assets/js/01-studyWorkspace.js',
-  './assets/js/02-block.js',
-  './assets/js/03-block.js',
-  './assets/js/04-block.js',
-  './assets/js/05-block.js',
-  './assets/js/06-block.js',
-  './assets/js/07-block.js',
-  './assets/js/08-loginGlassJs.js',
-  './assets/js/09-block.js',
-  './assets/js/10-sdSettingsJs.js',
-  './assets/js/11-block.js',
-  './assets/js/12-studyFirebase.js',
-  './assets/js/13-block.js',
-  './assets/js/14-block.js',
-  './assets/js/15-lkJs.js',
-  './assets/js/16-sdFocusPush.js',
-  './assets/js/17-block.js',
-  './assets/js/18-sdIntelJs.js',
-  './assets/js/19-sdQuizBank.js',
-  './assets/js/20-sdMistakesJs.js',
-  './assets/js/21-sdGameJs.js',
-  './assets/js/22-sdExamJs.js',
-  './assets/js/23-sdQuizJs.js',
-  './icon-180.png', './icon-192.png', './icon-512.png',
-  './icon-gold-180.png', './icon-gold-192.png', './icon-gold-512.png',
-  './icon-gold-maskable-512.png', './favicon-gold.ico'];
+  './assets/app.js',
+  './assets/core.js',
+  './assets/data.js',
+  './assets/firebase.js',
+  './assets/themes.css',
+  './assets/ui.css',
+  './assets/ui.js'];
 
 self.addEventListener('install', function(event){
   event.waitUntil((async function(){

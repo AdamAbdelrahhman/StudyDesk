@@ -21,8 +21,9 @@
 
 
 <script defer src="./reminder-schedule.js"></script>
-<link rel="stylesheet" href="./assets/app.css?v=20261224-1230">
-<link rel="stylesheet" href="./assets/themes.css?v=20261224-1230">
+<link rel="stylesheet" href="./assets/app.css?v=20261224-1245">
+<link rel="stylesheet" href="./assets/themes.css?v=20261224-1245">
+<link rel="stylesheet" href="./assets/ui.css?v=20261224-1245">
 <script>
 /* Pre-paint boot: apply the saved theme, language and font size before the
    first paint so the page never flashes the default look. Reads the same
@@ -74,15 +75,20 @@
       <nav class="nav" id="nav" aria-label="Pages">
         <a href="#overview" class="active">Overview</a>
         <a href="#calendar">Calendar</a>
-        <a href="#progress">Progress</a>
-        <a href="#intel">Intelligence</a>
-        <a href="#focus">Focus timer</a>
-        <a href="#flashcards">Flashcards</a>
+        <a href="#focus">Focus</a>
         <a href="#exams">Exams</a>
-        <a href="#mistakes">Mistakes</a>
-        <a href="#notes">Notes</a>
-        <a href="#curriculum">Curriculum</a>
-        <a href="#chat">AI tutor</a>
+        <div class="nav-more-wrap">
+          <button class="nav-more-btn" id="navMoreBtn" type="button" aria-expanded="false" aria-controls="navMore">More</button>
+          <div class="nav-more" id="navMore" hidden>
+            <a href="#flashcards">Flashcards</a>
+            <a href="#notes">Notes</a>
+            <a href="#progress">Progress</a>
+            <a href="#intel">Intelligence</a>
+            <a href="#mistakes">Mistakes</a>
+            <a href="#curriculum">Curriculum</a>
+            <a href="#chat">AI tutor</a>
+          </div>
+        </div>
       </nav>
 
       <div class="top-actions">
@@ -114,6 +120,21 @@
           <p>Plan your day, stay focused, and make every session count.</p>
         </div>
         <button class="btn solid" id="newTaskBtn">＋ New task</button>
+      </div>
+
+      <div class="quick-actions" id="quickActions">
+        <button class="qa primary" id="qaFocus" type="button">
+          <span class="qa-ico">◷</span>
+          <span class="qa-txt"><b>Start focus</b><small>25 min, one subject</small></span>
+        </button>
+        <button class="qa" id="qaExam" type="button">
+          <span class="qa-ico">✎</span>
+          <span class="qa-txt"><b>Quick exam</b><small>From your book</small></span>
+        </button>
+        <button class="qa" id="qaTask" type="button">
+          <span class="qa-ico">＋</span>
+          <span class="qa-txt"><b>Add task</b><small>Something to do</small></span>
+        </button>
       </div>
 
       <div class="stats">
@@ -367,7 +388,9 @@
             <div class="panel-head"><h2>Today</h2><span class="pill">Sessions</span></div>
             <div class="rows">
               <div class="row"><span class="k">Focus minutes</span><span class="v" id="focusMinToday">0</span></div>
-              <div class="row"><span class="k">Daily goal</span><span class="v" id="focusGoalToday">240</span></div>
+              <div class="row goal-row"><span class="k">Daily goal</span>
+                <span class="v goal-edit"><input id="goalInput" type="number" min="5" max="720" step="5" inputmode="numeric" aria-label="Daily goal in minutes"><span class="goal-u">min</span></span></div>
+              <div class="goal-presets" id="goalPresets"></div>
               <div class="row"><span class="k">Sessions completed</span><span class="v" id="focusSessToday">0</span></div>
               <div class="row"><span class="k">Longest session</span><span class="v"><span id="focusLongToday">0</span><small>min</small></span></div>
             </div>
@@ -789,12 +812,13 @@
       </div>
     </div>
     <div class="toast" id="toast"></div>
-    <button class="ai-fab" id="aiFab" type="button"><span class="sp">✦</span>StudyDesk AI</button>
+    <button class="ai-fab" id="aiFab" type="button" aria-label="StudyDesk AI" title="StudyDesk AI"><span class="sp" aria-hidden="true">✦</span></button>
   </div>
 </div>
-<script defer src="./assets/data.js?v=20261224-1230"></script>
-<script defer src="./assets/core.js?v=20261224-1230"></script>
-<script type="module" src="./assets/firebase.js?v=20261224-1230"></script>
-<script defer src="./assets/app.js?v=20261224-1230"></script>
+<script defer src="./assets/data.js?v=20261224-1245"></script>
+<script defer src="./assets/core.js?v=20261224-1245"></script>
+<script type="module" src="./assets/firebase.js?v=20261224-1245"></script>
+<script defer src="./assets/app.js?v=20261224-1245"></script>
+<script defer src="./assets/ui.js?v=20261224-1245"></script>
 </body>
  </html>
