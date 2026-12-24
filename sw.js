@@ -16,12 +16,17 @@
    stale-while-revalidate. The cache name carries the build stamp, so a new
    build starts a new cache and the old one is dropped on activate. */
 
-var SW_VERSION = '20261224-1635';
+var SW_VERSION = '20261224-1645';
 var CACHE = 'studydesk-' + SW_VERSION;
 var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
-  './icon-180.png', './icon-192.png', './icon-512.png',
-  './icon-gold-180.png', './icon-gold-192.png', './icon-gold-512.png',
-  './icon-gold-maskable-512.png', './favicon-gold.ico'];
+  './assets/app.css',
+  './assets/app.js',
+  './assets/core.js',
+  './assets/data.js',
+  './assets/firebase.js',
+  './assets/themes.css',
+  './assets/ui.css',
+  './assets/ui.js'];
 
 self.addEventListener('install', function(event){
   event.waitUntil((async function(){
@@ -68,23 +73,23 @@ self.addEventListener('fetch', function(event){
   /* the page: newest copy when the network answers, the cached copy when it
      does not. This is what makes the app open offline. */
   if(req.mode === 'navigate'){
+    /* Instant repeat visits: answer from the cached shell at once and fetch a
+       newer build in the background, so the next open is already the new one.
+       Asset URLs carry the build stamp, so a shell always matches its assets. */
     event.respondWith((async function(){
-      try {
-        var fresh = await Promise.race([fetch(req, { cache: 'reload' }), timeout(4500)]);
-        if(fresh && fresh.ok){
-          var copy = fresh.clone();
-          caches.open(CACHE).then(function(c){ c.put('./index.html', copy); });
-          return fresh;
-        }
-        var cached = await caches.match('./index.html');
-        if(cached) return cached;
-        if(fresh) return fresh;
-        return new Response('', { status: 504, statusText: 'offline' });
-      } catch (e) {
-        var hit = await caches.match('./index.html');
-        if(hit) return hit;
-        return new Response('', { status: 504, statusText: 'offline' });
-      }
+      /* The shell used to come from the cache first, which meant every deploy
+         reached a returning student one open late: they ran the previous
+         build's sync code against fresh data. Now the network wins whenever it
+         answers quickly, and the cache is only the offline fallback. */
+      var cached = await caches.match('./index.html');
+      var refresh = fetch(req, { cache: 'reload' }).then(function(fresh){
+        if(fresh && fresh.ok) caches.open(CACHE).then(function(c){ c.put('./index.html', fresh.clone()); });
+        return fresh;
+      }).catch(function(){ return null; });
+      var fresh = await Promise.race([refresh, timeout(cached ? 1200 : 8000)]);
+      if(fresh) return fresh;
+      if(cached) return cached;
+      return new Response('', { status: 504, statusText: 'offline' });
     })());
     return;
   }
