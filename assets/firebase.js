@@ -71,6 +71,18 @@ async function flush(s){
       for(const k of Object.keys(local)){
         const mine=local[k], theirs=remote[k];
         if(!theirs){ remote[k]=mine; dirty=true; continue; }
+        if(k==='prefs'){
+          /* prefs carries the packed stores, so it is compared on the settings
+             alone and pushed whenever either the settings or the pack moved */
+          const mineClean=store.cleanPrefs(mine.raw), theirsClean=store.cleanPrefs(theirs.raw);
+          if(mineClean!==theirsClean || store.packNewer(mine.raw, theirs.pack)){
+            const base=mineClean!==theirsClean ? (store.newer(mine,theirs)?mineClean:theirsClean) : theirsClean;
+            const built=store.packFor(s.uid, remote);
+            remote[k]={raw:store.attachPackObject(base, built.pack), updatedAt:Math.max(mine.updatedAt||0, theirs.updatedAt||0, built.top||0)+1, writer:mine.writer};
+            dirty=true;
+          }
+          continue;
+        }
         /* merge, never replace: a task added on the phone and a note written on
            the laptop both survive the same push */
         const merged=store.merge(k, mine.raw, theirs.raw, store.newer(mine,theirs));
@@ -86,16 +98,9 @@ async function flush(s){
            store and keep everything else syncing. */
         let stores=remote;
         if(numberOfBytes(JSON.stringify({version:1,stores}))>900000){
-          const droppable=['catalogue','exams','notes','cards','mistakes','game'];
-          stores=Object.assign({},remote);
-          while(droppable.length && numberOfBytes(JSON.stringify({version:1,stores}))>900000){
-            let biggest=null,size=0;
-            droppable.forEach(k=>{ if(stores[k]){ const n=numberOfBytes(stores[k].raw); if(n>size){ size=n; biggest=k; } } });
-            if(!biggest) break;
-            delete stores[biggest];
-            droppable.splice(droppable.indexOf(biggest),1);
-            status('too-large');
-          }
+          /* one oversized store must not stop the rest of the workspace */
+          stores=store.fit(remote, 900000);
+          status('too-large');
         }
         tx.set(s.ref,{version:1,stores:stores});
       }

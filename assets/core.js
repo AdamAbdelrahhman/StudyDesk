@@ -86,6 +86,7 @@
     if(!jsonObj(o)) return raw;
     var copy = Object.assign({}, o);
     delete copy.__pack;
+    delete copy.__v;
     return JSON.stringify(copy);
   }
   function packOf(raw){
@@ -216,7 +217,11 @@
     attachPackObject:function(cleanRaw, pack){
       var base=parse(cleanRaw,{});
       if(!jsonObj(base)) base={};
-      if(pack && Object.keys(pack).length) base.__pack=pack; else delete base.__pack;
+      /* __v lets a newer app change this shape later: an older build reads the
+         settings it knows and ignores the wrapper, and a newer one can tell
+         which version wrote it */
+      if(pack && Object.keys(pack).length){ base.__pack=pack; base.__v=1; }
+      else { delete base.__pack; delete base.__v; }
       return JSON.stringify(base);
     },
     /* the pack a push should carry: this device's rows merged with what the
@@ -334,14 +339,14 @@
       /* callers pass the short store name ('tasks'); accept the full key too */
       var full = keyOf(key);
       if(full===cloud.prefs) return localWins ? cleanPrefs(aRaw) : cleanPrefs(bRaw);
-      if(full===cloud.tasks||full===cloud.schedule||full===cloud.cards||full===cloud.exams||full===cloud.notes||full===cloud.focus){
+      if(full===cloud.tasks||full===cloud.schedule||full===packed.cards||full===packed.exams||full===packed.notes||full===packed.focus){
         return JSON.stringify(mergeList(a, b));
       }
       if(full===cloud.curriculum && jsonObj(a) && jsonObj(b)){
         var cur = Object.assign({}, b); cur.subjects = mergeList(a.subjects, b.subjects); return JSON.stringify(cur);
       }
-      if(full===cloud.mistakes && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeMistakes(a, b));
-      if(full===cloud.game && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeGame(a, b));
+      if(full===packed.mistakes && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeMistakes(a, b));
+      if(full===packed.game && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeGame(a, b));
       return localWins ? aRaw : bRaw;
     },
     needsPush:function(id, remote){
