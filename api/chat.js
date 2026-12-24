@@ -375,7 +375,7 @@ function systemInstructionFor(options) {
   parts.push('Do not claim to have changed tasks, exams, notes, or other app data; you can suggest changes but cannot save them.');
   parts.push('Keep answers age-appropriate, supportive, and educational. Keep normal answers short: aim for under 120 words, use short paragraphs or a short list, and only go longer when the student asks for a full explanation, a quiz, or a plan.');
   if (quizMode) {
-    parts.push('QUIZ GENERATION MODE: The latest request asks for a machine-readable practice quiz or flashcards. Return ONLY one valid JSON object, with no Markdown fences or extra prose. Use the exact requested schema. Every question and every flashcard must test the subject content: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact that matters for the exam. NEVER ask about the shape of the book. No question whose answer is a lesson number, unit number, chapter number, page number, lesson title, book title, or a position in the book. Never write \'which unit is X in\', \'what is the second lesson in unit one\', \'what is on page 42\', or any variant; if a draft question is about where something sits in the book, replace it with a content question before returning. An answer must never be only a number, an ordinal or a title. Questions about the official lesson must be answerable from the retrieved excerpts; never fabricate textbook facts or page references. If excerpts are insufficient, return an object with an error field explaining what lesson material is needed rather than falling back to book-structure questions. Ensure JSON strings are escaped and the object is syntactically valid.');
+    parts.push('QUIZ GENERATION MODE: The latest request asks for a machine-readable practice quiz or flashcards. Return ONLY one valid JSON object, with no Markdown fences or extra prose. Use the exact requested schema. Every question and every flashcard must test the subject content: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact that matters for the exam. NEVER ask about the shape of the book. No question whose answer is a lesson number, unit number, chapter number, page number, lesson title, book title, or a position in the book. Never write \'which unit is X in\', \'what is the second lesson in unit one\', \'what is on page 42\', or any variant; if a draft question is about where something sits in the book, replace it with a content question before returning. An answer must never be only a number, an ordinal or a title. Questions about the official lesson must be answerable from the retrieved excerpts; never fabricate textbook facts or page references. If the excerpts do not cover the topic, still write the cards or questions the student asked for from the standard curriculum content for this subject, grade and term, and leave out the book name and page reference on those items. Never answer with an empty list or an error object, and never fall back to book-structure questions. Ensure JSON strings are escaped and the object is syntactically valid.');
   }
   return parts.join(' ');
 }
@@ -404,7 +404,7 @@ module.exports = async function handler(req, res) {
     language = replyLanguage(message);
     if (!message || message.length > 2000) return send(res, 400, { error: 'الرسالة لازم تكون بين حرف و2000 حرف.' });
     const context = body.context || {};
-    const quizMode = !!(context && context.quizGeneration);
+    const quizMode = !!(context && (context.quizGeneration || context.cardGeneration));
     const history = Array.isArray(body.history)
       ? body.history.slice(-8).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').slice(0, 1500) }] })).filter(m => m.parts[0].text)
       : [];
@@ -462,7 +462,7 @@ module.exports = async function handler(req, res) {
         store: false,
         system_instruction: systemText,
         input: interactionInput,
-        generation_config: { temperature: quizMode ? 0.25 : 0.65, max_output_tokens: quizMode ? 1600 : 800 }
+        generation_config: { temperature: quizMode ? 0.25 : 0.65, max_output_tokens: quizMode ? 2400 : 800 }
       })
     });
 
