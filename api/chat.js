@@ -375,10 +375,12 @@ function systemInstructionFor(options) {
   parts.push('Do not claim to have changed tasks, exams, notes, or other app data; you can suggest changes but cannot save them.');
   parts.push('Keep answers age-appropriate, supportive, and educational. Keep normal answers short: aim for under 120 words, use short paragraphs or a short list, and only go longer when the student asks for a full explanation, a quiz, or a plan.');
   if (quizMode) {
-    parts.push('QUIZ GENERATION MODE: The latest request asks for a machine-readable practice quiz. Return ONLY one valid JSON object, with no Markdown fences or extra prose. Use the exact requested schema. Questions about the official lesson must be answerable from the retrieved excerpts; never fabricate textbook facts or page references. If excerpts are insufficient, return an object with an error field explaining what lesson material is needed. Ensure JSON strings are escaped and the object is syntactically valid.');
+    parts.push('QUIZ GENERATION MODE: The latest request asks for a machine-readable practice quiz or flashcards. Return ONLY one valid JSON object, with no Markdown fences or extra prose. Use the exact requested schema. Every question and every flashcard must test the subject content: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact that matters for the exam. NEVER ask about the shape of the book. No question whose answer is a lesson number, unit number, chapter number, page number, lesson title, book title, or a position in the book. Never write \'which unit is X in\', \'what is the second lesson in unit one\', \'what is on page 42\', or any variant; if a draft question is about where something sits in the book, replace it with a content question before returning. An answer must never be only a number, an ordinal or a title. Questions about the official lesson must be answerable from the retrieved excerpts; never fabricate textbook facts or page references. If excerpts are insufficient, return an object with an error field explaining what lesson material is needed rather than falling back to book-structure questions. Ensure JSON strings are escaped and the object is syntactically valid.');
   }
   return parts.join(' ');
 }
+
+module.exports.config = { maxDuration: 60 };
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin || '';
@@ -408,6 +410,7 @@ module.exports = async function handler(req, res) {
       : [];
 
     const retrieval = retrieve([message, context.subject, Array.isArray(context.subjects) ? context.subjects.join(' ') : ''].filter(Boolean).join(' '), context, 6);
+    /* quiz and card generation is a long completion: send it fewer, shorter excerpts so it finishes inside the platform timeout */
 
     if (retrieval.status === 'unknown_grade') {
       return send(res, 200, {
@@ -433,8 +436,10 @@ module.exports = async function handler(req, res) {
 
     const retrieved = retrieval.docs || [];
     const ragOn = retrieved.length > 0;
-    const curriculumContext = retrieved.map((item, index) =>
-      '[' + (index + 1) + '] Subject: ' + item.subject + ' | Grade: ' + item.grade + ' | Term: ' + item.term + ' | Page: ' + item.page + '\n' + item.text
+    const excerpts = quizMode ? retrieved.slice(0, 3) : retrieved;
+    const clip = (t, n) => { const x = String(t || ''); return x.length > n ? x.slice(0, n) + '…' : x; };
+    const curriculumContext = excerpts.map((item, index) =>
+      '[' + (index + 1) + '] Subject: ' + item.subject + ' | Grade: ' + item.grade + ' | Term: ' + item.term + ' | Page: ' + item.page + '\n' + clip(item.text, quizMode ? 1400 : 4000)
     ).join('\n\n');
 
     const systemText = systemInstructionFor({ ragOn, retrieval, quizMode, language }) +
@@ -457,17 +462,27 @@ module.exports = async function handler(req, res) {
         store: false,
         system_instruction: systemText,
         input: interactionInput,
-        generation_config: { temperature: quizMode ? 0.25 : 0.65, max_output_tokens: quizMode ? 3000 : 800 }
+        generation_config: { temperature: quizMode ? 0.25 : 0.65, max_output_tokens: quizMode ? 1600 : 800 }
       })
     });
 
-    const primaryModel = quizMode ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
-    const fallbackModel = primaryModel === 'gemini-3.8-flash' ? 'gemini-3.5-flash-lite' : 'gemini-3.8-flash';
+    /* generation used the slow model and regularly ran past the platform timeout,
+       which came back to the student as a 504 instead of cards. The fast model
+       writes cards fine; the slow one stays as the fallback. */
+    const primaryModel = quizMode ? 'gemini-3.5-flash-lite' : 'gemini-3.5-flash-lite';
+    const fallbackModel = quizMode ? 'gemini-3.8-flash' : 'gemini-3.8-flash';
     let upstreamModel = primaryModel;
-    let upstream = await requestModel(upstreamModel);
+    const withDeadline = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+    let upstream = await withDeadline(requestModel(upstreamModel), 26000);
+    if (!upstream) {
+      return send(res, 200, { reply: friendlyBusy(language), sources: [], ragEnabled: false, notice: 'provider_busy', retryable: true });
+    }
     if (upstream.status === 429 || upstream.status === 500 || upstream.status === 502 || upstream.status === 503) {
       upstreamModel = fallbackModel;
-      upstream = await requestModel(upstreamModel);
+      upstream = await withDeadline(requestModel(upstreamModel), 26000);
+      if (!upstream) {
+        return send(res, 200, { reply: friendlyBusy(language), sources: [], ragEnabled: false, notice: 'provider_busy', retryable: true });
+      }
     }
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
