@@ -1,9 +1,9 @@
 {
-  "build": "20261224-2100",
+  "build": "20261224-2210",
   "files": {
-    "index.html": "254f84f2201eb313460744e820c521b79497faf95c8e4882132a977e37647418",
-    "sw.js": "b5380aec38ac88ccc9437efc3b0346a4dcc1233a1ba2a3a21bf6c0b61616dfca",
-    "build.json": "2fdb9fe765c83542dade0d022eb53e8615d953065b4e0c9b87df317cfc5708af",
+    "index.html": "cb55cb8741b891f4e4590b7bdc24a750a726e002766052d281c9d46812b10d8c",
+    "sw.js": "de95a566f0889c47c1e863fefeea8e1b8723429211a4e9f3e7aeca426ecc6a7d",
+    "build.json": "0e56c63a0b84508cac2ca7bf89ae34f0c5f66669fde85d43f449455eb9a122de",
     "assets/core.js": "f699451dd5d8b2fc2f20ad31e8f1de6ac5a10d73968bdb6e0d017aee330ec964",
     "assets/app.js": "2f7b357474e4b5ffd80c6bea0982c6e91dee1ab2272d0940eefb9260a50c145d",
     "assets/data.js": "17097678d71d5db782f173d039be3491d4d1337cfcc03945f2430122ff2f4687",

@@ -21,10 +21,12 @@
 
 
 <script defer src="./reminder-schedule.js"></script>
-<link rel="stylesheet" href="./assets/app.css?v=20261224-2100">
-<link rel="stylesheet" href="./assets/themes.css?v=20261224-2100">
-<link rel="stylesheet" href="./assets/ui.css?v=20261224-2100">
-<link rel="stylesheet" href="./assets/motion.css?v=20261224-2100">
+<link rel="stylesheet" href="./assets/app.css?v=20261224-2210">
+<link rel="stylesheet" href="./assets/themes.css?v=20261224-2210">
+<link rel="stylesheet" href="./assets/ui.css?v=20261224-2210">
+<link rel="stylesheet" href="./assets/motion.css?v=20261224-2210">
+<link rel="stylesheet" href="./assets/polish.css?v=20261224-2210">
+<link rel="stylesheet" href="./assets/custom-theme.css?v=20261224-2210">
 <script>
 /* Pre-paint boot: apply the saved theme, language and font size before the
    first paint so the page never flashes the default look. Reads the same
@@ -36,6 +38,19 @@
     return d[id] ? JSON.stringify(d[id]) : 'null';
   };
 })();
+</script>
+<!-- sd-custom-boot -->
+<script>
+/* Custom theme: apply the saved palette before first paint (no flash of the
+   default theme). The palette was derived and stored by assets/custom-theme.js. */
+(function(){try{
+  var p=JSON.parse(localStorage.getItem('studydesk.prefs.v1')||'{}');
+  if(p && p.theme==='custom' && p.custom && p.custom.vars){
+    var r=document.documentElement, v=p.custom.vars, k;
+    for(k in v) if(v.hasOwnProperty(k)) r.style.setProperty(k, v[k]);
+    r.setAttribute('data-theme-custom','1');
+  }
+}catch(e){}})();
 </script>
 </head>
 
@@ -823,10 +838,12 @@
     <button class="ai-fab" id="aiFab" type="button" aria-label="StudyDesk AI" title="StudyDesk AI"><span class="sp" aria-hidden="true">✦</span></button>
   </div>
 </div>
-<script defer src="./assets/data.js?v=20261224-2100"></script>
-<script defer src="./assets/core.js?v=20261224-2100"></script>
-<script type="module" src="./assets/firebase.js?v=20261224-2100"></script>
-<script defer src="./assets/app.js?v=20261224-2100"></script>
-<script defer src="./assets/ui.js?v=20261224-2100"></script>
+<script defer src="./assets/data.js?v=20261224-2210"></script>
+<script defer src="./assets/core.js?v=20261224-2210"></script>
+<script type="module" src="./assets/firebase.js?v=20261224-2210"></script>
+<script defer src="./assets/app.js?v=20261224-2210"></script>
+<script defer src="./assets/ui.js?v=20261224-2210"></script>
+<script src="./assets/polish.js?v=20261224-2210" defer></script>
+<script src="./assets/custom-theme.js?v=20261224-2210" defer></script>
 </body>
  </html>
