@@ -3589,6 +3589,30 @@
         return Promise.resolve(done('focus-started:' + minutes));
       },
       focus: function(){ openFromNotification(); return done('focus-open'); },
+      /* Opens Settings -> Reminders and reports what the rows say, so the
+         emulator can prove the panel tells the truth about the phone. */
+      settings: function(){
+        var open = document.getElementById('profileBtn');
+        if(!open) return done('error:no-settings-button');
+        open.click();
+        return new Promise(function(res){
+          setTimeout(function(){
+            var rows = Array.prototype.slice.call(document.querySelectorAll('.set-row'));
+            var remind = rows.filter(function(r){
+              var l = r.querySelector('.set-label');
+              return l && /remind/i.test(l.textContent);
+            })[0];
+            if(!remind) return res(done('error:no-reminders-row'));
+            remind.click();
+            setTimeout(function(){
+              var out = { labels: [], details: [] };
+              Array.prototype.forEach.call(document.querySelectorAll('.set-label'), function(x){ out.labels.push(x.textContent.trim()); });
+              Array.prototype.forEach.call(document.querySelectorAll('.set-detail'), function(x){ out.details.push(x.textContent.trim()); });
+              res(done('settings:' + JSON.stringify(out)));
+            }, 3000);
+          }, 1500);
+        });
+      },
       state: function(){
         var all = readAll();
         window.__sdProofResult = JSON.stringify({
