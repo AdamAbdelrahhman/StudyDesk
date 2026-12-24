@@ -94,7 +94,19 @@
     var btn = document.getElementById('navMoreBtn'), menu = document.getElementById('navMore');
     if(!btn || !menu) return;
     function close(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-    function open(){ menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    function open(){
+      if(menu.parentNode !== document.body) document.body.appendChild(menu);
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      /* place it under the button and keep it inside the viewport in both directions */
+      var b = btn.getBoundingClientRect();
+      var w = menu.offsetWidth || 200;
+      var left = b.left;
+      if(left + w > window.innerWidth - 10) left = window.innerWidth - 10 - w;
+      if(left < 10) left = 10;
+      menu.style.left = Math.round(left) + 'px';
+      menu.style.top = Math.round(b.bottom + 8) + 'px';
+    }
     btn.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); if(menu.hidden) open(); else close(); });
     document.addEventListener('click', function(e){
       if(menu.hidden) return;
@@ -102,6 +114,8 @@
       close();
     }, true);
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !menu.hidden) close(); });
+    window.addEventListener('scroll', function(){ if(!menu.hidden) close(); }, { passive: true });
+    window.addEventListener('resize', function(){ if(!menu.hidden) close(); });
     menu.addEventListener('click', function(e){
       var a = e.target && e.target.closest ? e.target.closest('a') : null;
       if(a) close();

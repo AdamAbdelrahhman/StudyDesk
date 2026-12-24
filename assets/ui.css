@@ -123,7 +123,10 @@ body[data-theme="signal"] .ai-fab.ai-fab .sp{color:#2B44FF}
 .nav-more-btn:hover{color:var(--text)}
 .nav-more-btn.has-active{color:var(--gold-bright);border-bottom-color:var(--gold)}
 .nav-more{
-  position:absolute;top:calc(100% + 10px);inset-inline-start:0;z-index:96;min-width:200px;
+  /* fixed and attached to <body>: inside the sticky top bar the panel was
+     painted under the page content, so taps landed on the page instead of the
+     menu. Fixed positioning also lets it be clamped inside the viewport in RTL. */
+  position:fixed;left:0;top:0;z-index:150;min-width:200px;max-width:calc(100vw - 24px);
   background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:7px;
   box-shadow:0 26px 64px rgba(0,0,0,.5);display:flex;flex-direction:column;
 }
