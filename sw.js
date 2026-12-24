@@ -16,9 +16,36 @@
    stale-while-revalidate. The cache name carries the build stamp, so a new
    build starts a new cache and the old one is dropped on activate. */
 
-var SW_VERSION = '20261224-1200';
+var SW_VERSION = '20261224-1230';
 var CACHE = 'studydesk-' + SW_VERSION;
 var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
+  './assets/app.css',
+  './assets/data/catalogueData.js',
+  './assets/data/lessonsSeed.js',
+  './assets/data/quizBankData.js',
+  './assets/js/01-studyWorkspace.js',
+  './assets/js/02-block.js',
+  './assets/js/03-block.js',
+  './assets/js/04-block.js',
+  './assets/js/05-block.js',
+  './assets/js/06-block.js',
+  './assets/js/07-block.js',
+  './assets/js/08-loginGlassJs.js',
+  './assets/js/09-block.js',
+  './assets/js/10-sdSettingsJs.js',
+  './assets/js/11-block.js',
+  './assets/js/12-studyFirebase.js',
+  './assets/js/13-block.js',
+  './assets/js/14-block.js',
+  './assets/js/15-lkJs.js',
+  './assets/js/16-sdFocusPush.js',
+  './assets/js/17-block.js',
+  './assets/js/18-sdIntelJs.js',
+  './assets/js/19-sdQuizBank.js',
+  './assets/js/20-sdMistakesJs.js',
+  './assets/js/21-sdGameJs.js',
+  './assets/js/22-sdExamJs.js',
+  './assets/js/23-sdQuizJs.js',
   './icon-180.png', './icon-192.png', './icon-512.png',
   './icon-gold-180.png', './icon-gold-192.png', './icon-gold-512.png',
   './icon-gold-maskable-512.png', './favicon-gold.ico'];
@@ -68,23 +95,19 @@ self.addEventListener('fetch', function(event){
   /* the page: newest copy when the network answers, the cached copy when it
      does not. This is what makes the app open offline. */
   if(req.mode === 'navigate'){
+    /* Instant repeat visits: answer from the cached shell at once and fetch a
+       newer build in the background, so the next open is already the new one.
+       Asset URLs carry the build stamp, so a shell always matches its assets. */
     event.respondWith((async function(){
-      try {
-        var fresh = await Promise.race([fetch(req, { cache: 'reload' }), timeout(4500)]);
-        if(fresh && fresh.ok){
-          var copy = fresh.clone();
-          caches.open(CACHE).then(function(c){ c.put('./index.html', copy); });
-          return fresh;
-        }
-        var cached = await caches.match('./index.html');
-        if(cached) return cached;
-        if(fresh) return fresh;
-        return new Response('', { status: 504, statusText: 'offline' });
-      } catch (e) {
-        var hit = await caches.match('./index.html');
-        if(hit) return hit;
-        return new Response('', { status: 504, statusText: 'offline' });
-      }
+      var cached = await caches.match('./index.html');
+      var refresh = fetch(req, { cache: 'reload' }).then(function(fresh){
+        if(fresh && fresh.ok) caches.open(CACHE).then(function(c){ c.put('./index.html', fresh.clone()); });
+        return fresh;
+      }).catch(function(){ return null; });
+      if(cached){ event.waitUntil(refresh); return cached; }
+      var fresh = await Promise.race([refresh, timeout(8000)]);
+      if(fresh) return fresh;
+      return new Response('', { status: 504, statusText: 'offline' });
     })());
     return;
   }
