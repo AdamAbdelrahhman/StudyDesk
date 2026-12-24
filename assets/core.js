@@ -2644,18 +2644,14 @@ initApp();
   }
   function cardPrompt(topic, n){
     return [
-      'You are writing revision flashcards for an Egyptian secondary-school student.',
+      'Write ' + n + ' revision flashcards for an Egyptian secondary-school student.',
       'Topic: ' + topic + '.',
-      'Write ' + n + ' cards that test what the student must KNOW for the exam, using the official book content for this grade, term and subject.',
-      'Each card must test one of: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact that matters for the exam.',
-      'FORBIDDEN - never write a card about the shape of the book:',
-      '- no question or answer about lesson numbers, unit numbers, chapter numbers, page numbers, lesson titles, book titles, or where something sits in the book.',
-      '- never ask "which unit is X in", "what is the second lesson in unit one", "what is on page 42", or anything whose answer is a position.',
-      '- the answer must never be just a number, an ordinal, or a title.',
-      'Write the question in the same language as the topic when it is Arabic, otherwise in English.',
-      'Put the source at the end of the answer as a reference, in this form: (Book: <subject> - <unit or lesson name>, p. <page if known>). If the page is unknown, leave the page out; never invent one.',
-      'Return JSON only, no prose: {"cards":[{"front":"question","back":"answer (Book: ...)"}]}',
-      'If you do not know the content of this topic from the book, return {"cards":[]} instead of writing questions about the book structure.'
+      'Each card tests one thing the student must know for the exam: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact.',
+      'Never write a card about the shape of the book: no lesson, unit, chapter or page numbers, no lesson or book titles, nothing whose answer is a position in the book.',
+      'If you know the page from the excerpts, end the answer with (Book: <subject> - <unit or lesson name>, p. <page>). If not, leave the reference off. Never invent a page.',
+      'Always return the cards. Never return an empty list, and never answer with an error object.',
+      'Write each question in the same language as the topic.',
+      'Return JSON only, no prose: {"cards":[{"front":"question","back":"answer"}]}'
     ].join('\n');
   }
   function askCards(topic, n){
@@ -2669,9 +2665,20 @@ initApp();
         });
     }
     return once(n).then(function(first){
-      if(first.keep.length >= n || first.raw.length === 0){
+      if(first.keep.length >= n){
         first.keep.rejected = first.drop;
         return first.keep;
+      }
+      if(first.raw.length === 0){
+        /* the model gave up on the topic instead of writing cards: ask again with the bare topic */
+        return SD.aiJSON('Write ' + n + ' revision flashcards about: ' + topic + '. Test knowledge, not the shape of the book. Return JSON only: {"cards":[{"front":"question","back":"answer"}]}', { subject: topic.split('—')[0].trim(), cardGeneration: true })
+          .then(function(data){
+            var raw = data && Array.isArray(data.cards) ? data.cards : [];
+            var keep = [], drop = 0;
+            raw.forEach(function(c){ if(cardIsContent(c)) keep.push(c); else drop++; });
+            keep.rejected = first.drop + drop;
+            return keep;
+          });
       }
       var need = n - first.keep.length;
       return once(need + 2).then(function(second){
