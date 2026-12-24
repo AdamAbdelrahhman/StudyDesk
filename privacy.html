@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyDesk Privacy Policy / سياسة الخصوصية</title>
+<meta name="description" content="What StudyDesk collects, where it is stored, and how to delete it.">
+<link rel="icon" href="favicon-gold.ico">
+<style>
+  :root{
+    --bg:#0B0A09;--bg2:#131110;--panel:#191614;--line:#2C2723;--line-soft:#231F1B;
+    --text:#F3EEE5;--muted:#A79E8F;--muted2:#8A8172;--gold:#C9A96A;--gold-bright:#E3C88E;
+    --serif:Georgia,"Times New Roman",serif;
+    --ar:"Segoe UI","Noto Naskh Arabic","Traditional Arabic",Tahoma,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{background:radial-gradient(ellipse 90% 50% at 80% -10%,#C9A96A1f,transparent 60%),var(--bg)}
+  .wrap{max-width:760px;margin:0 auto;padding:26px 20px 64px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:26px}
+  .mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0B0A09;
+    font-size:19px;font-weight:700}
+  .brand{font:600 19px/1.2 var(--serif);letter-spacing:.01em}
+  .brand small{display:block;font:400 11px/1.4 -apple-system,sans-serif;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-top:3px}
+  .spacer{flex:1}
+  .lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .lang button{appearance:none;border:0;background:none;color:var(--muted);
+    font:inherit;font-size:13px;padding:7px 14px;cursor:pointer}
+  .lang button[aria-pressed="true"]{background:var(--gold);color:#0B0A09;font-weight:650}
+  h1{font:600 clamp(26px,5vw,34px)/1.3 var(--serif);margin:0 0 6px}
+  h2{font:600 18px/1.4 var(--serif);color:var(--gold-bright);margin:30px 0 8px}
+  p,li{color:var(--text)}
+  p{margin:0 0 12px}
+  ul{margin:0 0 14px;padding-inline-start:20px}
+  li{margin:0 0 6px}
+  .lede{color:var(--muted);margin:0 0 4px}
+  .stamp{color:var(--muted2);font-size:13px;margin:14px 0 0}
+  .card{border:1px solid var(--line);border-radius:16px;background:var(--panel);
+    padding:16px 18px;margin:0 0 16px}
+  .card h2{margin-top:0}
+  a{color:var(--gold)}
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted2);font-size:13px}
+  [dir="rtl"]{font-family:var(--ar)}
+  [dir="rtl"] h1,[dir="rtl"] h2,[dir="rtl"] .brand{font-family:var(--ar);font-weight:700}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">&#10022;</div>
+    <div class="brand">StudyDesk<small>Privacy</small></div>
+    <div class="spacer"></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="ar" aria-pressed="false">العربية</button>
+    </div>
+  </header>
+
+  <!-- ======================= ENGLISH ======================= -->
+  <main id="en" lang="en">
+    <h1>Privacy policy</h1>
+    <p class="lede">StudyDesk is a study planner and study app for school students.</p>
+    <p class="stamp">Last updated: 24 December 2026</p>
+
+    <h2>What we collect</h2>
+    <div class="card">
+      <ul>
+        <li><strong>Your account:</strong> your email address, and the password you set (we never see it; Firebase stores it hashed). If you sign in with Google, we receive your name and email address from Google.</li>
+        <li><strong>What you enter in the app:</strong> your tasks, timetable and lessons, curriculum subjects, notes, flashcards, exams, focus sessions, points and mistakes, and your settings. This is your study data; we do not read it for anything else.</li>
+        <li><strong>Reminders, if you turn them on:</strong> a push subscription for that device (an address issued by your browser plus two keys), the reminder time, your time zone, your app language, and a short summary of that day's plan so the reminder can say what to study.</li>
+        <li><strong>Photos you choose for timetable import:</strong> the picture you pick is sent to our server and to Google's Gemini API so the lessons can be read out of it. We do not keep the picture after the lessons are read.</li>
+        <li><strong>Questions you send to the study assistant:</strong> the question, plus the part of your curriculum it relates to, is sent to Google's Gemini API to write the answer. We do not store the conversation on our server; it stays in your device's own storage.</li>
+      </ul>
+      <p>We do not ask for your location, your phone number, your contacts, your camera roll beyond the photo you pick, or any payment details.</p>
+    </div>
+
+    <h2>Where it is stored</h2>
+    <ul>
+      <li><strong>Google Firebase</strong> (Authentication and Cloud Firestore, project <code>studydesk-f1462</code>) stores your account and your synced study data. That is a Google service, run under Google's own privacy terms.</li>
+      <li><strong>Your device</strong> keeps a copy so the app works offline.</li>
+      <li>The app itself is served from <strong>GitHub Pages</strong>, and the small server functions (study assistant, photo reader, reminders, password reset, account deletion) run on <strong>Vercel</strong>.</li>
+      <li>Answers and photo reading are produced by <strong>Google's Gemini API</strong>; that content is sent to Google only to produce the answer.</li>
+    </ul>
+
+    <h2>What we do not do</h2>
+    <ul>
+      <li>We do not sell your data or share it for advertising.</li>
+      <li>The app has no ads and no advertising or analytics trackers.</li>
+      <li>We do not read your study data to build a profile of you, and we do not send it anywhere except the services listed above.</li>
+    </ul>
+
+    <h2>Keeping it and deleting it</h2>
+    <p>Your data stays until you delete it. You can delete your account and everything with it at any time, inside the app: <strong>Settings &rarr; Delete account and data</strong>. That removes your account, your synced data on Firebase, your reminder subscriptions and this device's copy.</p>
+    <p>If you cannot sign in, the steps are on <a href="delete-account.html">Delete your account</a>.</p>
+
+    <h2>Children</h2>
+    <p>StudyDesk is made for secondary-school students. It does not ask for your age, school name or address. If a parent or guardian believes a child under 13 has created an account, write to us and we will delete the account and its data.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, the new version is published on this page with a new date.</p>
+
+    <h2>Contact</h2>
+    <p>StudyDesk is run by Adam Abdelrahman. For any privacy question or request: <a href="mailto:adam.abdelrahman1909@gmail.com">adam.abdelrahman1909@gmail.com</a>.</p>
+
+    <footer>StudyDesk &middot; <a href="./">Open the app</a> &middot; <a href="delete-account.html">Delete your account</a></footer>
+  </main>
+
+  <!-- ======================= ARABIC ======================= -->
+  <main id="ar" lang="ar" dir="rtl" hidden>
+    <h1>سياسة الخصوصية</h1>
+    <p class="lede">StudyDesk تطبيق تنظيم مذاكرة ودراسة لطلاب المدارس.</p>
+    <p class="stamp">آخر تحديث: ٢٤ ديسمبر ٢٠٢٦</p>
+
+    <h2>إيه اللي بنجمعه</h2>
+    <div class="card">
+      <ul>
+        <li><strong>حسابك:</strong> بريدك الإلكتروني، وكلمة السر اللي اخترتها (إحنا مش بنشوفها؛ Firebase بيحفظها مشفّرة). لو دخلت بحساب جوجل، بيوصلنا اسمك وبريدك من جوجل.</li>
+        <li><strong>اللي بتكتبه في التطبيق:</strong> مهامك، جدولك وحصصك، مواد منهجك، الملاحظات، الكروت، الامتحانات، جلسات التركيز، النقط والأخطاء، وإعداداتك. دي بيانات مذاكرتك، ومش بنستخدمها في أي حاجة تانية.</li>
+        <li><strong>التذكيرات، لو شغّلتها:</strong> اشتراك إشعارات للجهاز ده (عنوان بيصدره المتصفح ومفتاحين)، وقت التذكير، منطقتك الزمنية، لغة التطبيق، وملخص قصير لخطة اليوم عشان الإشعار يقولك تذاكر إيه.</li>
+        <li><strong>الصور اللي بتختارها لاستيراد الجدول:</strong> الصورة بتتبعت لسيرفرنا ولـ Gemini من جوجل عشان الحصص تتقرأ منها. مش بنحتفظ بالصورة بعد قراءة الحصص.</li>
+        <li><strong>أسئلتك لمساعد المذاكرة:</strong> السؤال، والجزء اللي بيخصه من منهجك، بيتبعتوا لـ Gemini من جوجل عشان يكتب الإجابة. مش بنحفظ المحادثة على السيرفر؛ بتفضل في تخزين جهازك.</li>
+      </ul>
+      <p>مش بنطلب موقعك، ولا رقم تليفونك، ولا جهات اتصالك، ولا صورك غير الصورة اللي بتختارها، ولا أي بيانات دفع.</p>
+    </div>
+
+    <h2>فين بتتخزن</h2>
+    <ul>
+      <li><strong>Google Firebase</strong> (خدمة الحسابات و Firestore، مشروع <code>studydesk-f1462</code>) بيحفظ حسابك وبيانات مذاكرتك المتزامنة. دي خدمة من جوجل بتشتغل تحت شروط الخصوصية بتاعتهم.</li>
+      <li><strong>جهازك</strong> بيحتفظ بنسخة عشان التطبيق يشتغل من غير نت.</li>
+      <li>التطبيق نفسه بيتقدّم من <strong>GitHub Pages</strong>، والدوال الصغيرة على السيرفر (مساعد المذاكرة، قارئ الصور، التذكيرات، استرجاع كلمة السر، حذف الحساب) بتشتغل على <strong>Vercel</strong>.</li>
+      <li>الإجابات وقراءة الصور بيعملها <strong>Gemini API</strong> من جوجل؛ المحتوى بيتبعت لجوجل بس عشان تطلع الإجابة.</li>
+    </ul>
+
+    <h2>إيه اللي مش بنعمله</h2>
+    <ul>
+      <li>مش بنبيع بياناتك ولا بنشاركها للإعلانات.</li>
+      <li>التطبيق مفيهوش إعلانات ولا أدوات تتبّع أو تحليلات.</li>
+      <li>مش بنقرا بيانات مذاكرتك عشان نعمل بيها ملف عنك، ومش بنبعتها لأي مكان غير الخدمات اللي فوق.</li>
+    </ul>
+
+    <h2>الاحتفاظ والحذف</h2>
+    <p>بياناتك بتفضل لحد ما تحذفها. تقدر تحذف حسابك وكل حاجة معاه في أي وقت من جوه التطبيق: <strong>الإعدادات &rarr; حذف الحساب والبيانات</strong>. ده بيمسح حسابك، وبياناتك المتزامنة على Firebase، واشتراكات التذكير، والنسخة اللي على الجهاز ده.</p>
+    <p>لو مش قادر تدخل على حسابك، الخطوات موجودة في <a href="delete-account.html">احذف حسابك</a>.</p>
+
+    <h2>الأطفال</h2>
+    <p>StudyDesk معمول لطلاب المرحلة الثانوية. مش بيسأل عن سنك ولا اسم مدرستك ولا عنوانك. لو ولي أمر شايف إن طفل تحت ١٣ سنة عمل حساب، يكتب لنا وإحنا هنحذف الحساب وبياناته.</p>
+
+    <h2>التغييرات</h2>
+    <p>لو السياسة اتغيرت، النسخة الجديدة بتتنشر على الصفحة دي بتاريخ جديد.</p>
+
+    <h2>التواصل</h2>
+    <p>StudyDesk بيديره آدم عبدالرحمن. لأي سؤال عن الخصوصية أو طلب: <a href="mailto:adam.abdelrahman1909@gmail.com">adam.abdelrahman1909@gmail.com</a>.</p>
+
+    <footer>StudyDesk &middot; <a href="./">افتح التطبيق</a> &middot; <a href="delete-account.html">احذف حسابك</a></footer>
+  </main>
+</div>
+<script>
+  (function(){
+    var en=document.getElementById('en'), ar=document.getElementById('ar');
+    var buttons=Array.prototype.slice.call(document.querySelectorAll('.lang button'));
+    function show(lang){
+      var isAr = lang==='ar';
+      en.hidden=isAr; ar.hidden=!isAr;
+      document.documentElement.lang = isAr?'ar':'en';
+      buttons.forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang===lang)); });
+      try{ localStorage.setItem('studydesk.legal.lang', lang); }catch(e){}
+    }
+    buttons.forEach(function(b){ b.addEventListener('click',function(){ show(b.dataset.lang); }); });
+    var saved=null;
+    try{ saved=localStorage.getItem('studydesk.legal.lang'); }catch(e){}
+    show(saved || ((navigator.language||'en').toLowerCase().indexOf('ar')===0 ? 'ar' : 'en'));
+  })();
+</script>
+</body>
+</html>

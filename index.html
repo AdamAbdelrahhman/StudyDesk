@@ -3013,6 +3013,16 @@ html[dir="rtl"] #tasks .task.task-sess.done{box-shadow:inset -2px 0 0 rgba(201,1
       a.href=href;a.download='studydesk-before-sync.json';document.body.appendChild(a);a.click();
       setTimeout(function(){URL.revokeObjectURL(href);a.remove();},1000);
     },
+    /* Deleting an account removes this device's private copy too. */
+    forget:function(id){
+      if(!id) return;
+      try{
+        localStorage.removeItem(prefix+id);
+        localStorage.removeItem(prefix+id+':before-sync');
+        localStorage.removeItem(prefix+id+':imported-guest');
+      }catch(e){}
+      if(active===id){ active=null; seq++; }
+    },
     isKey:function(k){ return local.includes(k); }
   };
   window.addEventListener('storage',function(e){
@@ -10779,7 +10789,9 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
     bell:'<path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 6.5-2.5 8.5h17c0-2-2.5-2.5-2.5-8.5"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/>',
     download:'<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
-    tick:'<path d="m5 12 4 4L19 6"/>'
+    tick:'<path d="m5 12 4 4L19 6"/>',
+    trash:'<path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13M10 11v6m4-6v6"/>',
+    shield:'<path d="M12 3.5 5 6v6c0 4 3 7.2 7 8.5 4-1.3 7-4.5 7-8.5V6l-7-2.5Z"/><path d="m9 12 2 2 4-4"/>'
   };
   function L(en,ar){return SD.lang() === 'ar' ? ar : en;}
   function mk(tag, cls, text){return SD.el(tag, cls, text);}
@@ -10803,8 +10815,9 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
     add(b,[lead,mk('span','set-label',label),detail && mk('span','set-detail',detail),trail]);stack.appendChild(b);return b;
   }
   function focus(n){if(n)try{n.focus({preventScroll:true});}catch(e){n.focus();}}
+  var SITE='https://adamabdelrahhman.github.io/StudyDesk/';
   var APK_URL='https://github.com/AdamAbdelrahhman/StudyDesk/releases/download/apk-latest/app-debug.apk';
-  var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],about:['About StudyDesk','عن StudyDesk'],remind:['Reminders','التذكيرات']};
+  var titles={home:['Settings','الإعدادات'],theme:['Theme','الثيم'],lang:['Language','اللغة'],size:['Text size','حجم الخط'],grade:['School grade','الصف الدراسي'],term:['School term','الترم'],reset:['Sign out','تسجيل الخروج'],del:['Delete account','حذف الحساب'],about:['About StudyDesk','عن StudyDesk'],remind:['Reminders','التذكيرات']};
   var themes=[['dark','Dark gold','ذهبي داكن'],['nocturne','Nocturne','ليلي'],['paper','Paper','ورقي'],['signal','Signal','تباين عالي']];
   var sizes=['90%','95%','100%','108%','116%'];
   function prefs(){return SD.prefs.get();}
@@ -10874,8 +10887,20 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
       appStack.appendChild(apk);
     }
     if(SD.openBackup)row(group(L('Data','البيانات')),'data',L('Backup and restore','النسخ الاحتياطي والاسترجاع'),null,function(){close();SD.openBackup();var modal=SD.$('sdBackup');if(modal)focus(modal.querySelector('button'));});
-    if(p)row(group(L('Security and sign-in','الدخول والأمان')),'reset',L('Sign out','تسجيل الخروج'),null,go('reset'),'next','set-danger');
-    row(group(L('About','عن التطبيق')),'info',L('About StudyDesk','عن StudyDesk'),null,go('about'));
+    if(p){
+      var security=group(L('Security and sign-in','الدخول والأمان'));
+      row(security,'reset',L('Sign out','تسجيل الخروج'),null,go('reset'),'next','set-danger');
+      row(security,'trash',L('Delete account and data','حذف الحساب والبيانات'),null,go('del'),'next','set-danger').id='sdDeleteRow';
+    }
+    var about=group(L('About','عن التطبيق'));
+    row(about,'info',L('About StudyDesk','عن StudyDesk'),null,go('about'));
+    /* The two pages Google Play asks every app with accounts to publish. */
+    [['privacy','shield',L('Privacy policy','سياسة الخصوصية')],
+     ['delete-account','trash',L('How to delete your account','إزاي تحذف حسابك')]].forEach(function(x){
+      var a=mk('a','set-row');a.href=SITE+x[0]+'.html';a.target='_blank';a.rel='noopener';a.setAttribute('data-own','1');
+      add(a,[add(mk('span','set-leading'),[icon(x[1])]),mk('span','set-label',x[2])]);
+      about.appendChild(a);
+    });
   }
   function option(stack, glyph, label, selected, apply){
     var b=row(stack,glyph,label,null,function(){apply();render('home',true);},selected?'tick':false);
@@ -10926,6 +10951,45 @@ body[data-theme="paper"] #sdSettings .set-avatar,body[data-theme="signal"] #sdSe
         catch(e){err.textContent=L('Couldn’t sign out. Try again.','معرفناش نسجّل خروج. جرّب تاني.');err.hidden=false;sign.disabled=false;cancel.disabled=false;}
       });sign.textContent=L('Sign out','تسجيل الخروج');
       add(box,[msg,err,actions(sign,cancel)]);
+    }else if(page==='del'){
+      var warn=mk('p','set-note',L('This deletes your StudyDesk account and everything saved with it: tasks, timetable, curriculum, notes, flashcards, exams, focus history, points and settings. It removes the copy on Google’s servers and the copy on this device. It cannot be undone.','ده هيمسح حسابك في StudyDesk وكل اللي محفوظ معاه: المهام، الجدول، المنهج، الملاحظات، الكروت، الامتحانات، سجل التركيز، النقط والإعدادات. هيمسح النسخة اللي على سيرفرات جوجل والنسخة اللي على الجهاز ده. مفيش رجوع بعد كده.'));
+      var form=mk('div','set-form');
+      var pass=null;
+      if(SD.auth.provider()!=='google.com'){
+        var passLabel=mk('label','',L('Your password','كلمة السر'));
+        pass=mk('input','set-input');pass.type='password';pass.id='sdDelPass';pass.autocomplete='current-password';
+        passLabel.appendChild(pass);form.appendChild(passLabel);
+      }
+      var wordLabel=mk('label','',L('Type DELETE to confirm','اكتب DELETE للتأكيد'));
+      var word=mk('input','set-input');word.type='text';word.id='sdDelWord';word.autocomplete='off';word.dir='ltr';
+      word.setAttribute('autocapitalize','characters');word.setAttribute('spellcheck','false');
+      wordLabel.appendChild(word);form.appendChild(wordLabel);
+      var err=mk('p','set-error');err.hidden=true;err.setAttribute('role','alert');
+      var cancel=btn('btn quiet',go('home'));cancel.textContent=L('Cancel','إلغاء');
+      var del=btn('btn solid');del.textContent=L('Delete my account','احذف حسابي');del.disabled=true;
+      word.addEventListener('input',function(){
+        del.disabled=!/^(delete|حذف)$/i.test(word.value.trim());
+      });
+      del.addEventListener('click',async function(){
+        if(!/^(delete|حذف)$/i.test(word.value.trim())) return;
+        del.disabled=true;cancel.disabled=true;err.hidden=true;
+        del.textContent=L('Deleting…','بمسح…');
+        try{
+          await SD.auth.deleteAccount(pass?pass.value:'');
+          close();
+          SD.toast(L('Your account and its data are deleted.','حسابك وبياناته اتمسحوا.'),'ok');
+        }catch(e){
+          var code=(e&&(e.code||e.message))||'';
+          var msg=code==='study/needs-password'?L('Enter your password to confirm.','اكتب كلمة السر للتأكيد.')
+            :(code==='auth/wrong-password'||code==='auth/invalid-credential')?L('That password is not right.','كلمة السر دي مش صح.')
+            :code==='auth/network-request-failed'?L('No connection. Try again when you are online.','مفيش نت. جرّب تاني لما تكون متصل.')
+            :code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'?L('The Google confirmation was closed. Nothing was deleted.','قفلت تأكيد جوجل. مفيش حاجة اتمسحت.')
+            :L('Couldn’t finish deleting the account. Try again.','الحذف مكملش. جرّب تاني.');
+          err.textContent=msg;err.hidden=false;
+          del.disabled=false;cancel.disabled=false;del.textContent=L('Delete my account','احذف حسابي');
+        }
+      });
+      add(box,[warn,form,err,actions(del,cancel)]);
     }else if(page==='remind'&&SD.settingsRemindPage)SD.settingsRemindPage({box:box,group:group,row:row,L:L,close:close,render:render});
     else if(page==='about')box.appendChild(mk('p','set-note',L('StudyDesk helps you plan, focus, and track what you finish. Sign in to sync tasks, timetable, curriculum and settings across devices.','StudyDesk مكان ترتّب فيه مذاكرتك وتركّز وتتابع اللي خلّصته. سجّل دخول عشان تزامن المهام والجدول والمنهج والإعدادات بين أجهزتك.')));
     dlg.scrollTop=0;if(move)focus(h);
@@ -10991,6 +11055,10 @@ const firebaseConfig = {
   measurementId: 'G-LGXS4KWX0D'
 };
 const SDK = '12.7.0';
+/* Account deletion runs on the server (api/account.js) so the synced workspace
+   and the reminder subscriptions are erased by the project, not by a browser
+   that could be interrupted halfway. */
+const ACCOUNT_API = window.STUDYDESK_ACCOUNT_API || 'https://studydesk-ai-zeta.vercel.app/api/account';
 const SD = window.SD, store = SD.studyStore;
 const configured = ['apiKey','authDomain','projectId','appId'].every(k => !!firebaseConfig[k]);
 const dispatch = type => document.dispatchEvent(new Event(type));
@@ -11131,6 +11199,44 @@ SD.auth = {
   },
   async reset(email){ ensureReady(); return fb.sendPasswordResetEmail(auth,email); },
   async signOut(){ ensureReady(); await fb.signOut(auth); if(publicUser) applyUser(null); },
+  /* Which sign-in this account uses, so the delete page knows whether to ask
+     for a password or to re-run the Google prompt. */
+  provider(){
+    const user=auth && auth.currentUser;
+    if(!user) return '';
+    const ids=(user.providerData||[]).map(p=>p.providerId);
+    return ids.includes('google.com') ? 'google.com' : (ids[0]||'');
+  },
+  /* Delete the account and everything with it, in an order that never leaves
+     the user locked out of data that was already erased:
+       1. re-prove the account (password, or the Google prompt), so the last
+          step cannot fail for a stale session;
+       2. ask the server to erase the synced workspace and the reminders;
+       3. delete the Firebase sign-in record;
+       4. drop this device's private copy. */
+  async deleteAccount(password){
+    ensureReady();
+    const user=auth && auth.currentUser;
+    if(!user) throw Error('study/not-signed-in');
+    const ids=(user.providerData||[]).map(p=>p.providerId);
+    if(ids.includes('google.com')){
+      const native = window.SD.nativeGoogle ? window.SD.nativeGoogle() : null;
+      if(native) await fb.reauthenticateWithCredential(auth,fb.GoogleAuthProvider.credential(await native));
+      else await fb.reauthenticateWithPopup(auth,new fb.GoogleAuthProvider());
+    }else{
+      if(!password) throw Error('study/needs-password');
+      await fb.reauthenticateWithCredential(auth,fb.EmailAuthProvider.credential(user.email||'',password));
+    }
+    const uid=user.uid;
+    const token=await user.getIdToken(true);
+    const r=await fetch(ACCOUNT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',idToken:token})});
+    const out=await r.json().catch(()=>null);
+    if(!r.ok||!out||!out.ok) throw Error('account/'+((out&&out.code)||r.status));
+    await fb.deleteUser(user);
+    try{ store.forget(uid); }catch(e){}
+    if(publicUser) applyUser(null);
+    return out;
+  },
   retrySync(){ later(0); },
   async idToken(){ ensureReady(); return (auth && auth.currentUser) ? auth.currentUser.getIdToken() : null; },
   uid(){ return publicUser ? publicUser.uid : null; }
