@@ -11221,11 +11221,11 @@ SD.auth = {
     const ids=(user.providerData||[]).map(p=>p.providerId);
     if(ids.includes('google.com')){
       const native = window.SD.nativeGoogle ? window.SD.nativeGoogle() : null;
-      if(native) await fb.reauthenticateWithCredential(auth,fb.GoogleAuthProvider.credential(await native));
-      else await fb.reauthenticateWithPopup(auth,new fb.GoogleAuthProvider());
+      if(native) await fb.reauthenticateWithCredential(user,fb.GoogleAuthProvider.credential(await native));
+      else await fb.reauthenticateWithPopup(user,new fb.GoogleAuthProvider());
     }else{
       if(!password) throw Error('study/needs-password');
-      await fb.reauthenticateWithCredential(auth,fb.EmailAuthProvider.credential(user.email||'',password));
+      await fb.reauthenticateWithCredential(user,fb.EmailAuthProvider.credential(user.email||'',password));
     }
     const uid=user.uid;
     const token=await user.getIdToken(true);
