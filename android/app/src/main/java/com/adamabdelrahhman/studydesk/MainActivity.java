@@ -339,7 +339,7 @@ public class MainActivity extends BridgeActivity {
         final WebView web = bridge == null ? null : bridge.getWebView();
         if (web == null) return;
         Log.i(PROOF_TAG, "action " + action);
-        String js = "(function(){var n=0;function act(){try{"
+        String js = "(function(){window.__sdProofResult='';var n=0;function act(){try{"
             + "if(!window.SDProof){if(n++<120){return setTimeout(act,500);}window.__sdProofResult='no-hooks';return;}"
             + "Promise.resolve(window.SDProof." + action + ").then(function(r){"
             + "if(window.__sdProofResult===undefined||window.__sdProofResult==='')window.__sdProofResult=String(r);"
