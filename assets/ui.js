@@ -20,35 +20,6 @@
   function $(id){ return document.getElementById(id); }
   function go(page){ var a = document.querySelector('#nav a[href="#' + page + '"]'); if(a) a.click(); }
 
-  function initMore(){
-    var btn = $('navMoreBtn'), menu = $('navMore');
-    if(!btn || !menu) return;
-    function close(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
-    function open(){ menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
-    btn.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(menu.hidden) open(); else close();
-    });
-    document.addEventListener('click', function(e){
-      if(menu.hidden) return;
-      if(menu.contains(e.target) || e.target === btn) return;
-      close();
-    });
-    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !menu.hidden) close(); });
-    menu.addEventListener('click', function(e){ if(e.target && e.target.tagName === 'A') close(); });
-
-    /* the More button carries the active state when the open page lives in it */
-    function paint(){
-      var on = false;
-      Array.prototype.forEach.call(menu.querySelectorAll('a'), function(a){
-        if(a.classList.contains('active')) on = true;
-      });
-      btn.classList.toggle('has-active', on);
-    }
-    new MutationObserver(paint).observe(menu, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    paint();
-  }
-
   function initQuick(){
     var f = $('qaFocus'), e = $('qaExam'), t = $('qaTask');
     if(f) f.addEventListener('click', function(){
@@ -115,6 +86,33 @@
         paintPresets();
       };
     }
+  }
+
+
+  /* ---- the More menu: only exists on phone widths ---- */
+  function initMore(){
+    var btn = document.getElementById('navMoreBtn'), menu = document.getElementById('navMore');
+    if(!btn || !menu) return;
+    function close(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    function open(){ menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    btn.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); if(menu.hidden) open(); else close(); });
+    document.addEventListener('click', function(e){
+      if(menu.hidden) return;
+      if(menu.contains(e.target) || e.target === btn || btn.contains(e.target)) return;
+      close();
+    }, true);
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !menu.hidden) close(); });
+    menu.addEventListener('click', function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if(a) close();
+    });
+    function paint(){
+      var on = false;
+      Array.prototype.forEach.call(menu.querySelectorAll('a'), function(a){ if(a.classList.contains('active')) on = true; });
+      btn.classList.toggle('has-active', on);
+    }
+    new MutationObserver(paint).observe(menu, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    paint();
   }
 
   function boot(){ initMore(); initQuick(); initGoal(); if(SD.i18nPass) SD.i18nPass(); }

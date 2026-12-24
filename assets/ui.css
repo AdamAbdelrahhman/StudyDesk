@@ -4,31 +4,6 @@
    way of the three things a student does every day.
    ========================================================================= */
 
-/* ---- nav: five things, the rest behind More ---- */
-.nav-more-wrap{position:relative;display:inline-flex;align-items:center}
-.nav-more-btn{
-  font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--muted);background:none;border:0;padding:10px 2px;cursor:pointer;
-  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
-  border-bottom:2px solid transparent;
-}
-.nav-more-btn::after{content:"";width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.7;margin-top:2px}
-.nav-more-btn:hover{color:var(--text)}
-.nav-more-btn.has-active{color:var(--gold-bright);border-bottom-color:var(--gold)}
-.nav-more{
-  position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:95;min-width:190px;
-  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;
-  box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;
-}
-.nav-more[hidden]{display:none}
-.nav-more a{
-  display:block;padding:9px 12px;border-radius:8px;font-size:12px;letter-spacing:.04em;
-  text-transform:none;color:var(--muted);border:0;
-}
-.nav-more a:hover{background:rgba(201,169,106,.10);color:var(--text)}
-.nav-more a.active{color:var(--gold-bright);background:rgba(201,169,106,.08)}
-html[dir="rtl"] .nav-more a{text-align:right}
-
 /* ---- the three daily actions ---- */
 .quick-actions{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 22px;
@@ -129,4 +104,55 @@ body[data-theme="signal"] .ai-fab.ai-fab{background:var(--panel);border:2px soli
 body[data-theme="signal"] .ai-fab.ai-fab .sp{color:#2B44FF}
 @media (max-width:520px){
   body .ai-fab.ai-fab{width:50px;height:50px;inset-inline-end:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+}
+
+/* =========================================================================
+   Top bar: every destination is a visible tab from tablet width up; on a
+   phone the four daily pages stay visible and the rest sit in one More menu.
+   He asked for that split explicitly: nothing hidden on a laptop, a short
+   row on a phone.
+   ========================================================================= */
+.nav-more-wrap{display:none;position:relative;align-items:center}
+.nav-more-btn{
+  font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);background:none;border:0;padding:10px 4px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  border-bottom:2px solid transparent;
+}
+.nav-more-btn::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:4px solid currentColor;opacity:.75;margin-top:2px}
+.nav-more-btn:hover{color:var(--text)}
+.nav-more-btn.has-active{color:var(--gold-bright);border-bottom-color:var(--gold)}
+.nav-more{
+  position:absolute;top:calc(100% + 10px);inset-inline-start:0;z-index:96;min-width:200px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:7px;
+  box-shadow:0 26px 64px rgba(0,0,0,.5);display:flex;flex-direction:column;
+}
+.nav-more[hidden]{display:none}
+.nav-more a{
+  display:block;padding:11px 14px;border-radius:9px;font-size:13px;letter-spacing:.02em;
+  text-transform:none;color:var(--muted);border:0;min-height:42px;
+}
+.nav-more a:hover,.nav-more a:active{background:rgba(201,169,106,.10);color:var(--text)}
+.nav-more a.active{color:var(--gold-bright);background:rgba(201,169,106,.08)}
+html[dir="rtl"] .nav-more a{text-align:right}
+/* the phone layout: four tabs plus More */
+@media (max-width:1099px){
+  .nav-secondary{display:none !important}
+  .nav-more-wrap{display:inline-flex}
+}
+/* from tablet up the full row is back and the menu is gone */
+@media (min-width:1100px){
+  .nav-secondary{display:inline-flex}
+  .nav-more-wrap{display:none !important}
+}
+/* ---- from tablet up: every destination as a tab, and the row may wrap
+   rather than clip if a very narrow laptop cannot hold all eleven ---- */
+@media (min-width:1100px){
+  #nav{flex-wrap:wrap;overflow:visible;row-gap:0}
+  #nav a{padding:10px 7px;font-size:10px;letter-spacing:.05em}
+  html[dir="rtl"] #nav a{font-size:10.5px;letter-spacing:0;padding:10px 8px}
+}
+@media (min-width:1100px) and (max-width:1240px){
+  #nav a{padding:10px 5px;font-size:9.5px;letter-spacing:.03em}
+  html[dir="rtl"] #nav a{font-size:10px;padding:10px 6px}
 }
