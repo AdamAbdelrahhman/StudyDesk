@@ -1,0 +1,54 @@
+/* =========================================================================
+   Motion: the calm, fast layer. Everything here is transform/opacity only,
+   runs once per page open, and is switched off by prefers-reduced-motion.
+   ========================================================================= */
+:root{ --sd-ease:cubic-bezier(.2,.7,.2,1); --sd-dur:220ms; }
+
+@keyframes sd-fade-in{ from{opacity:0} to{opacity:1} }
+@keyframes sd-rise{ from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+@keyframes sd-grow-y{ from{transform:scaleY(0)} to{transform:scaleY(1)} }
+@keyframes sd-grow-x{ from{transform:scaleX(0)} to{transform:scaleX(1)} }
+
+/* 1. page switch: the incoming page fades, no dark dip */
+.page.on{ animation:sd-fade-in var(--sd-dur) var(--sd-ease) both; }
+
+/* 2. the page's blocks settle in, staggered, capped so nothing waits long */
+.page.on > *{ animation:sd-rise 260ms var(--sd-ease) both; }
+.page.on > *:nth-child(2){ animation-delay:30ms }
+.page.on > *:nth-child(3){ animation-delay:60ms }
+.page.on > *:nth-child(4){ animation-delay:90ms }
+.page.on > *:nth-child(5){ animation-delay:120ms }
+.page.on > *:nth-child(n+6){ animation-delay:120ms }
+
+/* 4. charts grow from their baseline, once */
+.page.on .wf-track i{ transform-origin:bottom; animation:sd-grow-y 360ms var(--sd-ease) both; }
+.page.on .wf-col:nth-child(2) .wf-track i{ animation-delay:25ms }
+.page.on .wf-col:nth-child(3) .wf-track i{ animation-delay:50ms }
+.page.on .wf-col:nth-child(4) .wf-track i{ animation-delay:75ms }
+.page.on .wf-col:nth-child(5) .wf-track i{ animation-delay:100ms }
+.page.on .wf-col:nth-child(6) .wf-track i{ animation-delay:125ms }
+.page.on .wf-col:nth-child(7) .wf-track i{ animation-delay:150ms }
+
+/* 5. hover and press feedback, pointer devices only */
+@media (hover:hover) and (pointer:fine){
+  .btn,.ghost,.qa,.pill,.set-row,.nav a{ transition:border-color 120ms ease, background-color 120ms ease, color 120ms ease, transform 120ms ease; }
+  .qa:hover,.set-row:hover{ transform:translateY(-1px); }
+}
+.btn:active,.ghost:active,.qa:active{ transform:scale(.985); transition-duration:90ms; }
+
+/* 7. theme switch: colours cross-fade, nothing moves */
+body{ transition:background-color 200ms ease, color 200ms ease; }
+
+/* 11. reduced motion: everything above becomes instant */
+@media (prefers-reduced-motion: reduce){
+  .page.on, .page.on > *, .page.on .wf-track i,
+  .btn, .ghost, .qa, .pill, .set-row, .nav a, body{
+    animation:none !important;
+    transition:none !important;
+    transform:none !important;
+  }
+}
+/* a user toggle as well, so the Android wrapper can turn it off */
+html[data-motion="off"] .page.on,
+html[data-motion="off"] .page.on > *,
+html[data-motion="off"] .page.on .wf-track i{ animation:none !important; }
