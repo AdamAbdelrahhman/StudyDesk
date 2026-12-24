@@ -1,38 +1,17 @@
 {
-  "id": "studydesk-gold-20261219",
-  "name": "StudyDesk — ستادي ديسك",
-  "short_name": "StudyDesk",
-  "description": "Plan your study day, focus, and track what you finish.",
-  "lang": "ar",
-  "dir": "auto",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0B0A09",
-  "theme_color": "#0B0A09",
-  "categories": [
-    "education",
-    "productivity"
-  ],
-  "icons": [
-    {
-      "src": "./icon-gold-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-gold-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-gold-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ]
+  "build": "20261224-1925",
+  "files": {
+    "index.html": "c823e9d69a801ab21e326ef3602d30e5ac4a5c9dc0c96de1a0f71eb27dc60b70",
+    "sw.js": "1af8353b7fe427370631c16b919a9dae5d94d51fdaf1fd10df92011528616259",
+    "build.json": "79b1f6fb8f2dbe7651e6faae9c892faec16a0b5f90b7e51609cdd9d47924f0a1",
+    "assets/core.js": "781b7845fdbf5de32e06c836a2fd45891c72ad4983785977009172f2803e7a0f",
+    "assets/app.js": "2ecfc2855d8d553828817e1f31fb12fd4e48296bf44958a92d473095673fc3ee",
+    "assets/data.js": "17097678d71d5db782f173d039be3491d4d1337cfcc03945f2430122ff2f4687",
+    "assets/firebase.js": "f4591175d8fad8eb5bd3b3f0ba19042f1e6acac263b205f775a9adf78a3b9e74",
+    "assets/app.css": "10aebefd9eecc14a7759d534af6a9c1422bd3244f3e2b947a4b30ac7d91bb88d",
+    "assets/themes.css": "fac3c596f0f18514d537538f6e25aaa961d530f4cda6d17fc8179eda585cdce8",
+    "assets/ui.css": "9d4a02adbb69e879397a07e0db361b8ee9cf5b3b40227ee44db314c4751a884a",
+    "assets/ui.js": "7bb68422c9576700c84d96345e1445044d603b85575c7acf44590ca8b19d3a2d",
+    "assets/motion.css": "013d251f81dcc5c901f6cd79d7b966197cd1f7aec92c5305a6496c9c7d64980b"
+  }
 }
