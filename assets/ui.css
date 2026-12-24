@@ -192,3 +192,8 @@ html[dir="rtl"] .nav-more a{text-align:right}
 .sd-picker .dlg-x{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
   position:relative;z-index:2;touch-action:manipulation}
 .sd-picker .dlg-foot .btn{min-height:44px;touch-action:manipulation}
+/* icon buttons must be reachable with a thumb, not only a mouse */
+@media (pointer:coarse){
+  .iconbtn{min-width:40px;min-height:40px;width:auto;flex:0 0 auto;font-size:13px}
+  .iconbtn.danger{min-width:44px;min-height:44px}
+}

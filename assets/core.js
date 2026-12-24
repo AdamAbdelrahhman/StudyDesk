@@ -40,9 +40,10 @@
        key===cloud.cards || key===cloud.exams || key===cloud.notes) return Array.isArray(x);
     if(key===cloud.curriculum) return jsonObj(x) && Array.isArray(x.subjects);
     if(key===cloud.catalogue) return jsonObj(x) && typeof x.grade==='string' && ['1','2'].includes(x.term);
-    if(key===cloud.mistakes) return jsonObj(x) && (!x.items || jsonObj(x.items));
-    if(key===cloud.game) return jsonObj(x) && (!x.seen || jsonObj(x.seen));
-    if(key===cloud.lock) return jsonObj(x) && (!x.code || typeof x.code==='string') && (x.on===undefined || typeof x.on==='boolean');
+    if(key===packed.cards || key===packed.exams || key===packed.notes || key===packed.focus) return Array.isArray(x);
+    if(key===packed.mistakes) return jsonObj(x) && (!x.items || jsonObj(x.items));
+    if(key===packed.game) return jsonObj(x) && (!x.seen || jsonObj(x.seen));
+    if(key===packed.lock) return jsonObj(x) && (!x.code || typeof x.code==='string') && (x.on===undefined || typeof x.on==='boolean');
     /* the theme list is checked by shape, not by name: a new theme must never
        make the whole workspace fail to sync the way the eight-theme build did */
     if(key===cloud.prefs) return jsonObj(x) && ['ar','en'].includes(x.lang) &&
@@ -76,6 +77,21 @@
   /* ---- conflict merge: two devices editing the same store must both keep
      their work. Lists are unioned by id, maps by key, counters take the max;
      only stores without per-record identity fall back to newest-wins. ---- */
+  /* a store's short name -> the localStorage key it lives under; packed stores
+     keep their own key on disk and only travel inside prefs */
+  function keyOf(name){ return cloud[name] || packed[name] || name; }
+  function isSynced(k){ return Object.values(cloud).includes(k) || Object.values(packed).includes(k); }
+  function cleanPrefs(raw){
+    var o = parse(raw, null);
+    if(!jsonObj(o)) return raw;
+    var copy = Object.assign({}, o);
+    delete copy.__pack;
+    return JSON.stringify(copy);
+  }
+  function packOf(raw){
+    var o = parse(raw, null);
+    return (jsonObj(o) && jsonObj(o.__pack)) ? o.__pack : {};
+  }
   function idOf(x){ return String((x && (x.id || x.key || x.uid || x.slug)) || ''); }
   function stampOf(x){
     if(!x || typeof x !== 'object') return '';
@@ -147,7 +163,7 @@
         put(k,raw);
         if(Object.values(cloud).includes(k)){ rows[k]=stamp; put(guestClock,JSON.stringify(rows)); }
       }
-      if(api.changed && active && Object.values(cloud).includes(k)) api.changed();
+      if(api.changed && active && isSynced(k)) api.changed();
     },
     activate:function(id,migrate){
       if(id && migrate){
@@ -169,10 +185,92 @@
     },
     generation:function(){ return seq; },
     hasLocalCopy:function(id){ return !!id && Object.keys(disk(id)).length>0; },
+    /* The rules only accept five store keys, so everything else rides inside
+       the prefs payload under __pack. Nothing about the local copy changes:
+       each packed store is still its own row on disk with its own stamp. */
     cloud:function(id){
       var rows=disk(id), stores={};
       Object.keys(cloud).forEach(function(k){ var r=rows[cloud[k]]; if(r && valid(cloud[k],r.raw)) stores[k]=r; });
+      var pack={}, top=0, topWriter='';
+      Object.keys(packed).forEach(function(k){
+        var r=rows[packed[k]];
+        if(!r || !valid(packed[k],r.raw)) return;
+        pack[k]={raw:r.raw,updatedAt:r.updatedAt,writer:r.writer};
+        if((r.updatedAt||0)>top){ top=r.updatedAt||0; topWriter=r.writer||''; }
+      });
+      if(Object.keys(pack).length && stores.prefs){
+        var base=parse(stores.prefs.raw,{});
+        if(!jsonObj(base)) base={};
+        base.__pack=pack;
+        stores.prefs={raw:JSON.stringify(base),
+          updatedAt:Math.max(stores.prefs.updatedAt||0, top),
+          writer:stores.prefs.writer||topWriter||writer};
+      }
       return stores;
+    },
+    cleanPrefs:function(raw){ return cleanPrefs(raw); },
+    packOf:function(raw){ return packOf(raw); },
+    attachPack:function(cleanRaw, sourceRaw){
+      return api.attachPackObject(cleanRaw, packOf(sourceRaw));
+    },
+    attachPackObject:function(cleanRaw, pack){
+      var base=parse(cleanRaw,{});
+      if(!jsonObj(base)) base={};
+      if(pack && Object.keys(pack).length) base.__pack=pack; else delete base.__pack;
+      return JSON.stringify(base);
+    },
+    /* the pack a push should carry: this device's rows merged with what the
+       cloud already holds, so one device cannot overwrite another's cards */
+    packFor:function(id, remote){
+      var rows=disk(id), pack={}, top=0, topWriter='';
+      Object.keys(packed).forEach(function(k){
+        var mine=rows[packed[k]], theirs=remote && remote[k] ? remote[k] : null;
+        var raw=null, stamp=null, who=null;
+        if(mine && valid(packed[k],mine.raw) && theirs && valid(packed[k],theirs.raw)){
+          raw=api.merge(k, mine.raw, theirs.raw, newer(mine,theirs));
+          stamp=Math.max(mine.updatedAt||0, theirs.updatedAt||0)+1;
+          who=mine.writer;
+        } else if(mine && valid(packed[k],mine.raw)){
+          raw=mine.raw; stamp=mine.updatedAt; who=mine.writer;
+        } else if(theirs && valid(packed[k],theirs.raw)){
+          raw=theirs.raw; stamp=theirs.updatedAt; who=theirs.writer;
+        }
+        if(raw==null) return;
+        pack[k]={raw:raw,updatedAt:stamp,writer:who};
+        if((stamp||0)>top){ top=stamp||0; topWriter=who||''; }
+      });
+      return {pack:pack, top:top, topWriter:topWriter};
+    },
+    packNewer:function(localRaw, remotePack){
+      var mine=packOf(localRaw);
+      return Object.keys(mine).some(function(k){
+        var theirs=remotePack && remotePack[k];
+        return !theirs || (mine[k].updatedAt||0) > (theirs.updatedAt||0);
+      });
+    },
+    /* keep a document inside the 1 MB limit without losing the small stores:
+       drop the biggest packed store first, then the rebuildable catalogue */
+    fit:function(stores, maxBytes){
+      var out=Object.assign({},stores);
+      function size(){ var str=JSON.stringify({version:1,stores:out}); try { return new TextEncoder().encode(str).length; } catch(e){ return str.length; } }
+      var order=['cards','exams','notes','focus','mistakes','game','lock'];
+      while(size()>maxBytes){
+        var prefs=out.prefs ? parse(out.prefs.raw,null) : null;
+        var pack=(jsonObj(prefs) && jsonObj(prefs.__pack)) ? prefs.__pack : null;
+        var biggest=null, bytes=0;
+        if(pack) order.forEach(function(k){
+          if(pack[k]){ var n=pack[k].raw.length; if(n>bytes){ bytes=n; biggest=k; } }
+        });
+        if(biggest){
+          delete pack[biggest];
+          prefs.__pack=pack;
+          out.prefs={raw:JSON.stringify(prefs), updatedAt:out.prefs.updatedAt, writer:out.prefs.writer};
+          continue;
+        }
+        if(out.catalogue){ delete out.catalogue; continue; }
+        break;
+      }
+      return out;
     },
     decode:function(data){
       if(data==null) return {};
@@ -186,6 +284,23 @@
         if(!Number.isSafeInteger(r.updatedAt) || r.updatedAt<0 || r.updatedAt>=9999999999999) return;
         if(typeof r.writer!=='string' || !r.writer || r.writer.length>80) return;
         if(!valid(cloud[k],r.raw)) return;
+        if(k==='prefs'){
+          /* unpack: each packed store becomes a normal store again, and the
+             prefs payload the app reads never carries the wrapper */
+          var pack=packOf(r.raw), stamps={};
+          Object.keys(pack).forEach(function(pk){
+            var pr=pack[pk];
+            if(!Object.prototype.hasOwnProperty.call(packed,pk) || !jsonObj(pr)) return;
+            if(!Number.isSafeInteger(pr.updatedAt) || pr.updatedAt<0 || pr.updatedAt>=9999999999999) return;
+            if(typeof pr.writer!=='string' || !pr.writer || pr.writer.length>80) return;
+            if(!valid(packed[pk],pr.raw)) return;
+            stamps[pk]={updatedAt:pr.updatedAt,writer:pr.writer};
+            stores[pk]={raw:pr.raw,updatedAt:pr.updatedAt,writer:pr.writer};
+          });
+          var entry={raw:cleanPrefs(r.raw),updatedAt:r.updatedAt,writer:r.writer,pack:stamps};
+          stores[k]=entry;
+          return;
+        }
         stores[k]={raw:r.raw,updatedAt:r.updatedAt,writer:r.writer};
       });
       return stores;
@@ -193,7 +308,7 @@
     accept:function(id,remote){
       var rows=disk(id), swaps=[], changed=false;
       Object.keys(remote).forEach(function(k){
-        var key=cloud[k], old=rows[key], incoming=remote[k];
+        var key=keyOf(k), old=rows[key], incoming=remote[k];
         if(!old){ swaps.push([key,incoming]); changed=true; return; }
         var merged=api.merge(k, old.raw, incoming.raw, newer(old,incoming));
         if(merged!==old.raw){
@@ -217,7 +332,8 @@
       if(a === null) return bRaw;
       if(b === null) return aRaw;
       /* callers pass the short store name ('tasks'); accept the full key too */
-      var full = cloud[key] || key;
+      var full = keyOf(key);
+      if(full===cloud.prefs) return localWins ? cleanPrefs(aRaw) : cleanPrefs(bRaw);
       if(full===cloud.tasks||full===cloud.schedule||full===cloud.cards||full===cloud.exams||full===cloud.notes||full===cloud.focus){
         return JSON.stringify(mergeList(a, b));
       }
@@ -232,7 +348,12 @@
       var local = api.cloud(id);
       return Object.keys(local).some(function(k){
         var r = remote ? remote[k] : null;
-        return api.merge(k, local[k].raw, r && r.raw, newer(local[k], r)) !== (r && r.raw);
+        if(!r) return true;
+        if(k==='prefs'){
+          if(cleanPrefs(local[k].raw) !== cleanPrefs(r.raw)) return true;
+          return api.packNewer(local[k].raw, r.pack);
+        }
+        return api.merge(k, local[k].raw, r.raw, newer(local[k], r)) !== r.raw;
       });
     },
     data:function(){
@@ -2101,6 +2222,9 @@ initApp();
   var map2 = {
     'Add one below and it shows up here.':'ضيف واحدة تحت وهتظهر هنا.','Active recall':'مراجعة سريعة','Add each exam once and the countdown does the remembering.':'ضيف كل امتحان مرة واحدة والعد التنازلي هيفضل فاكرلك.',
     'Add a card, import a deck, or ask the AI to draft cards from a lesson.':'ضيف كارت، أو استورد مجموعة كروت، أو خلّي الـAI يكتبلك كروت من درس.',
+    'Delete this?':'تحذف ده؟',
+    'This cannot be undone.':'مش هينفع ترجع فيه.',
+    'Keep it':'سيبه',
     'Add a subject, or pull your subjects and lessons from the timetable.':'ضيف مادة، أو اسحب موادك ودروسك من الجدول.',
     'Add your exams and the countdown starts here.':'ضيف امتحاناتك والعد التنازلي هيبدأ من هنا.',
     'Add your exams on the Exams page and they show up here.':'ضيف امتحاناتك من صفحة الامتحانات وهتظهر هنا.',
@@ -2746,25 +2870,76 @@ initApp();
     if(/^\s*[\d٠-٩]+\s*$/.test(t)) return true;
     return false;
   }
-  function cardIsContent(c){
+  /* A card must read as one language. An English term inside an Arabic
+     sentence (or the other way round) is what made his programming cards look
+     broken: "(Function)" in the middle of an Arabic question, and an English
+     citation at the end of an Arabic answer. A short gloss in brackets is
+     allowed; a second script in the body is not. */
+  function stripGloss(text){
+    return String(text || '').replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ');
+  }
+  function scripts(text){
+    var t = stripGloss(text);
+    var ar = (t.match(/[\u0600-\u06FF]/g) || []).length;
+    var latinWords = (t.match(/[A-Za-z]{2,}/g) || []);
+    return { ar: ar, latin: latinWords.length, latinLetters: (t.match(/[A-Za-z]/g) || []).length };
+  }
+  function mixedScript(text){
+    var s = scripts(text);
+    return s.ar >= 6 && s.latin >= 2;
+  }
+  function dominantScript(text){
+    var s = scripts(text);
+    if(s.ar >= 4 && s.ar >= s.latinLetters) return 'ar';
+    if(s.latinLetters >= 4) return 'en';
+    return '';
+  }
+  function cardIsContent(c, want){
     if(!c || !c.front || !c.back) return false;
     if(looksLikeNavigation(c.front) || looksLikeNavigation(c.back)) return false;
     var back = String(c.back).replace(/\s+/g, ' ').trim();
     if(back.split(' ').length < 3) return false;
     if(/^(yes|no|true|false|نعم|لا|صح|خطأ)$/i.test(back)) return false;
+    if(mixedScript(c.front) || mixedScript(c.back)) return false;
+    var backRaw = String(c.back);
+    if(want === 'ar'){
+      /* an Arabic card must not carry an English citation or a long English
+         gloss: that is the "(Book: ... p. 186)" tail he saw on Arabic cards */
+      if(/Book\s*:/i.test(backRaw)) return false;
+      var glosses = backRaw.match(/\([^)]*\)/g) || [];
+      for(var gi = 0; gi < glosses.length; gi++){
+        if((glosses[gi].match(/[A-Za-z]{2,}/g) || []).length >= 3) return false;
+      }
+    } else if(/الكتاب\s*:/.test(backRaw)) return false;
+    if(want){
+      var f = dominantScript(c.front);
+      if(f && f !== want) return false;
+    }
     return true;
   }
   function cardPrompt(topic, n){
+    var want = cardLang(topic);
+    var ar = want === 'ar';
     return [
       'Write ' + n + ' revision flashcards for an Egyptian secondary-school student.',
       'Topic: ' + topic + '.',
+      'LANGUAGE: write every card in ' + (ar ? 'Arabic' : 'English') + ' only. Not a single sentence may mix the two.',
+      ar
+        ? 'If a technical term is normally written in English, keep the English word in brackets after the Arabic term, once, and write the rest of the card in Arabic. The answer body is Arabic.'
+        : 'If a technical term has an Arabic name, write the English term first and put the Arabic name in brackets after it. The answer body is English.',
       'Each card tests one thing the student must know for the exam: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact.',
       'Never write a card about the shape of the book: no lesson, unit, chapter or page numbers, no lesson or book titles, nothing whose answer is a position in the book.',
-      'If you know the page from the excerpts, end the answer with (Book: <subject> - <unit or lesson name>, p. <page>). If not, leave the reference off. Never invent a page.',
+      'If you know the page from the excerpts, end the answer with ' + (ar ? '"(الكتاب: <اسم المادة> - <الوحدة أو الدرس>, ص. <الصفحة>)"' : '"(Book: <subject> - <unit or lesson name>, p. <page>)"') + '. Quote a book title in the language it is written in. If you do not know the page, leave the reference off. Never invent one.',
       'Always return the cards. Never return an empty list, and never answer with an error object.',
-      'Write each question in the same language as the topic.',
       'Return JSON only, no prose: {"cards":[{"front":"question","back":"answer"}]}'
     ].join('\n');
+  }
+  /* the language the student studies this subject in: an Arabic subject name
+     means Arabic cards, anything else English */
+  function cardLang(topic){
+    var t = String(topic || '');
+    var ar = (t.match(/[\u0600-\u06FF]/g) || []).length;
+    return ar >= 3 ? 'ar' : 'en';
   }
   function askCards(topic, n){
     function once(count){
@@ -2772,7 +2947,8 @@ initApp();
         .then(function(data){
           var raw = data && Array.isArray(data.cards) ? data.cards : [];
           var keep = [], drop = 0;
-          raw.forEach(function(c){ if(cardIsContent(c)) keep.push(c); else drop++; });
+          var want = cardLang(topic);
+          raw.forEach(function(c){ if(cardIsContent(c, want)) keep.push(c); else drop++; });
           return { keep: keep, drop: drop, raw: raw };
         });
     }
@@ -2787,7 +2963,8 @@ initApp();
           .then(function(data){
             var raw = data && Array.isArray(data.cards) ? data.cards : [];
             var keep = [], drop = 0;
-            raw.forEach(function(c){ if(cardIsContent(c)) keep.push(c); else drop++; });
+            var want2 = cardLang(topic);
+            raw.forEach(function(c){ if(cardIsContent(c, want2)) keep.push(c); else drop++; });
             keep.rejected = first.drop + drop;
             return keep;
           });
@@ -5244,30 +5421,38 @@ initApp();
   }
 
   function holdToConfirm(){
-    ['cardDelete', 'examDelete', 'noteDelete'].forEach(function(id){ holdify($(id)); });
-    var zones = ['cardGrid', 'examList', 'examPast', 'noteList'];
-    function scan(){
-      zones.forEach(function(z){
-        var c = $(z);
-        if(!c) return;
-        Array.prototype.forEach.call(c.querySelectorAll('button.iconbtn.danger'), holdify);
-      });
-    }
-    var mo = new MutationObserver(scan);
-    zones.forEach(function(z){ var c = $(z); if(c) mo.observe(c, { childList: true, subtree: true }); });
-    scan();
+    /* Deleting used to need a 900 ms press on the button. On a phone that reads
+       as a dead button: the X lights up and nothing happens, and with reduced
+       motion on the hold never armed at all, so delete was impossible. A tap
+       now asks once in a dialog and then deletes. */
     var prevShow = SD.onShow;
-    SD.onShow = function(id){ if(prevShow) prevShow(id); setTimeout(scan, 30); };
+    SD.onShow = function(id){ if(prevShow) prevShow(id); };
 
     /* one capture-phase gate: no destructive click lands without the hold */
     doc.addEventListener('click', function(e){
       var t = e.target;
       if(!t || !t.closest) return;
-      var hold = t.closest('[data-hold]');
+      var hold = t.closest('button.iconbtn.danger, button.btn.danger, [data-hold]');
       if(hold){
-        if(hold.__armed){ hold.__armed = false; hold.__reset(); return; }
+        if(hold.__armed){ hold.__armed = false; if(hold.__reset) hold.__reset(); return; }
+        if(hold.__ok) return;
+        var zone = hold.closest('#cardGrid, #examList, #examPast, #noteList, #cardEditor, #examEditor, #noteEditor, #cardReviewPanel');
+        if(!zone && !hold.hasAttribute('data-hold')) return;
         e.preventDefault();
         e.stopPropagation();
+        var name = hold.getAttribute('aria-label') || hold.title || '';
+        SD.dialog({
+          title: SD.T('Delete this?'),
+          message: (name ? name + ' — ' : '') + SD.T('This cannot be undone.'),
+          confirm: SD.T('Delete'),
+          cancel: SD.T('Keep it'),
+          danger: true
+        }).then(function(ok){
+          if(!ok) return;
+          hold.__ok = true;
+          hold.click();
+          setTimeout(function(){ hold.__ok = false; }, 800);
+        });
         return;
       }
       var bar = t.closest('#impConfirm, #cardSave');
@@ -6127,6 +6312,46 @@ initApp();
     grid.addEventListener('click', function(){ grid.__focusNext = grid.__focusNext || false; });
     decorate();
   }
+
+  /* ================= the floating AI button never covers a row action =================
+     Adam reported the per-card X as dead twice. The X sits at the right edge of
+     every card and the floating button sits over that same column, so its
+     footprint was swallowing the tap. The button now docks itself out of the
+     way whenever one of those actions is inside its area, at any scroll
+     position, in both languages. */
+  (function(){
+    var fab = document.getElementById('aiFab');
+    if(!fab) return;
+    var SEL = '.fcard .foot .iconbtn, .note .tools .iconbtn, .task .tools .iconbtn, .exday .tools .iconbtn, .swrow .iconbtn, .unit li .iconbtn, .iconbtn.danger';
+    var raf = 0, docked = false;
+    function check(){
+      raf = 0;
+      if(!document.body.contains(fab) || !fab.getClientRects().length) return;
+      var f = fab.getBoundingClientRect();
+      if(!f.width) return;
+      var pad = docked ? 26 : 12, hit = false;
+      var els = document.querySelectorAll(SEL);
+      for(var i = 0; i < els.length; i++){
+        var r = els[i].getBoundingClientRect();
+        if(!r.width || !r.height) continue;
+        if(r.bottom < 0 || r.top > window.innerHeight) continue;
+        if(r.right + pad > f.left && r.left - pad < f.right && r.bottom + pad > f.top && r.top - pad < f.bottom){ hit = true; break; }
+      }
+      if(hit !== docked){
+        docked = hit;
+        fab.classList.toggle('fab-dock', hit);
+        fab.setAttribute('aria-hidden', hit ? 'true' : 'false');
+        fab.tabIndex = hit ? -1 : 0;
+      }
+    }
+    function schedule(){ if(!raf) raf = requestAnimationFrame(check); }
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    document.addEventListener('studydesk-workspace', schedule);
+    document.addEventListener('studydesk-sync', schedule);
+    try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); } catch(e){}
+    setTimeout(check, 250); setTimeout(check, 1000); setTimeout(check, 2500);
+  })();
 
   /* ================= busy: the AI draft button while it waits ================= */
   function initAiBusy(){
