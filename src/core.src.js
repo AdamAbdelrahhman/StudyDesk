@@ -5970,6 +5970,14 @@ initApp();
 
   /* ---- new strings, Arabic included so a language flip covers them ---- */
   var AR = {
+    'Dark gold':'ذهبي غامق',
+    'Nocturne':'ليلي',
+    'Paper':'ورقي',
+    'Signal':'إشارة',
+    'Aurora':'شفق',
+    'Sand':'رملي',
+    'Forest':'غابة',
+    'Bloom':'وردي',
     'Write the question first.':'اكتب السؤال الأول.',
     'Add the answer too.':'اكتب الإجابة كمان.',
     'Pick or type a subject.':'اختار أو اكتب المادة.',
@@ -5977,6 +5985,7 @@ initApp();
     'Add a title or some text.':'اكتب عنوان أو نص.',
     'Give the subject a name.':'اكتب اسم المادة.',
     'Type what you need to do.':'اكتب المهمة الأول.',
+    'Pick a subject for the lesson.':'اختار مادة للحصة.',
     'Delete subject':'امسح المادة',
     'Delete this subject?':'تمسح المادة دي؟',
     'This removes the subject, its units and every lesson inside it. This cannot be undone.':'هيمسح المادة ووحداتها وكل الدروس اللي جواها. مش هينفع ترجع.',
@@ -6267,7 +6276,8 @@ initApp();
     { btn: 'cardSave', fields: [{ id: 'cardFront', msg: 'Write the question first.' }, { id: 'cardBack', msg: 'Add the answer too.' }] },
     { btn: 'examSave', fields: [{ id: 'examSubject', msg: 'Pick or type a subject.' }, { id: 'examDate', msg: 'Choose the exam date.' }] },
     { btn: 'noteSave', any: ['noteTitle', 'noteBody'], fields: [{ id: 'noteTitle', msg: 'Add a title or some text.' }] },
-    { btn: 'currSave', fields: [{ id: 'currName', msg: 'Give the subject a name.' }] }
+    { btn: 'currSave', fields: [{ id: 'currName', msg: 'Give the subject a name.' }] },
+    { btn: 'privSave', fields: [{ id: 'privSubject', msg: 'Pick a subject for the lesson.' }] }
   ];
   var byBtn = {};
   function errNode(f){
@@ -6343,10 +6353,10 @@ initApp();
       if(f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' });
     }, true);
     /* clearing on cancel so a reopened editor starts clean */
-    ['cardCancel', 'examCancel', 'noteCancel', 'currCancel'].forEach(function(id){
+    ['cardCancel', 'examCancel', 'noteCancel', 'currCancel', 'privCancel'].forEach(function(id){
       var b = $(id);
       if(b) b.addEventListener('click', function(){
-        var g = { cardCancel: 'cardSave', examCancel: 'examSave', noteCancel: 'noteSave', currCancel: 'currSave' }[id];
+        var g = { cardCancel: 'cardSave', examCancel: 'examSave', noteCancel: 'noteSave', currCancel: 'currSave', privCancel: 'privSave' }[id];
         var grp = byBtn[g];
         if(!grp) return;
         (grp.fields || []).forEach(function(r){ var f = $(r.id); if(f) clear(f); });
