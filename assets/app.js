@@ -2232,6 +2232,20 @@
     }
     return Promise.resolve('sd_' + kind + '_default');
   }
+  /* What the phone itself says about reminders getting through, and the way to
+     the exact Android screen that fixes each answer. */
+  function notificationHealth(){
+    var native = channelsPlugin();
+    if(!native || !native.health) return Promise.resolve(null);
+    return Promise.resolve(native.health({ sound: notificationSound(), kind: 'lesson' }))
+      .catch(function(){ return null; });
+  }
+  function openPhoneSetting(what){
+    var native = channelsPlugin();
+    if(!native || !native.openSettings) return Promise.resolve(false);
+    return Promise.resolve(native.openSettings({ what: what })).then(function(){ return true; }, function(){ return false; });
+  }
+
   function scheduleFocusAlarm(){
     var p = notificationsPlugin();
     if(!p || S.state !== 'running' || S.endsAt <= Date.now()) return Promise.resolve(false);
@@ -2314,7 +2328,13 @@
     startTicker();
     saveSession();
     paintEngine();
-    if(NATIVE) askForNotifications().then(function(display){ if(display === 'granted') return scheduleFocusAlarm(); });
+    if(NATIVE){
+      /* Written the moment the session starts, so killing the app a second
+         later cannot leave the end unannounced. The permission prompt comes
+         after, never before. */
+      scheduleFocusAlarm();
+      askForNotifications();
+    }
   }
 
   function toggle(){
@@ -2450,7 +2470,7 @@
     S.lastTick = Date.now();
     startTicker();
     acquireWake();
-    if(NATIVE) scheduleFocusAlarm();
+    if(NATIVE){ scheduleFocusAlarm(); ensureFocusAlarm(); }
     paintFocusStats();
     return true;
   }
@@ -2762,9 +2782,27 @@
 
   document.addEventListener('visibilitychange', function(){
     if(S.state !== 'running') return;
-    if(document.visibilityState === 'visible'){ noteShown(); if(leftSec() <= 0) finish('complete'); }
+    if(document.visibilityState === 'visible'){
+      noteShown();
+      if(leftSec() <= 0){ finish('complete'); return; }
+      ensureFocusAlarm();
+    }
     else noteHidden();
   });
+
+  /* Android can drop a scheduled alarm (a restart, a cleaner app, a force-stop).
+     Every time the app comes back with a session still running, the alarm is
+     checked and put back if it is gone. */
+  function ensureFocusAlarm(){
+    var p = notificationsPlugin();
+    if(!p || S.state !== 'running' || !p.getPending) return Promise.resolve(false);
+    return Promise.resolve(p.getPending()).then(function(res){
+      var list = (res && res.notifications) || [];
+      var has = list.some(function(n){ return n && n.id === FOCUS_ALARM; });
+      if(!has) return scheduleFocusAlarm();
+      return true;
+    }).catch(function(){ return false; });
+  }
   window.addEventListener('blur', function(){ noteHidden(); });
   window.addEventListener('focus', function(){ if(here()) noteShown(); });
   window.addEventListener('pageshow', function(){
@@ -3269,6 +3307,50 @@
           : L2('This browser cannot show notifications. Chrome on Android or a computer works.',
                'المتصفح ده مش بيظهر إشعارات. استخدم كروم على أندرويد أو الكمبيوتر.')));
       box.appendChild(why);
+    }
+
+    /* The phone's own answers, in words, with the screen that fixes each one a
+       tap away. A reminder that cannot arrive should never be a mystery. */
+    if(onPhone){
+      var healthStack = api.group(L2('Notifications on this phone', 'الإشعارات على الموبايل ده'));
+      var nodes = [];
+      function statusRow(glyph, label){
+        var b = api.row(healthStack, glyph, label, L2('Checking…', 'بيفحص…'), function(){
+          if(b.__what) openPhoneSetting(b.__what).then(function(){ setTimeout(refreshHealth, 800); });
+        }, 'next');
+        nodes.push(b);
+        return b;
+      }
+      var rowNotif = statusRow('bell', L2('Notifications', 'الإشعارات'));
+      var rowExact = statusRow('clock', L2('Exact timing', 'التوقيت الدقيق'));
+      var rowBattery = statusRow('battery', L2('Battery', 'البطارية'));
+      function setRow(b, ok, okText, badText, what){
+        var d = b.querySelector('.set-detail');
+        if(d) d.textContent = ok ? okText : badText;
+        b.__what = ok ? null : what;
+        var right = b.querySelector('.set-right');
+        if(right) right.style.opacity = ok ? '0.25' : '1';
+      }
+      function refreshHealth(){
+        notificationHealth().then(function(h){
+          if(!h){
+            /* An older APK has no native side to ask: hide the rows rather
+               than show a check that cannot answer. */
+            nodes.forEach(function(b){ b.style.display = 'none'; });
+            var note = document.getElementById('sdHealthNote');
+            if(note) note.style.display = 'none';
+            return;
+          }
+          setRow(rowNotif, h.notifications, L2('Allowed', 'مسموح'), L2('Blocked - tap to allow', 'مقفول - دوس للسماح'), 'notifications');
+          setRow(rowExact, h.exactAlarm, L2('Allowed', 'مسموح'), L2('Off - a reminder can be late', 'مقفول - التذكير ممكن يتأخر'), 'exact');
+          setRow(rowBattery, h.batteryUnrestricted, L2('Unrestricted', 'مش مقيّدة'), L2('Restricted - Android may stop it', 'مقيّدة - أندرويد ممكن يوقفه'), 'battery');
+        });
+      }
+      refreshHealth();
+      var healthNote = el('p','set-note',L2('A reminder can only arrive if these three are green. Tap a red one to fix it.',
+        'التذكير مش هيوصل غير لو التلاتة دول مظبوطين. دوس على أي واحد مقفول عشان تصلحه.'));
+      healthNote.id = 'sdHealthNote';
+      box.appendChild(healthNote);
     }
 
     var toggleStack = api.group(L2('Daily reminder', 'تذكير يومي'));
