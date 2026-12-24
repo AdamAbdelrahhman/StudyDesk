@@ -2803,18 +2803,163 @@ initApp();
   SD.cardIsContent = cardIsContent;
   SD.askCards = askCards;
 
+  /* ---- lesson picker: a real list, not a browser prompt ----
+     The old flow dumped every lesson into one numbered window.prompt, which on
+     a phone is a wall of text. Now: one number per subject, its lessons as
+     plain rows underneath, search across both, collapsible groups, one tap to
+     pick. Built from the app's own dialog classes so it looks native. */
+  if(SD.i18n && SD.i18n.dict){
+    var DP = SD.i18n.dict;
+    DP['Choose a lesson'] = 'اختار درس';
+    DP['Pick a lesson and the AI writes five cards from it.'] = 'اختار درس والذكاء الاصطناعي هيكتب منه خمس كروت.';
+    DP['Search a subject or a lesson'] = 'دوّر على مادة أو درس';
+    DP['No lesson matches that'] = 'مفيش درس بالاسم ده';
+    DP['Untitled lesson'] = 'درس بدون اسم';
+    DP['Other'] = 'أخرى';
+    DP['Import your timetable first, then the AI can write cards from a lesson.'] = 'استورد جدولك الأول، وبعدها الذكاء الاصطناعي يقدر يكتب كروت من أي درس.';
+  }
+  function lessonPicker(lessons){
+    return new Promise(function(resolve){
+      var L = function(en, ar){ return SD.T(en); };
+      var groups = [], byName = {};
+      lessons.forEach(function(l){
+        var name = String(l.subject || L('Other')).trim();
+        if(!byName[name]){ byName[name] = { name: name, items: [] }; groups.push(byName[name]); }
+        byName[name].items.push(l);
+      });
+      groups.forEach(function(g){
+        g.items.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
+      });
+      groups.sort(function(a, b){ return b.items.length - a.items.length || a.name.localeCompare(b.name); });
+
+      var ov = SD.el('div', 'overlay sd-picker-ov');
+      var dlg = SD.el('div', 'dlg sd-picker');
+      dlg.setAttribute('role', 'dialog');
+      dlg.setAttribute('aria-modal', 'true');
+      dlg.setAttribute('aria-label', L('Choose a lesson'));
+
+      var head = SD.el('div', 'dlg-head');
+      var copy = SD.el('div', 'dlg-copy');
+      copy.appendChild(SD.el('h2', '', L('Choose a lesson')));
+      copy.appendChild(SD.el('p', '', L('Pick a lesson and the AI writes five cards from it.')));
+      head.appendChild(copy);
+      var x = SD.el('button', 'x dlg-x', '✕');
+      x.type = 'button'; x.setAttribute('aria-label', L('Close dialog'));
+      head.appendChild(x);
+      dlg.appendChild(head);
+
+      var body = SD.el('div', 'dlg-body sd-picker-body');
+      var search = SD.el('input', 'sd-picker-search');
+      search.type = 'search';
+      search.placeholder = L('Search a subject or a lesson');
+      search.setAttribute('aria-label', L('Search a subject or a lesson'));
+      body.appendChild(search);
+
+      var list = SD.el('div', 'sd-picker-list');
+      body.appendChild(list);
+
+      var empty = SD.el('div', 'empty');
+      empty.appendChild(SD.el('b', '', L('No lesson matches that')));
+      empty.style.display = 'none';
+      body.appendChild(empty);
+      dlg.appendChild(body);
+
+      var foot = SD.el('div', 'dlg-foot');
+      var cancel = SD.el('button', 'btn quiet', L('Cancel'));
+      cancel.type = 'button';
+      foot.appendChild(cancel);
+      dlg.appendChild(foot);
+      ov.appendChild(dlg);
+
+      var openGroups = {};
+      groups.slice(0, 3).forEach(function(g){ openGroups[g.name] = true; });
+
+      function close(value){
+        ov.remove();
+        document.removeEventListener('keydown', onKey, true);
+        resolve(value);
+      }
+      function onKey(e){
+        if(e.key === 'Escape'){ e.preventDefault(); close(null); }
+      }
+
+      function row(l, subject){
+        var b = SD.el('button', 'sd-picker-row');
+        b.type = 'button';
+        var t = SD.el('span', 'sd-picker-title', String(l.title || L('Untitled lesson')));
+        b.appendChild(t);
+        var d = SD.el('span', 'sd-picker-date', String(l.date || ''));
+        b.appendChild(d);
+        b.addEventListener('click', function(){
+          close({ subject: subject, title: String(l.title || '') });
+        });
+        return b;
+      }
+
+      function paint(){
+        var q = String(search.value || '').trim().toLowerCase();
+        list.innerHTML = '';
+        var shown = 0;
+        groups.forEach(function(g, gi){
+          var items = g.items.filter(function(l){
+            if(!q) return true;
+            return (g.name + ' ' + (l.title || '')).toLowerCase().indexOf(q) >= 0;
+          });
+          if(!items.length) return;
+          shown += items.length;
+          var open = q ? true : !!openGroups[g.name];
+          var wrap = SD.el('div', 'sd-picker-group' + (open ? ' open' : ''));
+          var h = SD.el('button', 'sd-picker-group-head');
+          h.type = 'button';
+          h.setAttribute('aria-expanded', open ? 'true' : 'false');
+          var num = SD.el('span', 'sd-picker-num', String(gi + 1));
+          h.appendChild(num);
+          h.appendChild(SD.el('span', 'sd-picker-subject', g.name));
+          h.appendChild(SD.el('span', 'sd-picker-count', String(items.length)));
+          h.appendChild(SD.el('span', 'sd-picker-chev', open ? '▾' : '▸'));
+          h.addEventListener('click', function(){
+            openGroups[g.name] = !openGroups[g.name];
+            paint();
+          });
+          wrap.appendChild(h);
+          if(open){
+            var box = SD.el('div', 'sd-picker-rows');
+            items.forEach(function(l){ box.appendChild(row(l, g.name)); });
+            wrap.appendChild(box);
+          }
+          list.appendChild(wrap);
+        });
+        empty.style.display = shown > 0 ? 'none' : '';
+      }
+
+      search.addEventListener('input', paint);
+      cancel.addEventListener('click', function(){ close(null); });
+      x.addEventListener('click', function(){ close(null); });
+      ov.addEventListener('click', function(e){ if(e.target === ov) close(null); });
+      document.addEventListener('keydown', onKey, true);
+      paint();
+      document.body.appendChild(ov);
+      setTimeout(function(){ try { search.focus({ preventScroll: true }); } catch(e){} }, 60);
+    });
+  }
+  SD.lessonPicker = lessonPicker;
+
   /* ---- AI draft from a lesson ---- */
   function aiDraft(){
     if(!SD.aiJSON){ SD.toast(SD.T('The AI helper is not available.')); return; }
     var lessons = SD.lessons ? SD.lessons() : [];
-    var pick = lessons.slice(0, 40);
-    var opts = pick.map(function(l, i){ return (i + 1) + ') ' + l.subject + (l.title ? ' — ' + l.title : '') + ' (' + l.date + ')'; }).join('\n');
-    var answer = window.prompt(SD.T('Which lesson should the cards be about? Type the number, or write a topic.') + (opts ? '\n\n' + opts : ''), pick.length ? '1' : '');
-    if(!answer) return;
-    var topic = answer.trim();
-    var idx = parseInt(topic, 10);
-    if(idx && pick[idx - 1]) topic = pick[idx - 1].subject + ' — ' + (pick[idx - 1].title || '');
-    SD.toast(SD.T('Asking the AI for cards…'));
+    if(!lessons.length){
+      SD.toast(SD.T('Import your timetable first, then the AI can write cards from a lesson.'));
+      return;
+    }
+    lessonPicker(lessons).then(function(chosen){
+      if(!chosen) return;
+      var topic = chosen.subject + (chosen.title ? ' — ' + chosen.title : '');
+      SD.toast(SD.T('Asking the AI for cards…'));
+      draftCards(topic);
+    });
+  }
+  function draftCards(topic){
     askCards(topic, 5).then(function(list){
         if(!list || !list.length) throw new Error(SD.T('The AI did not return cards.'));
         var rejected = list.rejected || 0;
