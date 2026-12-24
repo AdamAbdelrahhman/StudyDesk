@@ -2786,3 +2786,11 @@ html[dir="rtl"] .sd-net{letter-spacing:0;text-transform:none;font-size:9.5px}
 }
 .cal .d i.les.cnt.done{text-decoration:none;opacity:.6}
 .cal .d i.les.cnt.done::before{content:none}
+
+/* Phone: the Subject-levels action takes its own line at the start of the
+   card head. Sitting at the end of the row put it in the bottom corner,
+   under the floating AI button. */
+@media (max-width:640px){
+  #intelStrip .panel-head{flex-wrap:wrap;row-gap:8px}
+  #intelStrip .panel-head .btn{order:2;margin-inline-end:auto}
+}
