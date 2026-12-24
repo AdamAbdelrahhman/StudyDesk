@@ -1,7 +1,7 @@
 {
   "build": "20261224-1930",
   "files": {
-    "index.html": "c823e9d69a801ab21e326ef3602d30e5ac4a5c9dc0c96de1a0f71eb27dc60b70",
+    "index.html": "732ee16db1a0985a52392c11c341744b06d6571220b32cfc9b1a82de5093761a",
     "sw.js": "6a9ecbac78edd92ba025485bfee04bdee7f9373d7a167d20a0e7571beddde6fa",
     "build.json": "0a4f318106df68660240941a081d6d1262b9a74de31170d825701b3f70c3f606",
     "assets/core.js": "781b7845fdbf5de32e06c836a2fd45891c72ad4983785977009172f2803e7a0f",
