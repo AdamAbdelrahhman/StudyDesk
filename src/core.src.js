@@ -3373,6 +3373,12 @@ initApp();
     lastRaw = raw;
     var v = SD.read(KEY, []);
     list = Array.isArray(v) ? v : [];
+    /* Same gap the task store had: an exam written before ids existed is
+       merged by its content, so two identical ones collapse and an edited one
+       duplicates. Give it an identity once, here. */
+    var fixed = false;
+    list.forEach(function(e){ if(e && typeof e === 'object' && !e.id){ e.id = SD.uid(); fixed = true; } });
+    if(fixed) save();
   }
   function save(){
     SD.write(KEY, list);
