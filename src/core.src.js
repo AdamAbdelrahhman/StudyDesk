@@ -1318,11 +1318,12 @@ function initApp(){
       var anyPrivate = day.some(function(l){ return l.priv; });
       if(narrow){
         if(day.length){
-          var dots = '';
-          for(var k = 0; k < Math.min(day.length, 3); k++) dots += '•';
           var allDone = true;
           for(var q = 0; q < day.length; q++){ if(!day[q].done){ allDone = false; break; } }
-          var dotEl = el('i', PFX + 'les' + (allDone ? ' ' + DONE : ''), dots);
+          /* A phone cell has room for one short mark under the date. A count
+             says whether the day is heavy at a glance; dots said only that
+             something was there, and the tick plus dots truncated to "✓…". */
+          var dotEl = el('i', PFX + 'les cnt' + (allDone ? ' ' + DONE : ''), String(day.length));
           dotEl.title = tip;
           cell.appendChild(dotEl);
           if(anyPrivate){
@@ -6463,61 +6464,24 @@ initApp();
     decorate();
   }
 
-  /* ================= the floating AI button never covers a row action =================
-     Adam reported the per-card X as dead twice. The X sits at the right edge of
-     every card and the floating button sits over that same column, so its
-     footprint was swallowing the tap. The button now docks itself out of the
-     way whenever one of those actions is inside its area, at any scroll
-     position, in both languages. */
+  /* ================= the floating AI button: present or not =================
+     Docking is gone. Measured at 390 it hid the button for most of the scroll
+     on every list page (overview 10/10 samples, curriculum 12/13), which is a
+     worse outcome than the overlap it was meant to prevent. What stays is the
+     check that the button exists at all: the old init bailed silently when the
+     button was not there yet, so a dead feature sat here unnoticed for a day. */
   (function(){
-    var fab = document.getElementById('aiFab');
-    if(!fab) return;
-    var SEL = '.fcard .foot .iconbtn, .note .tools .iconbtn, .task .tools .iconbtn, .exday .tools .iconbtn, .swrow .iconbtn, .unit li .iconbtn, .iconbtn.danger';
-    var raf = 0, docked = false, lastScan = 0, scanEls = null, scanAt = 0;
-    function check(){
-      raf = 0;
-      if(!document.body.contains(fab) || !fab.getClientRects().length) return;
-      var f = fab.getBoundingClientRect();
-      if(!f.width) return;
-      var pad = docked ? 26 : 12, hit = false;
-      /* The row actions only change when a list is redrawn, so one scan of the
-         page serves a burst of mutations instead of one per mutation. */
-      var now = Date.now();
-      if(!scanEls || now - scanAt > 400){ scanEls = document.querySelectorAll(SEL); scanAt = now; }
-      var els = scanEls;
-      for(var i = 0; i < els.length; i++){
-        var r = els[i].getBoundingClientRect();
-        if(!r.width || !r.height) continue;
-        if(r.bottom < 0 || r.top > window.innerHeight) continue;
-        if(r.right + pad > f.left && r.left - pad < f.right && r.bottom + pad > f.top && r.top - pad < f.bottom){ hit = true; break; }
+    var tries = 0;
+    function look(){
+      if(document.getElementById('aiFab')){
+        document.documentElement.setAttribute('data-fab-dock', 'present');
+        return;
       }
-      if(hit !== docked){
-        docked = hit;
-        fab.classList.toggle('fab-dock', hit);
-        fab.setAttribute('aria-hidden', hit ? 'true' : 'false');
-        fab.tabIndex = hit ? -1 : 0;
-      }
+      if(tries++ < 20){ setTimeout(look, 250); return; }
+      document.documentElement.setAttribute('data-fab-dock', 'missing');
+      try { console.warn('[StudyDesk] floating AI button never appeared'); } catch(e){}
     }
-    function schedule(){ if(!raf) raf = requestAnimationFrame(check); }
-    function forget(){ scanEls = null; }
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', function(){ forget(); schedule(); });
-    document.addEventListener('studydesk-workspace', function(){ forget(); schedule(); });
-    document.addEventListener('studydesk-sync', schedule);
-    document.addEventListener('studydesk-page', function(){ forget(); schedule(); });
-    /* Only the page on screen can put a row action under the button, so the
-       observer follows that page instead of the whole document. */
-    var mo = new MutationObserver(function(){ forget(); schedule(); });
-    var watched = null;
-    function watch(){
-      var pg = document.querySelector('.page.on') || document.body;
-      if(pg === watched) return;
-      watched = pg;
-      try { mo.disconnect(); mo.observe(pg, { childList: true, subtree: true }); } catch(e){}
-    }
-    watch();
-    setTimeout(function(){ watch(); check(); }, 250);
-    setTimeout(function(){ forget(); check(); }, 1000);
+    look();
   })();
 
   /* ================= busy: the AI draft button while it waits ================= */
