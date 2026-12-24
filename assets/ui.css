@@ -189,3 +189,6 @@ html[dir="rtl"] .nav-more a{text-align:right}
   .sd-picker-row{padding:12px 12px 12px 40px;font-size:14px}
   [dir="rtl"] .sd-picker-row{padding:12px 40px 12px 12px}
 }
+.sd-picker .dlg-x{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  position:relative;z-index:2;touch-action:manipulation}
+.sd-picker .dlg-foot .btn{min-height:44px;touch-action:manipulation}

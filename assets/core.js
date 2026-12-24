@@ -2933,13 +2933,31 @@ initApp();
       }
 
       search.addEventListener('input', paint);
-      cancel.addEventListener('click', function(){ close(null); });
-      x.addEventListener('click', function(){ close(null); });
+      /* A tap on a phone is pointerdown -> pointerup -> click, and the click is
+         the step that gets swallowed (an input grabbing focus, a scroll
+         starting, the on-screen keyboard resizing the page). Close on the
+         pointer itself so the X works on a finger, not only on a mouse. */
+      var fired = false;
+      function shut(e){
+        if(e){ e.preventDefault(); e.stopPropagation(); }
+        if(fired) return;
+        fired = true;
+        close(null);
+      }
+      x.addEventListener('pointerdown', shut);
+      x.addEventListener('click', function(e){ shut(e); });
+      cancel.addEventListener('pointerdown', shut);
+      cancel.addEventListener('click', function(e){ shut(e); });
       ov.addEventListener('click', function(e){ if(e.target === ov) close(null); });
       document.addEventListener('keydown', onKey, true);
       paint();
       document.body.appendChild(ov);
-      setTimeout(function(){ try { search.focus({ preventScroll: true }); } catch(e){} }, 60);
+      /* Only a device with a mouse gets the search focused for it: on a phone
+         that opens the keyboard, shifts the dialog and was part of why the X
+         felt dead. */
+      var fine = true;
+      try { fine = window.matchMedia('(pointer:fine)').matches; } catch(e){}
+      if(fine) setTimeout(function(){ try { search.focus({ preventScroll: true }); } catch(e){} }, 60);
     });
   }
   SD.lessonPicker = lessonPicker;
