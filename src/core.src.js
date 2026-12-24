@@ -534,6 +534,9 @@ function initApp(){
   /* ================= tasks ================= */
   var TSTORE = 'studydesk.tasks.v1';
   var tasks = [];
+  /* SD.uid is assigned later in this file, so tasks cannot borrow it at load
+     time; a local one keeps the backfill from throwing before it exists. */
+  function taskUid(){ return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function loadTasks(){
     try {
@@ -543,6 +546,13 @@ function initApp(){
       var arr = JSON.parse(raw);
       if(Object.prototype.toString.call(arr) === '[object Array]'){
         tasks = arr.filter(function(t){ return t && typeof t.title === 'string' && t.title; });
+        /* Every task carries an id. Records written before this existed have
+           none, and an id-less record is what a merge guesses at by content:
+           two identical tasks collapse and a renamed one duplicates. Backfill
+           once, here, so no later merge ever sees a task without one. */
+        var fixed = false;
+        tasks.forEach(function(t){ if(!t.id){ t.id = taskUid(); fixed = true; } });
+        if(fixed) saveTasks();
       }
     } catch(e){ /* storage blocked: start with no tasks */ }
   }
@@ -721,6 +731,7 @@ function initApp(){
     var title = input.value.trim();
     if(!title){ input.focus(); return; }
     tasks.push({
+      id: taskUid(),
       title: title,
       subject: $('taskSubject') ? $('taskSubject').value : '',
       due: $('taskDate') ? $('taskDate').value : '',
