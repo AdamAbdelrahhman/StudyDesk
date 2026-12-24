@@ -1,0 +1,231 @@
+/* STUDYDESK FIREBASE WEB APP CONFIG: replace this object with the Web app's
+   firebaseConfig. This is public client config, never a service-account key. */
+const firebaseConfig = {
+  apiKey: 'AIzaSyDwgFd9q0Z0JN_ZgD2Bs1j18X3_I1pK6hI',
+  authDomain: 'studydesk-f1462.firebaseapp.com',
+  projectId: 'studydesk-f1462',
+  storageBucket: 'studydesk-f1462.firebasestorage.app',
+  messagingSenderId: '595077101013',
+  appId: '1:595077101013:web:01b67df38cea8fa740395c',
+  measurementId: 'G-LGXS4KWX0D'
+};
+const SDK = '12.7.0';
+/* Account deletion runs on the server (api/account.js) so the synced workspace
+   and the reminder subscriptions are erased by the project, not by a browser
+   that could be interrupted halfway. */
+const ACCOUNT_API = window.STUDYDESK_ACCOUNT_API || 'https://studydesk-ai-zeta.vercel.app/api/account';
+const SD = window.SD, store = SD.studyStore;
+const configured = ['apiKey','authDomain','projectId','appId'].every(k => !!firebaseConfig[k]);
+const dispatch = type => document.dispatchEvent(new Event(type));
+const numberOfBytes = str => new TextEncoder().encode(str).length;
+let fb, auth, db, publicUser = null, session = null, interactive = false, phase = configured ? 'loading' : 'unconfigured';
+let syncStatus = 'pending';
+function status(next){ if(syncStatus !== next){ syncStatus=next; dispatch('studydesk-sync'); } }
+function current(s){ return session===s && auth.currentUser && auth.currentUser.uid===s.uid; }
+function stop(){
+  if(!session) return;
+  clearTimeout(session.timer);
+  if(session.unsubscribe) session.unsubscribe();
+  session=null;
+}
+function later(ms=650){
+  const s=session;
+  if(!s) return;
+  clearTimeout(s.timer);
+  if(!navigator.onLine){ status('offline'); return; }
+  if(s.busy){ s.again=true; return; }
+  s.timer=setTimeout(()=>flush(s),ms);
+}
+function hasLocalWinner(s, remote){
+  const data=store.cloud(s.uid);
+  return Object.keys(data).some(k=>store.newer(data[k],remote[k]));
+}
+function applyRemote(s, data){
+  if(!current(s)) return;
+  if(store.accept(s.uid, data)) SD.refreshWorkspace();
+}
+function failure(s, err){
+  if(!current(s)) return;
+  const code=err && (err.code || err.message);
+  if(['permission-denied','unauthenticated','sync/schema','sync/too-large'].includes(code)){
+    status(code==='sync/too-large'?'too-large':'error');
+    return;
+  }
+  status(navigator.onLine?'error':'offline');
+  const delay=s.delay;
+  s.delay=Math.min(s.delay*2,60000);
+  later(delay);
+}
+async function flush(s){
+  if(!current(s) || s.busy || !navigator.onLine) return;
+  s.busy=true; s.again=false; status('pending');
+  try {
+    // Transactions compare against freshly read server state, never re-send a
+    // stale queued document. The per-UID local workspace is our durable outbox.
+    const merged=await fb.runTransaction(db, async tx=>{
+      const snap=await tx.get(s.ref);
+      if(!current(s)) throw Error('sync/account-changed');
+      const remote=store.decode(snap.exists()?snap.data():null);
+      const local=store.cloud(s.uid);
+      let dirty=false;
+      for(const k of Object.keys(local)) if(store.newer(local[k],remote[k])){
+        remote[k]=local[k]; dirty=true;
+      }
+      if(dirty){
+        const doc={version:1,stores:remote};
+        if(numberOfBytes(JSON.stringify(doc))>850000) throw Error('sync/too-large');
+        tx.set(s.ref,doc);
+      }
+      return remote;
+    });
+    if(!current(s)) return;
+    s.delay=1800; applyRemote(s,merged);
+    if(hasLocalWinner(s,merged)) s.again=true;
+    else status(navigator.onLine?'synced':'offline');
+  } catch(err){
+    // Clear busy before scheduling backoff. A newer local edit can retry sooner.
+    s.busy=false; failure(s,err);
+  } finally {
+    s.busy=false;
+    if(s.again && current(s)) later();
+  }
+}
+function startSync(uid){
+  const s=session={uid,ref:fb.doc(db,'studydeskUsers',uid),timer:null,unsubscribe:null,busy:false,again:false,delay:1800};
+  status(navigator.onLine?'pending':'offline');
+  s.unsubscribe=fb.onSnapshot(s.ref,{includeMetadataChanges:true},snap=>{
+    if(!current(s) || snap.metadata.hasPendingWrites) return;
+    try {
+      const remote=store.decode(snap.exists()?snap.data():null);
+      applyRemote(s,remote);
+      if(!snap.metadata.fromCache){
+        if(hasLocalWinner(s,remote)) { if(!s.busy) later(); }
+        else status(navigator.onLine?'synced':'offline');
+      } else if(!navigator.onLine) status('offline');
+    } catch(err){ failure(s,err); }
+  },err=>failure(s,err));
+  if(Object.keys(store.cloud(uid)).length) later();
+}
+function applyUser(user){
+  const old=publicUser && publicUser.uid;
+  const uid=user ? user.uid : null;
+  const onboarding=interactive;
+  if(uid!==old){
+    stop();
+    try { store.activate(uid,onboarding); }
+    catch(err){
+      // Never fall back to the previous account if the browser is out of space.
+      store.activate(uid,false);
+      if(onboarding) SD.toast(SD.lang()==='ar'?'ملفات الضيف لسه على الجهاز. افتح مساحة في المتصفح عشان تنقلها.':'Guest data is still on this device. Free browser space before importing it.','err');
+    }
+    publicUser=user ? {uid,name:user.displayName||'',email:user.email||''} : null;
+    SD.refreshWorkspace(true);
+    if(uid) startSync(uid);
+  }
+  phase='ready';
+  dispatch('studydesk-auth');
+}
+function ensureReady(){ if(phase!=='ready') throw Error('study/auth-unavailable'); }
+SD.auth = {
+  ready:()=>phase,
+  user:()=>publicUser,
+  status:()=>syncStatus,
+  async account(mode,email,password){
+    ensureReady();
+    interactive=true;
+    try {
+      const result=await (mode==='signup'?fb.createUserWithEmailAndPassword(auth,email,password):fb.signInWithEmailAndPassword(auth,email,password));
+      if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
+    } finally { interactive=false; }
+  },
+  async google(){
+    ensureReady();
+    interactive=true;
+    try {
+      // APP-ONLY: inside the Android app the native flow returns a Google ID
+      // token, which Firebase exchanges for the same account the web uses.
+      // In a browser SD.nativeGoogle returns null and the popup runs as before.
+      const native = window.SD.nativeGoogle ? window.SD.nativeGoogle() : null;
+      const result = native
+        ? await fb.signInWithCredential(auth,fb.GoogleAuthProvider.credential(await native))
+        : await fb.signInWithPopup(auth,new fb.GoogleAuthProvider());
+      if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
+    } finally { interactive=false; }
+  },
+  async reset(email){ ensureReady(); return fb.sendPasswordResetEmail(auth,email); },
+  async signOut(){ ensureReady(); await fb.signOut(auth); if(publicUser) applyUser(null); },
+  /* Which sign-in this account uses, so the delete page knows whether to ask
+     for a password or to re-run the Google prompt. */
+  provider(){
+    const user=auth && auth.currentUser;
+    if(!user) return '';
+    const ids=(user.providerData||[]).map(p=>p.providerId);
+    return ids.includes('google.com') ? 'google.com' : (ids[0]||'');
+  },
+  /* Delete the account and everything with it, in an order that never leaves
+     the user locked out of data that was already erased:
+       1. re-prove the account (password, or the Google prompt), so the last
+          step cannot fail for a stale session;
+       2. ask the server to erase the synced workspace and the reminders;
+       3. delete the Firebase sign-in record;
+       4. drop this device's private copy. */
+  async deleteAccount(password){
+    ensureReady();
+    const user=auth && auth.currentUser;
+    if(!user) throw Error('study/not-signed-in');
+    const ids=(user.providerData||[]).map(p=>p.providerId);
+    if(ids.includes('google.com')){
+      const native = window.SD.nativeGoogle ? window.SD.nativeGoogle() : null;
+      if(native) await fb.reauthenticateWithCredential(user,fb.GoogleAuthProvider.credential(await native));
+      else await fb.reauthenticateWithPopup(user,new fb.GoogleAuthProvider());
+    }else{
+      if(!password) throw Error('study/needs-password');
+      await fb.reauthenticateWithCredential(user,fb.EmailAuthProvider.credential(user.email||'',password));
+    }
+    const uid=user.uid;
+    const token=await user.getIdToken(true);
+    const r=await fetch(ACCOUNT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',idToken:token})});
+    const out=await r.json().catch(()=>null);
+    if(!r.ok||!out||!out.ok) throw Error('account/'+((out&&out.code)||r.status));
+    await fb.deleteUser(user);
+    try{ store.forget(uid); }catch(e){}
+    if(publicUser) applyUser(null);
+    return out;
+  },
+  retrySync(){ later(0); },
+  async idToken(){ ensureReady(); return (auth && auth.currentUser) ? auth.currentUser.getIdToken() : null; },
+  uid(){ return publicUser ? publicUser.uid : null; }
+};
+store.changed=()=>{
+  status(navigator.onLine?'pending':'offline');
+  later();
+};
+window.addEventListener('online',()=>later(0));
+window.addEventListener('offline',()=>{ if(session) status('offline'); });
+window.addEventListener('focus',()=>{ if(session && syncStatus!=='synced') later(100); });
+
+/* The Firebase SDK is ~184 KB. Loading it before the first paint delayed
+   everything else on a slow connection, so it now starts right after the page
+   has painted. Until it is ready the login card shows its connecting note and
+   the app runs on the device copy of the workspace. */
+function afterPaint(fn){
+  if(document.readyState === 'complete') return setTimeout(fn, 0);
+  window.addEventListener('load', function(){ setTimeout(fn, 0); }, { once: true });
+}
+if(!configured){ dispatch('studydesk-auth'); }
+else afterPaint(async function(){
+  try {
+    const [appApi,authApi,dbApi]=await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore.js`)
+    ]);
+    fb={...authApi,...dbApi};
+    const app=appApi.initializeApp(firebaseConfig);
+    auth=fb.getAuth(app);
+    try {
+      db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})});
+    } catch(e){ db=fb.getFirestore(app); } // The durable app outbox still works if SDK persistence is blocked.
+    fb.onAuthStateChanged(auth,applyUser,()=>{ phase='failed'; dispatch('studydesk-auth'); });
+  } catch(e){ phase='failed'; dispatch('studydesk-auth'); }
+});

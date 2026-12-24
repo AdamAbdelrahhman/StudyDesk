@@ -1,0 +1,148 @@
+/* =========================================================================
+   StudyDesk themes - the second set
+   Four more complete looks, each with its own palette, background treatment,
+   corner radius and heading weight. Nothing here is a colour filter: the
+   surfaces, borders, shadows and the accent's own hover/soft variants are all
+   set per theme, and every pair below was checked for text contrast on the
+   page background and on a panel (>= 4.5:1 for body text, >= 3:1 for muted).
+   ========================================================================= */
+
+/* ---- shared: the menu swatches for the new themes ---- */
+.theme-menu .sw.aurora{background:linear-gradient(135deg,#0B1220 50%,#6FD3C7 50%)}
+.theme-menu .sw.sand{background:linear-gradient(135deg,#F6EFE2 50%,#6B7C3C 50%)}
+.theme-menu .sw.forest{background:linear-gradient(135deg,#0C1410 50%,#D6B160 50%)}
+.theme-menu .sw.bloom{background:linear-gradient(135deg,#FBF1F4 50%,#A23E68 50%)}
+
+/* =========================== AURORA ===========================
+   Deep navy with a soft mint-to-indigo gradient wash. Calm, cool, evening. */
+body[data-theme="aurora"]{
+  --bg:#0A1020;--bg-2:#0E1730;--panel:#101B33;--panel-2:#16233F;
+  --line:rgba(111,211,199,.22);--line-soft:rgba(160,200,255,.10);
+  --gold:#6FD3C7;--gold-bright:#A6EEE3;--gold-dim:rgba(111,211,199,.55);
+  --text:#EDF3FB;--muted:#9AAFC9;--muted-2:#7288A4;--green:#7BD8A8;--red:#F0918F;--r:16px;
+}
+body[data-theme="aurora"]::before{
+  background:
+    radial-gradient(900px 520px at 8% -12%,rgba(111,211,199,.16),transparent 60%),
+    radial-gradient(760px 480px at 100% 4%,rgba(96,120,255,.18),transparent 62%),
+    radial-gradient(700px 700px at 50% 120%,rgba(111,211,199,.07),transparent 65%);
+}
+body[data-theme="aurora"] .topbar{background:rgba(10,16,32,.88);border-bottom-color:rgba(111,211,199,.20)}
+body[data-theme="aurora"] .panel,body[data-theme="aurora"] .stat{box-shadow:0 18px 44px rgba(3,8,20,.5),inset 0 1px 0 rgba(255,255,255,.04)}
+body[data-theme="aurora"] .panel{border-color:rgba(160,200,255,.13)}
+body[data-theme="aurora"] .page-head h1,body[data-theme="aurora"] .panel-head h2{font-weight:400;letter-spacing:-.015em}
+body[data-theme="aurora"] .eyebrow{color:#A6EEE3;letter-spacing:.22em}
+body[data-theme="aurora"] .btn.solid{background:linear-gradient(135deg,#7FE0D3,#4FBFAF);border-color:#4FBFAF;color:#04231F}
+body[data-theme="aurora"] .btn.solid:hover{background:linear-gradient(135deg,#93EADD,#5CCBBC);border-color:#5CCBBC}
+body[data-theme="aurora"] .ghost:hover,body[data-theme="aurora"] .btn.quiet:hover{background:rgba(111,211,199,.10);border-color:rgba(111,211,199,.35)}
+body[data-theme="aurora"] .nav a.active{color:#A6EEE3;border-bottom-color:#6FD3C7}
+body[data-theme="aurora"] .msg.bot{background:#131F3A;border-color:rgba(160,200,255,.14)}
+body[data-theme="aurora"] .msg.me{background:rgba(111,211,199,.16);border-color:rgba(111,211,199,.32)}
+body[data-theme="aurora"] .ai-fab{background:linear-gradient(140deg,#7FE0D3,#4FBFAF);color:#04231F;border-color:#4FBFAF}
+body[data-theme="aurora"] .field:focus{background:rgba(111,211,199,.07)}
+body[data-theme="aurora"] .toast{background:#101B33;border-color:rgba(111,211,199,.30)}
+body[data-theme="aurora"] .review{background:linear-gradient(150deg,rgba(111,211,199,.12),rgba(111,211,199,.02))}
+body[data-theme="aurora"] .cal .d.out{color:rgba(146,168,196,.42)}
+body[data-theme="aurora"] .chip{background:rgba(111,211,199,.12);border-color:rgba(111,211,199,.3);color:#A6EEE3}
+body[data-theme="aurora"] .theme-menu{border-color:rgba(111,211,199,.28)}
+body[data-theme="aurora"] select.field option{background:#101B33;color:#EDF3FB}
+
+/* =========================== SAND ===========================
+   Warm light sand with an olive accent. Soft, rounded, paper-quiet. */
+body[data-theme="sand"]{
+  --bg:#F5EEE0;--bg-2:#FAF5EA;--panel:#FFFDF6;--panel-2:#EFE6D2;
+  --line:rgba(107,124,60,.26);--line-soft:rgba(60,52,30,.12);
+  --gold:#63753A;--gold-bright:#4E5F2A;--gold-dim:rgba(99,117,58,.55);
+  --text:#241F16;--muted:#6B6350;--muted-2:#8A8268;--green:#4A7340;--red:#A24A31;--r:18px;
+}
+body[data-theme="sand"]::before{
+  background:
+    radial-gradient(820px 480px at 10% -14%,rgba(160,180,110,.28),transparent 62%),
+    radial-gradient(760px 520px at 100% 0%,rgba(196,158,96,.20),transparent 60%),
+    linear-gradient(180deg,rgba(255,252,244,.6),rgba(245,238,224,0));
+}
+body[data-theme="sand"] .topbar{background:rgba(245,238,224,.93);border-bottom-color:rgba(60,52,30,.14)}
+body[data-theme="sand"] .panel,body[data-theme="sand"] .stat{box-shadow:0 1px 0 rgba(60,52,30,.05),0 14px 30px rgba(60,52,30,.07);border-color:rgba(107,124,60,.22)}
+body[data-theme="sand"] .page-head h1,body[data-theme="sand"] .panel-head h2{font-weight:500;letter-spacing:-.005em}
+body[data-theme="sand"] .eyebrow{color:#4E5F2A;letter-spacing:.2em}
+body[data-theme="sand"] .btn.solid{background:#5E7134;border-color:#5E7134;color:#FFFDF4}
+body[data-theme="sand"] .btn.solid:hover{background:#4E5F2A;border-color:#4E5F2A}
+body[data-theme="sand"] .btn.quiet,body[data-theme="sand"] .ghost{border-color:rgba(60,52,30,.24);color:#3A3324}
+body[data-theme="sand"] .ghost:hover,body[data-theme="sand"] .btn.quiet:hover{background:rgba(107,124,60,.10)}
+body[data-theme="sand"] .nav a.active{color:#4E5F2A;border-bottom-color:#63753A}
+body[data-theme="sand"] .msg.bot{background:#FFFDF6;border-color:rgba(60,52,30,.14)}
+body[data-theme="sand"] .msg.me{background:rgba(107,124,60,.14);border-color:rgba(107,124,60,.28)}
+body[data-theme="sand"] .ai-fab{background:linear-gradient(140deg,#FFFDF6,#EFE4CB);color:#3F4F22;border-color:rgba(60,52,30,.16);box-shadow:0 16px 34px rgba(60,50,30,.16)}
+body[data-theme="sand"] .field:focus{background:rgba(107,124,60,.06)}
+body[data-theme="sand"] .toast{background:#FFFDF6;color:#241F16}
+body[data-theme="sand"] .review{background:linear-gradient(150deg,rgba(107,124,60,.12),rgba(107,124,60,.02))}
+body[data-theme="sand"] .cal .d.out{color:rgba(110,100,80,.45)}
+body[data-theme="sand"] .chip{background:rgba(107,124,60,.12);border-color:rgba(107,124,60,.28);color:#3F4F22}
+body[data-theme="sand"] .theme-menu{border-color:rgba(60,52,30,.18)}
+body[data-theme="sand"] select.field option{background:#FFFDF6;color:#241F16}
+
+/* =========================== FOREST ===========================
+   Deep green-black with a quiet woven pattern and a warm amber accent. */
+body[data-theme="forest"]{
+  --bg:#0A1310;--bg-2:#0E1A15;--panel:#101E18;--panel-2:#152720;
+  --line:rgba(214,177,96,.20);--line-soft:rgba(200,255,225,.08);
+  --gold:#D6B160;--gold-bright:#EFD49B;--gold-dim:rgba(214,177,96,.52);
+  --text:#E9F1EA;--muted:#93A692;--muted-2:#6B7E6C;--green:#8FD2A6;--red:#E08C7C;--r:10px;
+}
+body[data-theme="forest"]::before{
+  background-image:
+    radial-gradient(760px 460px at 12% -12%,rgba(214,177,96,.10),transparent 62%),
+    repeating-linear-gradient(45deg,rgba(143,210,166,.045) 0 1px,transparent 1px 9px),
+    repeating-linear-gradient(-45deg,rgba(143,210,166,.045) 0 1px,transparent 1px 9px);
+  background-color:transparent;
+}
+body[data-theme="forest"] .topbar{background:rgba(10,19,16,.90);border-bottom-color:rgba(214,177,96,.22)}
+body[data-theme="forest"] .panel,body[data-theme="forest"] .stat{box-shadow:0 16px 40px rgba(2,10,7,.45),inset 0 1px 0 rgba(255,255,255,.03)}
+body[data-theme="forest"] .page-head h1,body[data-theme="forest"] .panel-head h2{font-weight:600;letter-spacing:-.012em}
+body[data-theme="forest"] .eyebrow{color:#EFD49B;letter-spacing:.2em}
+body[data-theme="forest"] .btn.solid{background:#D6B160;border-color:#D6B160;color:#1A1405}
+body[data-theme="forest"] .btn.solid:hover{background:#E4C377;border-color:#E4C377}
+body[data-theme="forest"] .nav a.active{color:#EFD49B;border-bottom-color:#D6B160}
+body[data-theme="forest"] .msg.bot{background:#12211A;border-color:rgba(200,255,225,.10)}
+body[data-theme="forest"] .msg.me{background:rgba(214,177,96,.16);border-color:rgba(214,177,96,.32)}
+body[data-theme="forest"] .ai-fab{background:#D6B160;color:#1A1405;border-color:#D6B160}
+body[data-theme="forest"] .field:focus{background:rgba(214,177,96,.07)}
+body[data-theme="forest"] .toast{background:#101E18;border-color:rgba(214,177,96,.28)}
+body[data-theme="forest"] .review{background:linear-gradient(150deg,rgba(143,210,166,.10),rgba(143,210,166,.01))}
+body[data-theme="forest"] .cal .d.out{color:rgba(140,160,142,.42)}
+body[data-theme="forest"] .chip{background:rgba(214,177,96,.12);border-color:rgba(214,177,96,.3);color:#EFD49B}
+body[data-theme="forest"] .theme-menu{border-color:rgba(214,177,96,.26)}
+body[data-theme="forest"] select.field option{background:#101E18;color:#E9F1EA}
+
+/* =========================== BLOOM ===========================
+   Blush light with a plum accent. Soft, generous radius, gentle shadows. */
+body[data-theme="bloom"]{
+  --bg:#FBF1F4;--bg-2:#FFF7FA;--panel:#FFFFFF;--panel-2:#F8E9EF;
+  --line:rgba(162,62,104,.22);--line-soft:rgba(70,30,50,.10);
+  --gold:#A23E68;--gold-bright:#8A2F55;--gold-dim:rgba(162,62,104,.5);
+  --text:#2A1B22;--muted:#77606A;--muted-2:#957F89;--green:#3F7A5E;--red:#B23A46;--r:20px;
+}
+body[data-theme="bloom"]::before{
+  background:
+    radial-gradient(820px 500px at 6% -16%,rgba(226,160,196,.35),transparent 62%),
+    radial-gradient(760px 520px at 100% 2%,rgba(190,170,240,.28),transparent 60%);
+}
+body[data-theme="bloom"] .topbar{background:rgba(251,241,244,.92);border-bottom-color:rgba(70,30,50,.12)}
+body[data-theme="bloom"] .panel,body[data-theme="bloom"] .stat{box-shadow:0 1px 0 rgba(70,30,50,.04),0 16px 34px rgba(120,60,90,.09);border-color:rgba(162,62,104,.16)}
+body[data-theme="bloom"] .page-head h1,body[data-theme="bloom"] .panel-head h2{font-weight:500;letter-spacing:-.01em}
+body[data-theme="bloom"] .eyebrow{color:#8A2F55;letter-spacing:.2em}
+body[data-theme="bloom"] .btn.solid{background:#A23E68;border-color:#A23E68;color:#FFF6F9}
+body[data-theme="bloom"] .btn.solid:hover{background:#8A2F55;border-color:#8A2F55}
+body[data-theme="bloom"] .btn.quiet,body[data-theme="bloom"] .ghost{border-color:rgba(70,30,50,.22);color:#3A2630}
+body[data-theme="bloom"] .ghost:hover,body[data-theme="bloom"] .btn.quiet:hover{background:rgba(162,62,104,.09)}
+body[data-theme="bloom"] .nav a.active{color:#8A2F55;border-bottom-color:#A23E68}
+body[data-theme="bloom"] .msg.bot{background:#FFFFFF;border-color:rgba(70,30,50,.12)}
+body[data-theme="bloom"] .msg.me{background:rgba(162,62,104,.12);border-color:rgba(162,62,104,.26)}
+body[data-theme="bloom"] .ai-fab{background:linear-gradient(140deg,#FFFFFF,#F6E3EC);color:#8A2F55;border-color:rgba(70,30,50,.14);box-shadow:0 16px 34px rgba(120,60,90,.16)}
+body[data-theme="bloom"] .field:focus{background:rgba(162,62,104,.05)}
+body[data-theme="bloom"] .toast{background:#FFFFFF;color:#2A1B22}
+body[data-theme="bloom"] .review{background:linear-gradient(150deg,rgba(162,62,104,.10),rgba(162,62,104,.01))}
+body[data-theme="bloom"] .cal .d.out{color:rgba(120,100,110,.45)}
+body[data-theme="bloom"] .chip{background:rgba(162,62,104,.10);border-color:rgba(162,62,104,.26);color:#8A2F55}
+body[data-theme="bloom"] .theme-menu{border-color:rgba(70,30,50,.16)}
+body[data-theme="bloom"] select.field option{background:#FFFFFF;color:#2A1B22}
