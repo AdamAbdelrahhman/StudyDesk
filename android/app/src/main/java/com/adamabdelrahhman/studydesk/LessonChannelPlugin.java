@@ -60,6 +60,45 @@ public class LessonChannelPlugin extends Plugin {
         call.resolve(info);
     }
 
+    /**
+     * What the phone will actually allow, so the app can say it in words
+     * instead of letting a reminder vanish: notifications on, exact alarms,
+     * battery optimisation, and whether the channel exists.
+     */
+    @PluginMethod
+    public void health(PluginCall call) {
+        call.resolve(LessonChannels.health(getContext(), call.getString("sound"), call.getString("kind")));
+    }
+
+    /** Opens the exact Android screen that fixes one of those. */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        String what = call.getString("what");
+        android.content.Context context = getContext();
+        String pkg = context.getPackageName();
+        android.content.Intent intent;
+        if ("notifications".equals(what)) {
+            intent = new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg);
+        } else if ("exact".equals(what)) {
+            intent = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:" + pkg));
+        } else if ("battery".equals(what)) {
+            intent = new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        } else {
+            intent = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + pkg));
+        }
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+            call.resolve(new JSObject().put("opened", true));
+        } catch (Exception e) {
+            Log.w(TAG, "could not open " + what + ": " + e.getMessage());
+            call.reject("could-not-open");
+        }
+    }
+
     @PluginMethod
     public void postTest(PluginCall call) {
         Integer id = call.getInt("id");
@@ -244,6 +283,39 @@ final class LessonChannels {
             out.put("importance", NotificationManager.IMPORTANCE_HIGH);
             out.put("vibration", true);
         }
+        return out;
+    }
+
+    /** The device's own answer to "will a reminder get through". */
+    static JSObject health(Context context, String sound, String kind) {
+        JSObject out = new JSObject();
+        String pkg = context.getPackageName();
+        NotificationManager nm = manager(context);
+        boolean notifications = NotificationManagerCompat.from(context).areNotificationsEnabled();
+        out.put("notifications", notifications);
+        boolean exact = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            android.app.AlarmManager am = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            exact = am != null && am.canScheduleExactAlarms();
+        }
+        out.put("exactAlarm", exact);
+        boolean battery = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            android.os.PowerManager pm = (android.os.PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            battery = pm != null && pm.isIgnoringBatteryOptimizations(pkg);
+        }
+        out.put("batteryUnrestricted", battery);
+        boolean channel;
+        if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = nm.getNotificationChannel(channelId(sound, kind));
+            channel = ch != null && ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        } else {
+            channel = notifications;
+        }
+        out.put("channel", channel);
+        out.put("channelId", channelId(sound, kind));
+        out.put("sdk", Build.VERSION.SDK_INT);
+        Log.i(TAG, "health " + out.toString());
         return out;
     }
 
