@@ -94,11 +94,26 @@
     return (jsonObj(o) && jsonObj(o.__pack)) ? o.__pack : {};
   }
   function idOf(x){ return String((x && (x.id || x.key || x.uid || x.slug)) || ''); }
+  /* records without an id still need an identity, or every merge keeps both
+     copies and a timetable ends up repeating one lesson down the page */
+  function anonKey(x){
+    if(!jsonObj(x)) return '';
+    var o = {};
+    Object.keys(x).sort().forEach(function(k){
+      if(k === 'done' || k === 'doneAt' || k === 'updated' || k === 'updatedAt') return;
+      o[k] = x[k];
+    });
+    return '#' + JSON.stringify(o);
+  }
   function stampOf(x){
     if(!x || typeof x !== 'object') return '';
     return String(x.updated || x.updatedAt || x.lastAt || x.created || x.date || x.due || '');
   }
   function better(x, y){
+    if(jsonObj(x) && jsonObj(y)){
+      if(x.done === true && y.done !== true) return x;
+      if(y.done === true && x.done !== true) return y;
+    }
     var sx = stampOf(x), sy = stampOf(y);
     if(sx !== sy) return sx > sy ? x : y;
     var jx = JSON.stringify(x) || '', jy = JSON.stringify(y) || '';
@@ -109,8 +124,8 @@
     function add(list){
       (Array.isArray(list) ? list : []).forEach(function(item){
         if(item === null || item === undefined) return;
-        var id = idOf(item);
-        if(!id || typeof item !== 'object'){ out.push(item); return; }
+        var id = (typeof item === 'object') ? (idOf(item) || anonKey(item)) : '';
+        if(!id){ out.push(item); return; }
         if(at[id] === undefined){ at[id] = out.length; out.push(item); return; }
         out[at[id]] = better(out[at[id]], item);
       });
@@ -255,6 +270,14 @@
     },
     /* keep a document inside the 1 MB limit without losing the small stores:
        drop the biggest packed store first, then the rebuildable catalogue */
+    /* what may go on the wire: the five keys the rules accept. The packed
+       stores travel inside prefs.__pack and must never appear at the top
+       level, or the whole write is refused as permission-denied. */
+    wire:function(stores){
+      var out={};
+      Object.keys(cloud).forEach(function(k){ if(stores[k]) out[k]=stores[k]; });
+      return out;
+    },
     fit:function(stores, maxBytes){
       var out=Object.assign({},stores);
       function size(){ var str=JSON.stringify({version:1,stores:out}); try { return new TextEncoder().encode(str).length; } catch(e){ return str.length; } }
@@ -715,6 +738,10 @@ function initApp(){
   var STORE = 'studydesk.schedule.v1';
   var lessons = [];
 
+  function lessonKey(l){
+    return [l.date, l.start, l.mins, String(l.subject || ''), String(l.title || '')].join('|');
+  }
+
   function validLesson(l){
     return !!l && typeof l.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(l.date)
       && typeof l.start === 'string' && /^\d{2}:\d{2}$/.test(l.start)
@@ -728,7 +755,19 @@ function initApp(){
       if(raw){
         var arr = JSON.parse(raw);
         if(Object.prototype.toString.call(arr) === '[object Array]'){
-          lessons = arr.filter(validLesson);
+          /* one lesson is one row: identical sessions collapse, and a tick
+             from either copy survives. Repairs a store the merge duplicated. */
+          var seen = {}, kept = [];
+          arr.filter(validLesson).forEach(function(l){
+            var k = lessonKey(l);
+            if(seen[k] === undefined){ seen[k] = kept.length; kept.push(l); return; }
+            var prev = kept[seen[k]];
+            if(l.done && !prev.done){ prev.done = true; prev.doneAt = l.doneAt || prev.doneAt || ''; }
+          });
+          lessons = kept;
+          if(kept.length !== arr.length){
+            try { window.SD.studyStore.write(STORE, JSON.stringify(kept)); } catch(e){}
+          }
           return;
         }
       }
