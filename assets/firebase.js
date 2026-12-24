@@ -155,13 +155,44 @@ function applyUser(user){
   phase='ready';
   dispatch('studydesk-auth');
 }
-function ensureReady(){ if(phase!=='ready') throw Error('study/auth-unavailable'); }
+/* The SDK is fetched on demand: on a device that has signed in before, at
+   start; otherwise only when someone actually taps sign in. That keeps 157 KB
+   of Firebase off the first load for a guest. */
+let sdkPromise=null;
+function loadSdk(){
+  if(sdkPromise) return sdkPromise;
+  sdkPromise=(async function(){
+    try {
+      const [appApi,authApi,dbApi]=await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
+        import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore.js`)
+      ]);
+      fb={...authApi,...dbApi};
+      const app=appApi.initializeApp(firebaseConfig);
+      auth=fb.getAuth(app);
+      try {
+        db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})});
+      } catch(e){ db=fb.getFirestore(app); }
+      await new Promise(function(resolve){
+        const stop=fb.onAuthStateChanged(auth,function(user){ stop(); applyUser(user); resolve(); },function(){ stop(); phase='failed'; dispatch('studydesk-auth'); resolve(); });
+      });
+    } catch(e){ phase='failed'; dispatch('studydesk-auth'); }
+  })();
+  return sdkPromise;
+}
+async function ensureReady(){
+  /* Anything that touches Firebase loads it first; a guest who never signs in
+     never pays for it. */
+  if(!fb) await loadSdk();
+  if(!fb) throw Error('study/auth-unavailable');
+}
 SD.auth = {
   ready:()=>phase,
   user:()=>publicUser,
   status:()=>syncStatus,
   async account(mode,email,password){
-    ensureReady();
+    await ensureReady();
     interactive=true;
     try {
       const result=await (mode==='signup'?fb.createUserWithEmailAndPassword(auth,email,password):fb.signInWithEmailAndPassword(auth,email,password));
@@ -169,7 +200,7 @@ SD.auth = {
     } finally { interactive=false; }
   },
   async google(){
-    ensureReady();
+    await ensureReady();
     interactive=true;
     try {
       // APP-ONLY: inside the Android app the native flow returns a Google ID
@@ -182,8 +213,8 @@ SD.auth = {
       if(!publicUser || publicUser.uid!==result.user.uid) applyUser(result.user);
     } finally { interactive=false; }
   },
-  async reset(email){ ensureReady(); return fb.sendPasswordResetEmail(auth,email); },
-  async signOut(){ ensureReady(); await fb.signOut(auth); if(publicUser) applyUser(null); },
+  async reset(email){ await ensureReady(); return fb.sendPasswordResetEmail(auth,email); },
+  async signOut(){ await ensureReady(); await fb.signOut(auth); if(publicUser) applyUser(null); },
   /* Which sign-in this account uses, so the delete page knows whether to ask
      for a password or to re-run the Google prompt. */
   provider(){
@@ -200,7 +231,7 @@ SD.auth = {
        3. delete the Firebase sign-in record;
        4. drop this device's private copy. */
   async deleteAccount(password){
-    ensureReady();
+    await ensureReady();
     const user=auth && auth.currentUser;
     if(!user) throw Error('study/not-signed-in');
     const ids=(user.providerData||[]).map(p=>p.providerId);
@@ -223,7 +254,7 @@ SD.auth = {
     return out;
   },
   retrySync(){ later(0); },
-  async idToken(){ ensureReady(); return (auth && auth.currentUser) ? auth.currentUser.getIdToken() : null; },
+  async idToken(){ await ensureReady(); return (auth && auth.currentUser) ? auth.currentUser.getIdToken() : null; },
   uid(){ return publicUser ? publicUser.uid : null; },
   lastError(){ return lastSyncError; }
 };
@@ -258,20 +289,22 @@ function afterPaint(fn){
   if(document.readyState === 'complete') return setTimeout(fn, 0);
   window.addEventListener('load', function(){ setTimeout(fn, 0); }, { once: true });
 }
+function savedSession(){
+  /* Firebase keeps the signed-in user in an IndexedDB database. If it is not
+     there, nobody is signed in on this device and the SDK can wait. */
+  try {
+    if(!window.indexedDB || !indexedDB.databases) return Promise.resolve(true);
+    return indexedDB.databases().then(function(list){
+      return (list||[]).some(function(d){ return d && d.name && d.name.indexOf('firebaseLocalStorage') === 0; });
+    }).catch(function(){ return true; });
+  } catch(e){ return Promise.resolve(true); }
+}
+SD.firebaseLoad = loadSdk;
 if(!configured){ dispatch('studydesk-auth'); }
 else afterPaint(async function(){
-  try {
-    const [appApi,authApi,dbApi]=await Promise.all([
-      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
-      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
-      import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore.js`)
-    ]);
-    fb={...authApi,...dbApi};
-    const app=appApi.initializeApp(firebaseConfig);
-    auth=fb.getAuth(app);
-    try {
-      db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})});
-    } catch(e){ db=fb.getFirestore(app); } // The durable app outbox still works if SDK persistence is blocked.
-    fb.onAuthStateChanged(auth,applyUser,()=>{ phase='failed'; dispatch('studydesk-auth'); });
-  } catch(e){ phase='failed'; dispatch('studydesk-auth'); }
+  if(await savedSession()){ loadSdk(); return; }
+  /* No session on this device: the login card works without the SDK, and the
+     first tap on sign in fetches it. */
+  phase='ready';
+  dispatch('studydesk-auth');
 });
