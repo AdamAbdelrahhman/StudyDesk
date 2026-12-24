@@ -7,14 +7,21 @@
      `cloud`. The 2026-12-24 sync audit found flashcards, exams, notes, mistakes,
      XP and the page lock were local-only, so the phone and the laptop drifted
      apart; they now sync like tasks and the calendar. */
+  /* The Firestore rules for studydeskUsers/{uid} accept exactly these five
+     store keys. A document that carries any other key is rejected whole, which
+     is why syncing `focus` silently killed every push: once a student had one
+     focus session, nothing synced at all. Keep this list to the keys the rules
+     allow; everything else travels packed inside `prefs` (see PACKED below). */
   var cloud = {
     tasks:'studydesk.tasks.v1', schedule:'studydesk.schedule.v1',
-    curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1',
+    curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1'
+  };
+  var packed = {
     focus:'studydesk.focus.v1', cards:'studydesk.cards.v1', exams:'studydesk.exams.v1',
     notes:'studydesk.notes.v1', mistakes:'studydesk.mistakes.v1', game:'studydesk.game.v1',
     lock:'studydesk.sessionlock.v1'
   };
-  var local = Object.values(cloud).concat(['studydesk.ai.v1','studydesk.ai.cache.v1',
+  var local = Object.values(cloud).concat(Object.values(packed)).concat(['studydesk.ai.v1','studydesk.ai.cache.v1',
     'studydesk.private-lessons.v1','studydesk.quiz.v1','studydesk.focus.session.v1',
     'studydesk.login.seen.v1','studydesk.intel.dismiss.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
