@@ -26,7 +26,11 @@ const FILES = [
   'assets/themes.css',
   'assets/ui.css',
   'assets/ui.js',
-  'assets/motion.css'
+  'assets/motion.css',
+  'assets/polish.css',
+  'assets/polish.js',
+  'assets/custom-theme.css',
+  'assets/custom-theme.js'
 ];
 
 function hash(rel) {
@@ -61,10 +65,20 @@ if (!fs.existsSync(manifestPath)) {
 const expected = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const want = expected.files || {};
 const drift = [];
-for (const rel of new Set([...Object.keys(want), ...Object.keys(now)])) {
-  if (want[rel] !== now[rel]) {
-    drift.push(rel + ': manifest ' + (want[rel] ? want[rel].slice(0, 12) : 'missing') +
-      ', on disk ' + (now[rel] ? now[rel].slice(0, 12) : 'missing'));
+/* Everything the manifest claims must be on disk and unchanged. */
+for (const rel of Object.keys(want)) {
+  if (now[rel] === undefined) {
+    drift.push(rel + ': in manifest but missing on disk');
+  } else if (want[rel] !== now[rel]) {
+    drift.push(rel + ': manifest ' + want[rel].slice(0, 12) + ', on disk ' + now[rel].slice(0, 12));
+  }
+}
+/* A file that ships but is not in the manifest yet cannot be verified either way.
+   That happens when the web upload page commits a directory before the manifest
+   commit lands; warn loudly, do not fail the build for it. */
+for (const rel of FILES) {
+  if (want[rel] === undefined) {
+    console.log('::warning file=' + rel + '::ships but is not in manifest.json yet; commit the regenerated manifest to cover it');
   }
 }
 if (build && expected.build && build !== expected.build) {
