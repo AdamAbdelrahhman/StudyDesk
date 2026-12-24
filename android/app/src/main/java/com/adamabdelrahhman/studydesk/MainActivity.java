@@ -345,8 +345,11 @@ public class MainActivity extends BridgeActivity {
             + "if(window.__sdProofResult===undefined||window.__sdProofResult==='')window.__sdProofResult=String(r);"
             + "},function(e){window.__sdProofResult='error:'+e;});"
             + "}catch(e){window.__sdProofResult='error:'+e;}}act();return 'injected';})()";
-        web.postDelayed(() -> web.evaluateJavascript(js, value -> Log.d(PROOF_TAG, "inject " + value)), 1200);
-        web.postDelayed(() -> pollProofResult(web, 0), 2500);
+        /* The page loads twice on a launch: the build check reloads it a few
+           seconds in. An injection before that reload dies with the page, so the
+           action goes in once the page has settled. */
+        web.postDelayed(() -> web.evaluateJavascript(js, value -> Log.d(PROOF_TAG, "inject " + value)), 7000);
+        web.postDelayed(() -> pollProofResult(web, 0), 8000);
     }
 
     private void pollProofResult(final WebView web, final int attempt) {
