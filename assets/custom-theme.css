@@ -1,0 +1,30 @@
+/* StudyDesk custom theme - picker panel. Token-driven like polish.css, so the
+   panel itself is readable on every preset and on the custom theme. */
+.sd-custom-entry .sw.custom{
+  background:conic-gradient(from 210deg,#c9a96a,#7cc4a5,#6f8fe8,#d98cb0,#c9a96a);
+}
+.sd-custom-panel{
+  position:fixed; z-index:120; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(360px, calc(100vw - 32px));
+  background:var(--panel); color:var(--text);
+  border:1px solid var(--line); border-radius:var(--r,14px);
+  padding:18px 18px 16px; box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.sd-custom-panel[hidden]{display:none}
+.sd-cp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sd-cp-head b{font-size:15px;letter-spacing:-.01em}
+.sd-cp-x{background:none;border:0;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:4px}
+.sd-cp-x:hover{color:var(--text)}
+.sd-cp-row{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer}
+.sd-cp-lab{flex:1;font-size:13px;color:var(--text)}
+.sd-cp-row input[type="color"]{
+  width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:none;cursor:pointer;
+}
+.sd-cp-hex{font-size:11.5px;color:var(--muted);min-width:62px;text-align:end;font-variant-numeric:tabular-nums}
+.sd-cp-hint{font-size:11.5px;line-height:1.5;color:var(--muted);margin:8px 0 10px}
+.sd-cp-meter{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.sd-cp-m{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.sd-cp-m b{color:var(--text);font-weight:600}
+.sd-cp-m b.bad{color:var(--red)}
+.sd-cp-note{font-size:11.5px;color:var(--gold);line-height:1.45}
+.sd-cp-actions{display:flex;gap:8px;justify-content:flex-end}

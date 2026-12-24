@@ -1,0 +1,96 @@
+/* =========================================================================
+   StudyDesk polish layer - "does this look machine-made?" pass
+   Added 2026-12-24. Everything here is token-driven on purpose: the seven
+   themes each set --bg/--panel/--line/--gold/--r, so these rules follow the
+   theme instead of fighting it. Nothing here redefines a palette.
+   Load order: after app.css / themes.css / ui.css / motion.css.
+   ========================================================================= */
+
+:root{
+  --sd-r-card: var(--r, 14px);
+  --sd-ink-1: var(--text);
+  --sd-ink-2: var(--muted);
+  --sd-ink-3: var(--muted-2);
+  --sd-hair: var(--line-soft);
+  --sd-sp-1: 6px; --sd-sp-2: 10px; --sd-sp-3: 16px; --sd-sp-4: 22px; --sd-sp-5: 30px;
+  --sd-ease: cubic-bezier(.2,.7,.2,1);
+}
+
+/* ---- 15. design system: one radius, one hairline, one surface ---------- */
+.panel,.stat,.fcard,.branch,.editor{
+  border-radius: var(--sd-r-card);
+  border-color: var(--sd-hair);
+}
+.review,.nx{
+  background-image: none;
+  background: var(--panel);
+  border-radius: var(--sd-r-card);
+}
+
+/* ---- 11/12. no glass, no gradient wash on components ------------------ */
+.topbar{
+  background: var(--bg) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 1px solid var(--sd-hair);
+  box-shadow: none;
+}
+body[data-theme] .gl-card, body.light .gl-card{
+  background: var(--panel) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid var(--sd-hair);
+}
+body[data-theme] .ai-fab, body.light .ai-fab{
+  background: var(--panel) !important;
+  background-image: none !important;
+  color: var(--gold) !important;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 26px rgba(0,0,0,.28) !important;
+}
+body[data-theme] .ai-fab:hover, body.light .ai-fab:hover{ border-color: var(--gold); }
+body .btn.solid{
+  background: var(--gold) !important;
+  background-image: none !important;
+  border-color: var(--gold) !important;
+}
+body .btn.solid:hover{ background: var(--gold-bright) !important; border-color: var(--gold-bright) !important; }
+
+/* ---- 17. white space: fewer rules, more room ------------------------- */
+.panel{ padding: var(--sd-sp-4) var(--sd-sp-4) calc(var(--sd-sp-4) - 2px); }
+.exams{ gap: 2px; padding-top: 2px; }
+.exam{ border-top: 0; padding: 13px 0; }
+.exam + .exam{ border-top: 1px solid var(--sd-hair); }
+.rowitem + .rowitem, .note + .note{ border-top-color: transparent; }
+
+/* ---- 14. hierarchy: the subject leads, the meta follows --------------- */
+.exam .subj{ font-size: 14px; font-weight: 600; letter-spacing: -.005em; }
+.exam .name{ font-size: 12px; color: var(--sd-ink-2); }
+.exam .date{ font-size: 11px; letter-spacing: .04em; color: var(--sd-ink-2); }
+
+/* ---- 13. typography: steady digits, calmer headings ------------------ */
+body{ font-variant-numeric: tabular-nums; }
+h1,h2,h3,.h1,.h2,.page-title{ letter-spacing: -.012em; text-wrap: balance; }
+.stat b, .exam .days b, .bar .val, .countdown, .num{ font-feature-settings: "tnum" 1; }
+
+/* ---- 16. palette: three steps of ink, no fourth grey ----------------- */
+.muted-2, .sub, .meta, .hint{ color: var(--sd-ink-3); }
+.muted, .sub-2{ color: var(--sd-ink-2); }
+
+/* ---- 11. micro-interactions: things answer the thumb ----------------- */
+.btn,.qa,.chip,.day,.exam,.rowitem,.note,.card,.ai-fab,.iconbtn,.nav a{
+  transition: transform .12s var(--sd-ease), background-color .16s var(--sd-ease),
+              border-color .16s var(--sd-ease), color .16s var(--sd-ease);
+}
+.btn:active,.qa:active,.chip:active,.ai-fab:active,.iconbtn:active,.nav a:active{
+  transform: scale(.97);
+}
+.exam:active,.rowitem:active,.note:active,.day:active{ transform: scale(.992); }
+
+/* ---- accessibility: a focus ring that survives the surface change ---- */
+:focus-visible{ outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce){
+  .btn:active,.qa:active,.chip:active,.ai-fab:active,.iconbtn:active,.nav a:active,
+  .exam:active,.rowitem:active,.note:active,.day:active{ transform: none; }
+}
