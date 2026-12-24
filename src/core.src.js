@@ -700,6 +700,20 @@ function initApp(){
 
       var flagCls = PFX + 'flag' + (t.level === 'high' ? ' ' + PFX + 'high' : (t.level === 'medium' ? ' ' + PFX + 'med' : ''));
       row.appendChild(el('span', flagCls, levelLabel(t.level)));
+      /* A task could be added and ticked but never removed: the row had no
+         delete control at all. The classes are the literal ones the global
+         destructive-click gate looks for, so the delete asks first. */
+      var del = el('button', 'iconbtn danger', '✕');
+      del.type = 'button';
+      del.title = 'Delete task';
+      del.setAttribute('aria-label', 'Delete task');
+      del.addEventListener('click', function(){
+        tasks = tasks.filter(function(x){ return x !== t; });
+        saveTasks();
+        renderTasks();
+        toast('Task deleted');
+      });
+      row.appendChild(del);
       list.appendChild(row);
     });
 
