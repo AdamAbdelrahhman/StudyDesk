@@ -3,14 +3,20 @@
    Only the five explicitly named stores get a cloud representation. */
 (function(){
   var SD = window.SD = window.SD || {};
+  /* Every store a student expects to follow them to another device belongs in
+     `cloud`. The 2026-12-24 sync audit found flashcards, exams, notes, mistakes,
+     XP and the page lock were local-only, so the phone and the laptop drifted
+     apart; they now sync like tasks and the calendar. */
   var cloud = {
     tasks:'studydesk.tasks.v1', schedule:'studydesk.schedule.v1',
     curriculum:'studydesk.curriculum.v1', prefs:'studydesk.prefs.v1', catalogue:'studydesk.catalogue.v1',
-    focus:'studydesk.focus.v1'
+    focus:'studydesk.focus.v1', cards:'studydesk.cards.v1', exams:'studydesk.exams.v1',
+    notes:'studydesk.notes.v1', mistakes:'studydesk.mistakes.v1', game:'studydesk.game.v1',
+    lock:'studydesk.sessionlock.v1'
   };
-  var local = Object.values(cloud).concat(['studydesk.cards.v1','studydesk.exams.v1','studydesk.notes.v1',
-    'studydesk.ai.v1','studydesk.ai.cache.v1','studydesk.private-lessons.v1','studydesk.quiz.v1',
-    'studydesk.mistakes.v1','studydesk.game.v1','studydesk.focus.session.v1']);
+  var local = Object.values(cloud).concat(['studydesk.ai.v1','studydesk.ai.cache.v1',
+    'studydesk.private-lessons.v1','studydesk.quiz.v1','studydesk.focus.session.v1',
+    'studydesk.login.seen.v1','studydesk.intel.dismiss.v1']);
   var prefix = 'studydesk-private-account:', guestClock = 'studydesk-private-guest-clock', active = null, seq = 0;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sd-' + Math.random().toString(36).slice(2));
   function parse(raw, fallback){ try { return JSON.parse(raw) ?? fallback; } catch(e){ return fallback; } }
@@ -22,11 +28,19 @@
   function valid(key, raw){
     if(typeof raw!=='string') return false;
     var x = parse(raw, null);
-    if(key===cloud.tasks || key===cloud.schedule || key===cloud.focus) return Array.isArray(x);
+    if(x===null) return false;
+    if(key===cloud.tasks || key===cloud.schedule || key===cloud.focus ||
+       key===cloud.cards || key===cloud.exams || key===cloud.notes) return Array.isArray(x);
     if(key===cloud.curriculum) return jsonObj(x) && Array.isArray(x.subjects);
     if(key===cloud.catalogue) return jsonObj(x) && typeof x.grade==='string' && ['1','2'].includes(x.term);
+    if(key===cloud.mistakes) return jsonObj(x) && (!x.items || jsonObj(x.items));
+    if(key===cloud.game) return jsonObj(x) && (!x.seen || jsonObj(x.seen));
+    if(key===cloud.lock) return jsonObj(x) && (!x.code || typeof x.code==='string') && (x.on===undefined || typeof x.on==='boolean');
+    /* the theme list is checked by shape, not by name: a new theme must never
+       make the whole workspace fail to sync the way the eight-theme build did */
     if(key===cloud.prefs) return jsonObj(x) && ['ar','en'].includes(x.lang) &&
-      ['dark','light','nocturne','paper','signal'].includes(x.theme) && Number.isInteger(x.fs) && x.fs>=0 && x.fs<=4 &&
+      typeof x.theme==='string' && x.theme.length>0 && x.theme.length<=24 &&
+      (x.fs===undefined || (Number.isInteger(x.fs) && x.fs>=0 && x.fs<=4)) &&
       (!x.track || ['arabic','languages'].includes(x.track)) && (!x.medium || ['en','fr'].includes(x.medium));
     return local.includes(key) && x!==null;
   }
@@ -51,6 +65,63 @@
       }
     });
     return data;
+  }
+  /* ---- conflict merge: two devices editing the same store must both keep
+     their work. Lists are unioned by id, maps by key, counters take the max;
+     only stores without per-record identity fall back to newest-wins. ---- */
+  function idOf(x){ return String((x && (x.id || x.key || x.uid || x.slug)) || ''); }
+  function stampOf(x){
+    if(!x || typeof x !== 'object') return '';
+    return String(x.updated || x.updatedAt || x.lastAt || x.created || x.date || x.due || '');
+  }
+  function better(x, y){
+    var sx = stampOf(x), sy = stampOf(y);
+    if(sx !== sy) return sx > sy ? x : y;
+    var jx = JSON.stringify(x) || '', jy = JSON.stringify(y) || '';
+    return jx <= jy ? x : y;
+  }
+  function mergeList(a, b){
+    var out = [], at = {};
+    function add(list){
+      (Array.isArray(list) ? list : []).forEach(function(item){
+        if(item === null || item === undefined) return;
+        var id = idOf(item);
+        if(!id || typeof item !== 'object'){ out.push(item); return; }
+        if(at[id] === undefined){ at[id] = out.length; out.push(item); return; }
+        out[at[id]] = better(out[at[id]], item);
+      });
+    }
+    add(b); add(a);
+    return out;
+  }
+  function mergeMap(a, b){
+    var out = {}, i;
+    b = jsonObj(b) ? b : {};
+    a = jsonObj(a) ? a : {};
+    for(i in b) if(Object.prototype.hasOwnProperty.call(b, i)) out[i] = b[i];
+    for(i in a) if(Object.prototype.hasOwnProperty.call(a, i)) out[i] = Object.prototype.hasOwnProperty.call(out, i) ? better(out[i], a[i]) : a[i];
+    return out;
+  }
+  function mergeCounters(a, b){
+    var out = {}, i;
+    b = jsonObj(b) ? b : {};
+    a = jsonObj(a) ? a : {};
+    for(i in b) out[i] = b[i];
+    for(i in a){
+      if(!Object.prototype.hasOwnProperty.call(out, i)) out[i] = a[i];
+      else if(typeof out[i] === 'number' && typeof a[i] === 'number') out[i] = Math.max(out[i], a[i]);
+      else out[i] = better(out[i], a[i]);
+    }
+    return out;
+  }
+  function mergeGame(a, b){
+    a = jsonObj(a) ? a : {}; b = jsonObj(b) ? b : {};
+    return { v: Math.max(a.v || 1, b.v || 1), seen: mergeCounters(a.seen, b.seen),
+             ledger: mergeMap(a.ledger, b.ledger), done: mergeMap(a.done, b.done), badges: mergeMap(a.badges, b.badges) };
+  }
+  function mergeMistakes(a, b){
+    a = jsonObj(a) ? a : {}; b = jsonObj(b) ? b : {};
+    return { v: Math.max(a.v || 1, b.v || 1), items: mergeMap(a.items, b.items), cleared: Math.max(a.cleared || 0, b.cleared || 0) };
   }
   var api = SD.studyStore = {
     raw:function(k){
@@ -90,6 +161,7 @@
       if(active!==id){ active=id; seq++; }
     },
     generation:function(){ return seq; },
+    hasLocalCopy:function(id){ return !!id && Object.keys(disk(id)).length>0; },
     cloud:function(id){
       var rows=disk(id), stores={};
       Object.keys(cloud).forEach(function(k){ var r=rows[cloud[k]]; if(r && valid(cloud[k],r.raw)) stores[k]=r; });
@@ -101,30 +173,61 @@
       var stores={};
       Object.keys(data.stores).forEach(function(k){
         var r=data.stores[k];
-        if(!Object.prototype.hasOwnProperty.call(cloud,k) || !jsonObj(r) ||
-           !Number.isSafeInteger(r.updatedAt) || r.updatedAt<0 || r.updatedAt>=9999999999999 ||
-           typeof r.writer!=='string' || !r.writer || r.writer.length>80 || !valid(cloud[k],r.raw)) throw Error('sync/schema');
+        /* One malformed store used to throw and stop the whole workspace from
+           syncing. Skip that store, keep the rest moving. */
+        if(!Object.prototype.hasOwnProperty.call(cloud,k) || !jsonObj(r)) return;
+        if(!Number.isSafeInteger(r.updatedAt) || r.updatedAt<0 || r.updatedAt>=9999999999999) return;
+        if(typeof r.writer!=='string' || !r.writer || r.writer.length>80) return;
+        if(!valid(cloud[k],r.raw)) return;
         stores[k]={raw:r.raw,updatedAt:r.updatedAt,writer:r.writer};
       });
       return stores;
     },
     accept:function(id,remote){
-      var rows=disk(id), swaps=[], overwritten=false;
+      var rows=disk(id), swaps=[], changed=false;
       Object.keys(remote).forEach(function(k){
         var key=cloud[k], old=rows[key], incoming=remote[k];
-        if(newer(incoming,old)){
-          if(old && old.raw!==incoming.raw) overwritten=true;
-          swaps.push([key,incoming]);
+        if(!old){ swaps.push([key,incoming]); changed=true; return; }
+        var merged=api.merge(k, old.raw, incoming.raw, newer(old,incoming));
+        if(merged!==old.raw){
+          swaps.push([key,{raw:merged, updatedAt:Math.max(old.updatedAt||0, incoming.updatedAt||0), writer:incoming.writer}]);
+          changed=true;
         }
       });
       if(!swaps.length) return false;
-      if(overwritten) snapshot(id,rows,':before-sync');
-      var changed=swaps.some(function(p){ return !rows[p[0]] || rows[p[0]].raw!==p[1].raw; });
       swaps.forEach(function(p){ rows[p[0]]=p[1]; });
       save(id,rows);
       return changed;
     },
     newer:newer,
+    /* aRaw is this device, bRaw is the cloud copy; localWins only decides the
+       stores that carry no per-record identity */
+    merge:function(key, aRaw, bRaw, localWins){
+      if(bRaw === null || bRaw === undefined) return aRaw;
+      if(aRaw === null || aRaw === undefined) return bRaw;
+      if(aRaw === bRaw) return aRaw;
+      var a = parse(aRaw, null), b = parse(bRaw, null);
+      if(a === null) return bRaw;
+      if(b === null) return aRaw;
+      /* callers pass the short store name ('tasks'); accept the full key too */
+      var full = cloud[key] || key;
+      if(full===cloud.tasks||full===cloud.schedule||full===cloud.cards||full===cloud.exams||full===cloud.notes||full===cloud.focus){
+        return JSON.stringify(mergeList(a, b));
+      }
+      if(full===cloud.curriculum && jsonObj(a) && jsonObj(b)){
+        var cur = Object.assign({}, b); cur.subjects = mergeList(a.subjects, b.subjects); return JSON.stringify(cur);
+      }
+      if(full===cloud.mistakes && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeMistakes(a, b));
+      if(full===cloud.game && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeGame(a, b));
+      return localWins ? aRaw : bRaw;
+    },
+    needsPush:function(id, remote){
+      var local = api.cloud(id);
+      return Object.keys(local).some(function(k){
+        var r = remote ? remote[k] : null;
+        return api.merge(k, local[k].raw, r && r.raw, newer(local[k], r)) !== (r && r.raw);
+      });
+    },
     data:function(){
       var out={}; local.forEach(function(k){ var raw=api.raw(k); if(raw!=null) out[k]=parse(raw,null); }); return out;
     },
@@ -2628,9 +2731,11 @@ initApp();
     if(en.test(t) || ar.test(t)) return true;
     if(/(which|what)\s+(lesson|unit|chapter|page)\b/.test(t)) return true;
     if(/(فين|أي|ايه|إيه)\s+(درس|وحدة|فصل|صفحة)/.test(t)) return true;
-    var ordinal = /^(the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)\b/;
-    var arord = /^(ال)?(أول|اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر)\b/;
-    if((ordinal.test(t) || arord.test(t)) && /(lesson|unit|chapter|درس|وحدة|فصل)/.test(t)) return true;
+    var ordinal = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|next)\s+(lesson|unit|chapter|page|part|section)\b/;
+    var ordinal2 = /\b(lesson|unit|chapter|page|part|section)\s+(one|two|three|four|five|six|seven|eight|nine|ten|\d+|[ivx]+)\b/;
+    var arord = /(ال)?(أول|اول|أولي|اولى|تاني|ثاني|ثانية|ثانية|تالت|ثالث|ثالثة|رابع|رابعة|خامس|خامسة|سادس|سادسة|سابع|سابعة|ثامن|ثامنة|تاسع|تاسعة|عاشر|عاشرة)\s*(درس|وحدة|فصل|صفحة|جزء|مبحث)/;
+    var arord2 = /(درس|وحدة|فصل|صفحة|جزء)\s*(ال)?(أول|اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|\d+|[٠-٩]+)/;
+    if(ordinal.test(t) || ordinal2.test(t) || arord.test(t) || arord2.test(t)) return true;
     if(/^\s*[\d٠-٩]+\s*$/.test(t)) return true;
     return false;
   }

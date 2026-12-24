@@ -37,8 +37,8 @@ function later(ms=650){
   s.timer=setTimeout(()=>flush(s),ms);
 }
 function hasLocalWinner(s, remote){
-  const data=store.cloud(s.uid);
-  return Object.keys(data).some(k=>store.newer(data[k],remote[k]));
+  /* true when this device still holds something the cloud copy does not */
+  return store.needsPush(s.uid, remote);
 }
 function applyRemote(s, data){
   if(!current(s)) return;
@@ -68,13 +68,36 @@ async function flush(s){
       const remote=store.decode(snap.exists()?snap.data():null);
       const local=store.cloud(s.uid);
       let dirty=false;
-      for(const k of Object.keys(local)) if(store.newer(local[k],remote[k])){
-        remote[k]=local[k]; dirty=true;
+      for(const k of Object.keys(local)){
+        const mine=local[k], theirs=remote[k];
+        if(!theirs){ remote[k]=mine; dirty=true; continue; }
+        /* merge, never replace: a task added on the phone and a note written on
+           the laptop both survive the same push */
+        const merged=store.merge(k, mine.raw, theirs.raw, store.newer(mine,theirs));
+        if(merged!==theirs.raw){
+          remote[k]={raw:merged, updatedAt:Math.max(mine.updatedAt||0, theirs.updatedAt||0)+1, writer:mine.writer};
+          dirty=true;
+        }
       }
       if(dirty){
-        const doc={version:1,stores:remote};
-        if(numberOfBytes(JSON.stringify(doc))>850000) throw Error('sync/too-large');
-        tx.set(s.ref,doc);
+        /* Firestore allows 1 MB per document. The workspace now carries the
+           flashcards, exams, notes, mistakes and XP too, so instead of failing
+           the whole push when one store is huge, drop the biggest rebuildable
+           store and keep everything else syncing. */
+        let stores=remote;
+        if(numberOfBytes(JSON.stringify({version:1,stores}))>900000){
+          const droppable=['catalogue','exams','notes','cards','mistakes','game'];
+          stores=Object.assign({},remote);
+          while(droppable.length && numberOfBytes(JSON.stringify({version:1,stores}))>900000){
+            let biggest=null,size=0;
+            droppable.forEach(k=>{ if(stores[k]){ const n=numberOfBytes(stores[k].raw); if(n>size){ size=n; biggest=k; } } });
+            if(!biggest) break;
+            delete stores[biggest];
+            droppable.splice(droppable.indexOf(biggest),1);
+            status('too-large');
+          }
+        }
+        tx.set(s.ref,{version:1,stores:stores});
       }
       return remote;
     });
@@ -112,7 +135,7 @@ function applyUser(user){
   const onboarding=interactive;
   if(uid!==old){
     stop();
-    try { store.activate(uid,onboarding); }
+    try { store.activate(uid, onboarding || (uid && !store.hasLocalCopy(uid))); }
     catch(err){
       // Never fall back to the previous account if the browser is out of space.
       store.activate(uid,false);
@@ -200,9 +223,24 @@ store.changed=()=>{
   status(navigator.onLine?'pending':'offline');
   later();
 };
-window.addEventListener('online',()=>later(0));
+function reattach(){
+  /* A listener that errored (rules, a dropped token) used to stay dead until a
+     full reload, so a second device only saw stale data. Re-attach it. */
+  if(!session) return;
+  const uid=session.uid;
+  stop();
+  startSync(uid);
+}
+window.addEventListener('online',()=>{ if(session && (syncStatus==='error'||syncStatus==='too-large')) reattach(); else later(0); });
 window.addEventListener('offline',()=>{ if(session) status('offline'); });
-window.addEventListener('focus',()=>{ if(session && syncStatus!=='synced') later(100); });
+window.addEventListener('focus',()=>{
+  if(!session) return;
+  if(syncStatus==='error'||syncStatus==='too-large') reattach();
+  else if(syncStatus!=='synced') later(100);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && session && (syncStatus==='error'||syncStatus==='too-large')) reattach();
+});
 
 /* The Firebase SDK is ~184 KB. Loading it before the first paint delayed
    everything else on a slow connection, so it now starts right after the page

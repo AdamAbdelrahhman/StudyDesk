@@ -1421,12 +1421,18 @@
 
   function load(){
     try {
-      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      /* through the workspace store, so the page lock follows the student to
+         their other device instead of living only in this browser */
+      var o = (SD.read ? SD.read(KEY, null) : null);
+      if(!o) o = JSON.parse(localStorage.getItem(KEY) || 'null');
       if(o && /^\d{4}$/.test(String(o.code || ''))){ st.code = String(o.code); st.on = !!o.on; }
     } catch(e){}
   }
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify({ code: st.code, on: st.on })); } catch(e){}
+    try {
+      if(SD.write) SD.write(KEY, { code: st.code, on: st.on });
+      else localStorage.setItem(KEY, JSON.stringify({ code: st.code, on: st.on }));
+    } catch(e){}
   }
   function locked(){ return st.on && /^\d{4}$/.test(st.code); }
 
