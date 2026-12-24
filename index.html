@@ -13031,7 +13031,10 @@ html[dir="rtl"] .topbar-row .top-actions{order:4}
       var t = (n.textContent || '').trim();
       if(t === 'About' || t === 'عن التطبيق') about = n.parentNode;
     });
-    if(about) shell.insertBefore(group, about); else shell.appendChild(group);
+    /* Home page only: on a settings sub-page (sign out, delete account) there
+       is no About group, and this row belongs on the list, not under a form. */
+    if(!about) return;
+    shell.insertBefore(group, about);
 
     function toggle(){
       if(locked()){
