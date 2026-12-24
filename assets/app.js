@@ -3617,6 +3617,15 @@
           }, 1500);
         });
       },
+      /* A device that has already dismissed the first-launch sign-in card, so
+         the notification tap is checked the way a real phone sees it. */
+      guest: function(){
+        try { localStorage.setItem('studydesk.login.seen.v1', '1'); } catch(e){}
+        var btns = Array.prototype.slice.call(document.querySelectorAll('button'));
+        var g = btns.filter(function(b){ return /without an account|\u0645\u0646 \u063a\u064a\u0631 \u062d\u0633\u0627\u0628/i.test(b.textContent); })[0];
+        if(g) g.click();
+        return done('guest-ok');
+      },
       state: function(){
         var all = readAll();
         window.__sdProofResult = JSON.stringify({
