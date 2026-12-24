@@ -1,10 +1,10 @@
 {
-  "build": "20261224-2070",
+  "build": "20261224-2080",
   "files": {
-    "index.html": "e26e538a70e13129f9e0d44f21747f12653050ac6fe01d33c41f0955fb967d13",
-    "sw.js": "f2c683652f50e61611b4785c8b6a2994faf13ecfdbedec0858e0e2c292186258",
-    "build.json": "64b2b7ddc3ce508e24f32c62c1082f12877d84896f3d8a7b875a60dd49ea33ab",
-    "assets/core.js": "f62ef76ec2f15326f7f70b6e7c5d884f82ce11bb6f2562b696ebe577b7c10df6",
+    "index.html": "b6a691c07199a193e9b9aee58fc3f3cec629fd46286ab828bd6f9a2b83a67756",
+    "sw.js": "c5bf9dbb90c521dfbb61478bd46244655afa5ca87f160c9096b5c768b4844f76",
+    "build.json": "69f0a9773b122d57daffcc771fe3122f590dffb8cf15265c6cd4f65e773da876",
+    "assets/core.js": "609dc9dd85dde3b480c7dc120c61e20bd55a8a86530a938abf779e5adbe94d0a",
     "assets/app.js": "2f7b357474e4b5ffd80c6bea0982c6e91dee1ab2272d0940eefb9260a50c145d",
     "assets/data.js": "17097678d71d5db782f173d039be3491d4d1337cfcc03945f2430122ff2f4687",
     "assets/firebase.js": "f4591175d8fad8eb5bd3b3f0ba19042f1e6acac263b205f775a9adf78a3b9e74",
