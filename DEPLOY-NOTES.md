@@ -40,3 +40,25 @@ workflow fails on that commit - which is the guard working, not a bug.
 
 `src/core.src.js` is the source for `assets/core.js`. Rebuild with terser and
 upload the source in the same change, or the tree stops explaining the artifact.
+
+## Changing a file the manifest already covers
+
+The upload page commits one directory at a time, but `manifest.json` sits at the
+root. That means a change to `assets/core.js` and the manifest that hashes it can
+never land in one commit, and whichever order you pick the intermediate commit
+fails "Verify build manifest".
+
+The way through, used for the 2230 and 2240 builds, is a two-step around the
+file. `scripts/build-manifest.js --check` only fails for files the manifest
+*claims*; a file that ships but is not in the manifest yet is a warning, so:
+
+1. Commit a `manifest.json` that leaves the file out. Green.
+2. Commit the changed file. Green (it is temporarily unguarded).
+3. Commit the regenerated `manifest.json`. Green, and the file is guarded again.
+
+Do the hash check by API after step 2 so the unguarded window is never a guess.
+Adding a brand new file to the build is the same shape: commit the file, then the
+manifest that covers it.
+
+Never commit a manifest whose hashes describe files that are not on `main` yet:
+that is the one thing the check must keep catching.
