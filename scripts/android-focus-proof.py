@@ -18,6 +18,7 @@ points the wrapper at http://10.0.2.2:8080/). Steps:
 Usage: android-focus-proof.py <package-name> <output-dir> [focus-minutes] [lesson-minutes]
 """
 
+import json
 import os
 import re
 import subprocess
@@ -308,6 +309,32 @@ def main():
     time.sleep(2)
     shot("4-lesson-notification")
     adb("shell", "cmd", "statusbar", "collapse")
+
+    # ------------------------------------------------- phone health panel
+    log("== the reminders screen reports what the phone allows")
+    adb("logcat", "-c")
+    launch(["--es", "studydesk_proof", "settings:1"])
+    text = wait_log("StudyDeskProof", "RESULT", 150)
+    result = proof_result(text)
+    save("health-panel.txt", result)
+    check("the reminders screen answers", result.startswith("settings:"), result[:300])
+    health = {}
+    if result.startswith("settings:"):
+        try:
+            health = json.loads(result[len("settings:"):])
+        except ValueError as err:
+            log("could not read the panel: %s" % err)
+    labels = health.get("labels") or []
+    details = health.get("details") or []
+    wanted = ("notifications", "exact timing", "battery")
+    check("the three phone checks are on the screen",
+          all(any(w in l.lower() for l in labels) for w in wanted), ", ".join(labels))
+    check("every check has an answer, none stuck on checking",
+          bool(details) and not any("checking" in d.lower() for d in details), ", ".join(details))
+    check("it reports exact alarms as off, the way Android ships them",
+          any("late" in d.lower() or "off" in d.lower() for d in details), ", ".join(details))
+    time.sleep(2)
+    shot("5-reminders-health")
 
     # ---------------------------------------------------------------- summary
     failed = [r for r in results if not r[1]]
