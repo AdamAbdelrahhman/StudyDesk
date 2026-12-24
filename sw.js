@@ -16,7 +16,7 @@
    stale-while-revalidate. The cache name carries the build stamp, so a new
    build starts a new cache and the old one is dropped on activate. */
 
-var SW_VERSION = '20261224-1340';
+var SW_VERSION = '20261224-1350';
 var CACHE = 'studydesk-' + SW_VERSION;
 var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
   './assets/app.css',
@@ -77,14 +77,18 @@ self.addEventListener('fetch', function(event){
        newer build in the background, so the next open is already the new one.
        Asset URLs carry the build stamp, so a shell always matches its assets. */
     event.respondWith((async function(){
+      /* The shell used to come from the cache first, which meant every deploy
+         reached a returning student one open late: they ran the previous
+         build's sync code against fresh data. Now the network wins whenever it
+         answers quickly, and the cache is only the offline fallback. */
       var cached = await caches.match('./index.html');
       var refresh = fetch(req, { cache: 'reload' }).then(function(fresh){
         if(fresh && fresh.ok) caches.open(CACHE).then(function(c){ c.put('./index.html', fresh.clone()); });
         return fresh;
       }).catch(function(){ return null; });
-      if(cached){ event.waitUntil(refresh); return cached; }
-      var fresh = await Promise.race([refresh, timeout(8000)]);
+      var fresh = await Promise.race([refresh, timeout(cached ? 1200 : 8000)]);
       if(fresh) return fresh;
+      if(cached) return cached;
       return new Response('', { status: 504, statusText: 'offline' });
     })());
     return;
