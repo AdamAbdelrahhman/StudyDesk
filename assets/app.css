@@ -2776,3 +2776,13 @@ html[dir="rtl"] .sd-net{letter-spacing:0;text-transform:none;font-size:9.5px}
 @media (max-width:767px){
   .page .sk-band{display:none!important}
 }
+
+/* Phone day cell: one short mark under the date. The count is the whole
+   signal, so it drops the ellipsis, the strike-through and the done tick
+   that the wide chip uses. */
+.cal .d i.les.cnt{
+  display:block;letter-spacing:0;font-size:11px;font-weight:600;line-height:1;
+  text-align:center;text-decoration:none;overflow:visible;
+}
+.cal .d i.les.cnt.done{text-decoration:none;opacity:.6}
+.cal .d i.les.cnt.done::before{content:none}
