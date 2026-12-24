@@ -255,6 +255,14 @@
     },
     /* keep a document inside the 1 MB limit without losing the small stores:
        drop the biggest packed store first, then the rebuildable catalogue */
+    /* what may go on the wire: the five keys the rules accept. The packed
+       stores travel inside prefs.__pack and must never appear at the top
+       level, or the whole write is refused as permission-denied. */
+    wire:function(stores){
+      var out={};
+      Object.keys(cloud).forEach(function(k){ if(stores[k]) out[k]=stores[k]; });
+      return out;
+    },
     fit:function(stores, maxBytes){
       var out=Object.assign({},stores);
       function size(){ var str=JSON.stringify({version:1,stores:out}); try { return new TextEncoder().encode(str).length; } catch(e){ return str.length; } }
