@@ -2333,7 +2333,11 @@
          later cannot leave the end unannounced. The permission prompt comes
          after, never before. */
       scheduleFocusAlarm();
-      askForNotifications();
+      askForNotifications().then(function(display){
+        /* The first session on a fresh install asks for the permission after
+           the alarm is written, so a yes has to arm it again. */
+        if(display === 'granted') ensureFocusAlarm();
+      });
     }
   }
 
