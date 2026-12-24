@@ -1863,12 +1863,30 @@
     onDate(date).forEach(function(s){ n += s.focused || 0; });
     return Math.round(n / 60);
   }
+  /* The daily goal lives in the synced preferences, so it follows the account
+     to every device. It is his number: any value from 5 to 720 minutes. */
   function goalMins(){
-    var g = $('goalTarget');
-    var n = g ? parseInt(String(g.textContent).replace(/[^\d]/g, ''), 10) : 240;
-    if(!n || n < 5 || n > 1440) n = 240;
+    var p = (SD.prefs && SD.prefs.get) ? SD.prefs.get() : null;
+    var n = p && p.goal ? parseInt(p.goal, 10) : 0;
+    if(!n || n < 5 || n > 720){
+      var g = $('goalTarget');
+      n = g ? parseInt(String(g.textContent).replace(/[^\d]/g, ''), 10) : 240;
+      if(!n || n < 5 || n > 720) n = 240;
+    }
     return n;
   }
+  SD.setGoal = function(mins){
+    var n = parseInt(mins, 10);
+    if(!n || isNaN(n)) return false;
+    n = Math.max(5, Math.min(720, Math.round(n)));
+    var p = (SD.prefs && SD.prefs.get) ? SD.prefs.get() : {};
+    p.goal = n;
+    if(SD.prefs && SD.prefs.set) SD.prefs.set(p);
+    paintFocusStats();
+    if(SD.focus && SD.focus.paint) SD.focus.paint();
+    return n;
+  };
+  SD.goalMins = goalMins;
 
   /* Streaks are counted from the focus history, never stored separately.
      A day counts when it holds at least one completed focus session; a session
@@ -1983,6 +2001,9 @@
 
     if($('focusMinToday')) $('focusMinToday').textContent = String(mins);
     if($('focusGoalToday')) $('focusGoalToday').textContent = String(goal);
+    if($('goalTarget')) $('goalTarget').textContent = String(goal);
+    var gi = $('goalInput');
+    if(gi && document.activeElement !== gi) gi.value = String(goal);
     if($('focusSessToday')) $('focusSessToday').textContent = String(list.length);
     if($('focusLongToday')){
       var longest = 0;
@@ -2520,6 +2541,54 @@
   style.textContent = css;
   document.head.appendChild(style);
 
+  /* Second layer: the focus screen's hierarchy, rewritten. It loads after the
+     rules above so it wins without editing them, and it keeps every class the
+     engine already paints. Ring and time dominate, one primary control sits
+     under them, ending the session is a quiet text action, and the minimise
+     control is a round icon button in the corner. */
+  var css2 = ''
+    + '#sdFocus{background:radial-gradient(820px 560px at 50% -14%,color-mix(in srgb,var(--gold) 14%,transparent),transparent 62%),var(--bg);padding:20px}'
+    + '#sdFocus .fm-shell{width:min(520px,100%);gap:clamp(14px,2.4vh,26px)}'
+    + '#sdFocus .fm-top{width:100%;padding:0 2px;justify-content:center}'
+    + '#sdFocus .fm-min{position:fixed;top:max(16px,env(safe-area-inset-top));inset-inline-end:max(16px,env(safe-area-inset-right));z-index:2}'
+    + '#sdFocus .fm-actions{gap:8px}'
+    + '#sdFocus .fm-kicker{letter-spacing:.26em;font-weight:700}'
+    + '#sdFocus .fm-min{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;'
+    + 'padding:0;background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--muted);cursor:pointer;transition:color .15s ease,border-color .15s ease,transform .15s ease}'
+    + '#sdFocus .fm-min:hover{color:var(--text);border-color:var(--gold-dim);transform:translateY(1px)}'
+    + '#sdFocus .fm-min svg{width:16px;height:16px;display:block}'
+    + '#sdFocus .fm-min .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
+    + '#sdFocus .fm-ring{width:min(268px,60vw);background:conic-gradient(var(--gold-bright) calc(var(--p)*1%),color-mix(in srgb,var(--text) 8%,transparent) 0);'
+    + 'box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent) inset,0 0 70px color-mix(in srgb,var(--gold) 10%,transparent)}'
+    + '#sdFocus .fm-ring::after{background:var(--bg)}'
+    + '#sdFocus .fm-clock{font-size:clamp(42px,11vw,58px);color:var(--text)}'
+    + '#sdFocus .fm-mode{margin-top:12px}'
+    + '#sdFocus .fm-task{font-size:15px;line-height:1.5}'
+    + '#sdFocus .fm-actions{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin-top:2px}'
+    + '#sdFocus .fm-actions .btn.solid{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:min(260px,100%);height:52px;min-height:52px;padding:0 34px;border-radius:999px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:650}'
+    + '#sdFocus .fm-actions .btn.quiet{flex:0 0 auto;border:0;background:none;color:var(--muted);min-height:0;padding:6px 12px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}'
+    + '#sdFocus .fm-actions .btn.quiet:hover{color:var(--red);background:none}'
+    + '#sdFocus .fm-foot{font-size:11px;gap:0 16px;line-height:1.9;max-width:100%}'
+    + '#sdFocus .fm-foot span{white-space:nowrap}'
+    + '#sdFocus .fm-pick button{background:color-mix(in srgb,var(--panel) 60%,transparent);cursor:pointer}'
+    + '@media (max-width:520px){'
+    + '  #sdFocus{padding:16px 14px}'
+    + '  #sdFocus .fm-shell{gap:16px}'
+    + '  #sdFocus .fm-ring{width:min(240px,66vw)}'
+    + '  #sdFocus .fm-clock{font-size:clamp(38px,12vw,50px)}'
+    + '  #sdFocus .fm-actions .btn.solid{min-width:min(100%,300px);width:100%;min-height:52px}'
+    + '  #sdFocus .fm-foot{font-size:10.5px;gap:0 12px}'
+    + '}'
+    + '@media (max-height:560px){'
+    + '  #sdFocus .fm-ring{width:min(190px,42vh)}'
+    + '  #sdFocus .fm-shell{gap:10px}'
+    + '  #sdFocus .fm-clock{font-size:clamp(30px,7vh,44px)}'
+    + '}';
+  var style2 = el('style');
+  style2.id = 'sdFocusCss2';
+  style2.textContent = css2;
+  document.head.appendChild(style2);
+
   function buildOverlay(){
     if($('sdFocus')) return $('sdFocus');
     var box = el('div');
@@ -2561,7 +2630,12 @@
 
     var left = leftSec();
     $('fmKicker').textContent = L('FOCUS MODE', 'وضع التركيز');
-    $('fmMin').textContent = L('Minimise', 'تصغير');
+    var minLabel = L('Minimise', 'تصغير');
+    var minBtn = $('fmMin');
+    minBtn.setAttribute('aria-label', minLabel);
+    minBtn.setAttribute('title', minLabel);
+    minBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="sr"></span>';
+    minBtn.lastChild.textContent = minLabel;
     $('fmClock').textContent = mmss(left);
     $('fmRing').style.setProperty('--p', String(Math.round((1 - left / Math.max(1, S.planned)) * 100)));
     $('fmMode').textContent = paused

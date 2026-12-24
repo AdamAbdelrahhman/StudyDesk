@@ -1,0 +1,132 @@
+/* =========================================================================
+   The usability layer: a smaller top bar and the daily actions on top.
+   Nothing here changes a feature; it changes how much of the app is in the
+   way of the three things a student does every day.
+   ========================================================================= */
+
+/* ---- nav: five things, the rest behind More ---- */
+.nav-more-wrap{position:relative;display:inline-flex;align-items:center}
+.nav-more-btn{
+  font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);background:none;border:0;padding:10px 2px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  border-bottom:2px solid transparent;
+}
+.nav-more-btn::after{content:"";width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.7;margin-top:2px}
+.nav-more-btn:hover{color:var(--text)}
+.nav-more-btn.has-active{color:var(--gold-bright);border-bottom-color:var(--gold)}
+.nav-more{
+  position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:95;min-width:190px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;
+}
+.nav-more[hidden]{display:none}
+.nav-more a{
+  display:block;padding:9px 12px;border-radius:8px;font-size:12px;letter-spacing:.04em;
+  text-transform:none;color:var(--muted);border:0;
+}
+.nav-more a:hover{background:rgba(201,169,106,.10);color:var(--text)}
+.nav-more a.active{color:var(--gold-bright);background:rgba(201,169,106,.08)}
+html[dir="rtl"] .nav-more a{text-align:right}
+
+/* ---- the three daily actions ---- */
+.quick-actions{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 22px;
+}
+.qa{
+  display:flex;align-items:center;gap:12px;text-align:start;cursor:pointer;
+  padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font:inherit;min-width:0;
+  transition:border-color .16s ease,transform .16s ease,background .16s ease;
+}
+.qa:hover{border-color:var(--gold-dim);transform:translateY(-1px)}
+.qa:active{transform:translateY(0)}
+.qa.primary{background:linear-gradient(140deg,rgba(201,169,106,.16),rgba(201,169,106,.04));border-color:var(--gold-dim)}
+.qa-ico{
+  flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:15px;background:rgba(201,169,106,.14);color:var(--gold-bright);
+}
+.qa.primary .qa-ico{background:var(--gold);color:#14100A}
+.qa-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.qa-txt b{font-size:13px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa-txt small{font-size:11px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){
+  .quick-actions{grid-template-columns:1fr 1fr;gap:8px}
+  .qa{padding:11px 12px;gap:9px}
+  .qa-ico{flex-basis:28px;width:28px;height:28px;font-size:13px}
+  .qa-txt b{font-size:12px}
+  .qa-txt small{font-size:10.5px}
+  .qa:nth-child(3){grid-column:1 / -1}
+}
+@media (max-width:420px){
+  .qa-txt small{display:none}
+}
+
+/* ---- theme-aware tints for the new controls ---- */
+body[data-theme="aurora"] .qa-ico{background:rgba(111,211,199,.16);color:#A6EEE3}
+body[data-theme="aurora"] .qa.primary{background:linear-gradient(140deg,rgba(111,211,199,.20),rgba(111,211,199,.05));border-color:rgba(111,211,199,.45)}
+body[data-theme="aurora"] .qa.primary .qa-ico{background:#6FD3C7;color:#04231F}
+body[data-theme="aurora"] .nav-more a:hover{background:rgba(111,211,199,.12)}
+body[data-theme="sand"] .qa-ico{background:rgba(107,124,60,.16);color:#4E5F2A}
+body[data-theme="sand"] .qa.primary{background:linear-gradient(140deg,rgba(107,124,60,.20),rgba(107,124,60,.05));border-color:rgba(107,124,60,.45)}
+body[data-theme="sand"] .qa.primary .qa-ico{background:#5E7134;color:#FFFDF4}
+body[data-theme="sand"] .nav-more a:hover{background:rgba(107,124,60,.12)}
+body[data-theme="forest"] .qa-ico{background:rgba(214,177,96,.16);color:#EFD49B}
+body[data-theme="forest"] .qa.primary{background:linear-gradient(140deg,rgba(214,177,96,.20),rgba(214,177,96,.05));border-color:rgba(214,177,96,.45)}
+body[data-theme="forest"] .qa.primary .qa-ico{background:#D6B160;color:#1A1405}
+body[data-theme="forest"] .nav-more a:hover{background:rgba(214,177,96,.12)}
+body[data-theme="bloom"] .qa-ico{background:rgba(162,62,104,.14);color:#8A2F55}
+body[data-theme="bloom"] .qa.primary{background:linear-gradient(140deg,rgba(162,62,104,.16),rgba(162,62,104,.04));border-color:rgba(162,62,104,.40)}
+body[data-theme="bloom"] .qa.primary .qa-ico{background:#A23E68;color:#FFF6F9}
+body[data-theme="bloom"] .nav-more a:hover{background:rgba(162,62,104,.10)}
+body[data-theme="paper"] .qa-ico{background:rgba(193,80,46,.14);color:#A8401F}
+body[data-theme="paper"] .qa.primary{background:linear-gradient(140deg,rgba(193,80,46,.16),rgba(193,80,46,.03));border-color:rgba(193,80,46,.40)}
+body[data-theme="paper"] .qa.primary .qa-ico{background:#C1502E;color:#FFF9F0}
+body[data-theme="signal"] .qa{border-radius:0;border-width:2px}
+body[data-theme="signal"] .qa-ico{border-radius:0;background:#EEF0FF;color:#2B44FF}
+body[data-theme="signal"] .qa.primary{background:#2B44FF;border-color:#2B44FF;color:#FFF}
+body[data-theme="signal"] .qa.primary .qa-ico{background:#FFF;color:#2B44FF}
+body[data-theme="signal"] .qa.primary .qa-txt small{color:rgba(255,255,255,.8)}
+body[data-theme="signal"] .nav-more{border-radius:0;border-width:2px}
+body[data-theme="nocturne"] .qa{border-radius:4px}
+body[data-theme="nocturne"] .nav-more{border-radius:4px}
+body[data-theme="nocturne"] .nav-more a{border-radius:2px}
+
+/* =========================================================================
+   The AI entry point: a round button that sits in the corner by design.
+   It used to be a wide pill with a Latin label, which read as a sticker and
+   was clipped at the window edge on a narrow laptop. A circle with the mark
+   cannot be clipped by width, keeps its accessible name, and stays out of the
+   way of the timer controls (it hides on the focus page).
+   Colour and shape come from the same theme tokens as the rest of the UI, so
+   all eight themes restyle it: the accent tints the fill, the icon takes the
+   accent's bright tone, and the border takes the accent's soft tone.
+   ========================================================================= */
+body .ai-fab.ai-fab{
+  right:auto;left:auto;
+  inset-inline-end:max(18px,env(safe-area-inset-right));
+  bottom:max(18px,env(safe-area-inset-bottom));
+  width:54px;height:54px;padding:0;border-radius:50%;
+  display:grid;place-items:center;gap:0;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+body[data-theme] .ai-fab.ai-fab{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 26%,var(--panel)),var(--panel));
+  color:var(--gold-bright);
+  border:1px solid color-mix(in srgb,var(--gold) 52%,transparent);
+  box-shadow:0 14px 32px color-mix(in srgb,var(--bg) 70%,transparent),inset 0 1px 0 color-mix(in srgb,var(--gold-bright) 26%,transparent);
+}
+body[data-theme] .ai-fab.ai-fab .sp{font-size:21px;line-height:1;color:var(--gold-bright)}
+body[data-theme] .ai-fab.ai-fab:hover{
+  transform:translateY(-1px);
+  border-color:var(--gold);
+  box-shadow:0 18px 38px color-mix(in srgb,var(--bg) 65%,transparent),0 0 0 3px color-mix(in srgb,var(--gold) 14%,transparent);
+}
+body[data-theme] .ai-fab.ai-fab:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* the signal theme is deliberately square-edged everywhere, but a circle here
+   keeps the control from looking like a clipped block at the window corner */
+body[data-theme="signal"] .ai-fab.ai-fab{background:var(--panel);border:2px solid #0B0B0B;color:#2B44FF}
+body[data-theme="signal"] .ai-fab.ai-fab .sp{color:#2B44FF}
+@media (max-width:520px){
+  body .ai-fab.ai-fab{width:50px;height:50px;inset-inline-end:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+}

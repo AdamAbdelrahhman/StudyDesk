@@ -191,7 +191,7 @@ function initApp(){
     if(id === 'focus') renderFocusNext();
     if(id === 'curriculum') renderCurriculum();
     if(id === 'chat'){ paintChat(); var ci = $('chatInput'); if(ci && ci.focus) ci.focus({ preventScroll: true }); }
-    if($('aiFab')) $('aiFab').classList.toggle('hide', id === 'chat');
+    if($('aiFab')) $('aiFab').classList.toggle('hide', id === 'chat' || id === 'focus');
     if(window.SD && window.SD.onShow) window.SD.onShow(id);
   }
 
