@@ -36,6 +36,13 @@ body::before{
     radial-gradient(760px 420px at 6% -10%,rgba(201,169,106,.10),transparent 62%),
     radial-gradient(900px 520px at 100% 0%,rgba(201,169,106,.045),transparent 60%);
 }
+/* On a phone this wash is a fixed ellipse wider than the screen, so its edge
+   reads as a hard diagonal cutting across the page and through the cards.
+   Phones get a plain background; the wash stays on wide screens where the
+   ellipse fits inside the layout. */
+@media (max-width:767px){
+  body::before{display:none}
+}
 h1,h2,h3,h4{margin:0;font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
 p{margin:0}
 button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
