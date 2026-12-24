@@ -2615,6 +2615,75 @@ initApp();
     }
   }
 
+  /* ---- card requests: content only, never the book's table of contents ---- */
+  /* A card about "the second lesson in unit one" is navigation, not knowledge.
+     The prompt asks for content, and every card is checked before it is kept:
+     a card whose question or answer is a lesson, unit, chapter or page number
+     is thrown away and asked for again once. */
+  function looksLikeNavigation(text){
+    var t = String(text || '').toLowerCase();
+    if(!t) return false;
+    var en = /(lesson|unit|chapter|page|book)\s*(number|no\.?|#)?\s*\d+/;
+    var ar = /(الدرس|الوحدة|الفصل|الصفحة|صفحة|كتاب)\s*(رقم)?\s*[0-9٠-٩]/;
+    if(en.test(t) || ar.test(t)) return true;
+    if(/(which|what)\s+(lesson|unit|chapter|page)\b/.test(t)) return true;
+    if(/(فين|أي|ايه|إيه)\s+(درس|وحدة|فصل|صفحة)/.test(t)) return true;
+    var ordinal = /^(the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)\b/;
+    var arord = /^(ال)?(أول|اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر)\b/;
+    if((ordinal.test(t) || arord.test(t)) && /(lesson|unit|chapter|درس|وحدة|فصل)/.test(t)) return true;
+    if(/^\s*[\d٠-٩]+\s*$/.test(t)) return true;
+    return false;
+  }
+  function cardIsContent(c){
+    if(!c || !c.front || !c.back) return false;
+    if(looksLikeNavigation(c.front) || looksLikeNavigation(c.back)) return false;
+    var back = String(c.back).replace(/\s+/g, ' ').trim();
+    if(back.split(' ').length < 3) return false;
+    if(/^(yes|no|true|false|نعم|لا|صح|خطأ)$/i.test(back)) return false;
+    return true;
+  }
+  function cardPrompt(topic, n){
+    return [
+      'You are writing revision flashcards for an Egyptian secondary-school student.',
+      'Topic: ' + topic + '.',
+      'Write ' + n + ' cards that test what the student must KNOW for the exam, using the official book content for this grade, term and subject.',
+      'Each card must test one of: a concept, a definition, a rule, a formula, a cause and effect, a worked step, a date, or a fact that matters for the exam.',
+      'FORBIDDEN - never write a card about the shape of the book:',
+      '- no question or answer about lesson numbers, unit numbers, chapter numbers, page numbers, lesson titles, book titles, or where something sits in the book.',
+      '- never ask "which unit is X in", "what is the second lesson in unit one", "what is on page 42", or anything whose answer is a position.',
+      '- the answer must never be just a number, an ordinal, or a title.',
+      'Write the question in the same language as the topic when it is Arabic, otherwise in English.',
+      'Put the source at the end of the answer as a reference, in this form: (Book: <subject> - <unit or lesson name>, p. <page if known>). If the page is unknown, leave the page out; never invent one.',
+      'Return JSON only, no prose: {"cards":[{"front":"question","back":"answer (Book: ...)"}]}',
+      'If you do not know the content of this topic from the book, return {"cards":[]} instead of writing questions about the book structure.'
+    ].join('\n');
+  }
+  function askCards(topic, n){
+    function once(count){
+      return SD.aiJSON(cardPrompt(topic, count), { subject: topic.split('—')[0].trim(), cardGeneration: true })
+        .then(function(data){
+          var raw = data && Array.isArray(data.cards) ? data.cards : [];
+          var keep = [], drop = 0;
+          raw.forEach(function(c){ if(cardIsContent(c)) keep.push(c); else drop++; });
+          return { keep: keep, drop: drop, raw: raw };
+        });
+    }
+    return once(n).then(function(first){
+      if(first.keep.length >= n || first.raw.length === 0){
+        first.keep.rejected = first.drop;
+        return first.keep;
+      }
+      var need = n - first.keep.length;
+      return once(need + 2).then(function(second){
+        var all = first.keep.concat(second.keep).slice(0, n);
+        all.rejected = first.drop + second.drop;
+        return all;
+      });
+    });
+  }
+  SD.cardIsContent = cardIsContent;
+  SD.askCards = askCards;
+
   /* ---- AI draft from a lesson ---- */
   function aiDraft(){
     if(!SD.aiJSON){ SD.toast(SD.T('The AI helper is not available.')); return; }
@@ -2627,16 +2696,18 @@ initApp();
     var idx = parseInt(topic, 10);
     if(idx && pick[idx - 1]) topic = pick[idx - 1].subject + ' — ' + (pick[idx - 1].title || '');
     SD.toast(SD.T('Asking the AI for cards…'));
-    SD.aiJSON('اعمل 5 كروت مراجعة على: ' + topic + '. رجّع JSON بالشكل {"cards":[{"front":"سؤال","back":"إجابة"}]} ومفيش أي كلام تاني.')
-      .then(function(data){
-        var list = data && Array.isArray(data.cards) ? data.cards : null;
+    askCards(topic, 5).then(function(list){
         if(!list || !list.length) throw new Error(SD.T('The AI did not return cards.'));
+        var rejected = list.rejected || 0;
         list.forEach(function(c){
           if(!c || !c.front) return;
           cards.push({ id: SD.uid(), front: String(c.front), back: String(c.back || ''), subject: topic.split('—')[0].trim(), box: 0, due: today(), created: new Date().toISOString() });
         });
         save(); render(); SD.fillSubjectLists();
-        SD.toast(SD.T('Added {n} cards from the AI').replace('{n}', list.length));
+        var ok = list.length;
+        SD.toast(rejected
+          ? SD.T('Added {n} cards; {r} book-navigation questions were rejected and replaced.').replace('{n}', ok).replace('{r}', rejected)
+          : SD.T('Added {n} cards from the AI').replace('{n}', ok));
       })
       .catch(function(err){
         if(err && err.prose){ SD.toast(err.prose); return; }
