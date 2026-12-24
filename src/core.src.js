@@ -19,7 +19,10 @@
   var packed = {
     focus:'studydesk.focus.v1', cards:'studydesk.cards.v1', exams:'studydesk.exams.v1',
     notes:'studydesk.notes.v1', mistakes:'studydesk.mistakes.v1', game:'studydesk.game.v1',
-    lock:'studydesk.sessionlock.v1'
+    lock:'studydesk.sessionlock.v1',
+    /* private lessons used to stay on the device that made them, so the other
+       device's empty copy looked like the truth. They travel now. */
+    private:'studydesk.private-lessons.v1'
   };
   var local = Object.values(cloud).concat(Object.values(packed)).concat(['studydesk.ai.v1','studydesk.ai.cache.v1',
     'studydesk.private-lessons.v1','studydesk.quiz.v1','studydesk.focus.session.v1',
@@ -44,6 +47,7 @@
     if(key===packed.mistakes) return jsonObj(x) && (!x.items || jsonObj(x.items));
     if(key===packed.game) return jsonObj(x) && (!x.seen || jsonObj(x.seen));
     if(key===packed.lock) return jsonObj(x) && (!x.code || typeof x.code==='string') && (x.on===undefined || typeof x.on==='boolean');
+    if(key===packed.private) return jsonObj(x) && (!x.rules || Array.isArray(x.rules)) && (!x.done || jsonObj(x.done)) && (!x.gone || jsonObj(x.gone));
     /* the theme list is checked by shape, not by name: a new theme must never
        make the whole workspace fail to sync the way the eight-theme build did */
     if(key===cloud.prefs) return jsonObj(x) && ['ar','en'].includes(x.lang) &&
@@ -52,6 +56,24 @@
       (!x.track || ['arabic','languages'].includes(x.track)) && (!x.medium || ['en','fr'].includes(x.medium));
     return local.includes(key) && x!==null;
   }
+  /* An empty store is not a deletion. Absence of records on one side must
+     never overwrite records on the other; a removal has to be an explicit
+     removal on the device that holds them. */
+  function emptyStore(raw){
+    var x = parse(raw, null);
+    if(x === null || x === undefined) return true;
+    if(Array.isArray(x)) return x.length === 0;
+    if(jsonObj(x)){
+      if(Array.isArray(x.rules) && x.rules.length) return false;
+      if(Array.isArray(x.items) && x.items.length) return false;
+      if(Array.isArray(x.subjects) && x.subjects.length) return false;
+      return Object.keys(x).length === 0 ||
+        (Array.isArray(x.rules) && Object.keys(x.done || {}).length === 0);
+    }
+    return false;
+  }
+  function keepsRecords(raw){ return !emptyStore(raw); }
+
   function newer(a,b){
     if(!a) return false;
     if(!b) return true;
@@ -153,6 +175,42 @@
     }
     return out;
   }
+  /* Private lessons: every rule on either device survives, and a tick on
+     either copy stays. Nothing here can delete a rule - only an explicit
+     delete removes one, and that delete happens on the device that owns it
+     before the merge ever runs. */
+  function mergePrivate(a, b){
+    var out = { v: 1, rules: [], done: {} }, at = {};
+    function addRules(list){
+      (Array.isArray(list) ? list : []).forEach(function(r){
+        if(!jsonObj(r)) return;
+        var id = idOf(r) || anonKey(r);
+        if(!id) return;
+        if(at[id] === undefined){ at[id] = out.rules.length; out.rules.push(r); return; }
+        out.rules[at[id]] = better(out.rules[at[id]], r);
+      });
+    }
+    addRules(b.rules); addRules(a.rules);
+    /* A deletion is a record of its own, so it can travel: a rule that was
+       deleted on one device stays deleted even though the other device still
+       has a copy of it. Without this, a union would resurrect every delete. */
+    var gone = {};
+    [jsonObj(b.gone)?b.gone:{}, jsonObj(a.gone)?a.gone:{}].forEach(function(g){
+      Object.keys(g).forEach(function(k){ if(!gone[k] || String(g[k]) > String(gone[k])) gone[k] = g[k]; });
+    });
+    if(Object.keys(gone).length){
+      out.rules = out.rules.filter(function(r){ return !gone[idOf(r) || anonKey(r)]; });
+      out.gone = gone;
+    }
+    var da = jsonObj(a.done) ? a.done : {}, db = jsonObj(b.done) ? b.done : {};
+    Object.keys(db).forEach(function(k){ out.done[k] = db[k]; });
+    Object.keys(da).forEach(function(k){
+      if(!out.done[k]) out.done[k] = da[k];
+      else out.done[k] = String(out.done[k]) > String(da[k]) ? out.done[k] : da[k];
+    });
+    return out;
+  }
+
   function mergeGame(a, b){
     a = jsonObj(a) ? a : {}; b = jsonObj(b) ? b : {};
     return { v: Math.max(a.v || 1, b.v || 1), seen: mergeCounters(a.seen, b.seen),
@@ -190,7 +248,12 @@
         if(replaced) snapshot(id,rows,':before-sync');
         if(Object.keys(guest).length){
           snapshot(id,guest,':imported-guest');
-          Object.keys(guest).forEach(function(k){ if(newer(guest[k],rows[k])) rows[k]=guest[k]; });
+          Object.keys(guest).forEach(function(k){
+            /* never let an empty guest store replace an account store that
+               still holds records */
+            if(rows[k] && keepsRecords(rows[k].raw) && emptyStore(guest[k].raw)) return;
+            if(newer(guest[k],rows[k])) rows[k]=guest[k];
+          });
           save(id,rows);
           // Move once, after the private local account copy and backup are durable.
           Object.keys(guest).forEach(function(k){ if(get(k)===guest[k].raw) localStorage.removeItem(k); });
@@ -338,6 +401,8 @@
       Object.keys(remote).forEach(function(k){
         var key=keyOf(k), old=rows[key], incoming=remote[k];
         if(!old){ swaps.push([key,incoming]); changed=true; return; }
+        /* an empty incoming store must not delete what this device holds */
+        if(keepsRecords(old.raw) && emptyStore(incoming.raw)) return;
         var merged=api.merge(k, old.raw, incoming.raw, newer(old,incoming));
         if(merged!==old.raw){
           swaps.push([key,{raw:merged, updatedAt:Math.max(old.updatedAt||0, incoming.updatedAt||0), writer:incoming.writer}]);
@@ -369,6 +434,7 @@
         var cur = Object.assign({}, b); cur.subjects = mergeList(a.subjects, b.subjects); return JSON.stringify(cur);
       }
       if(full===packed.mistakes && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeMistakes(a, b));
+      if(full===packed.private && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergePrivate(a, b));
       if(full===packed.game && jsonObj(a) && jsonObj(b)) return JSON.stringify(mergeGame(a, b));
       return localWins ? aRaw : bRaw;
     },
@@ -787,7 +853,7 @@ function initApp(){
      the day, the calendar and the lesson reminders as those are drawn. */
   var PRIVATE_STORE = 'studydesk.private-lessons.v1';
   var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  var privateRules = [], privateDone = [], privEditing = null;
+  var privateRules = [], privateDone = [], privateGone = {}, privEditing = null;
 
   /* the language engine loads after this module, so fall back to English */
   function pt(en){ return (window.SD && window.SD.T) ? window.SD.T(en) : en; }
@@ -810,13 +876,16 @@ function initApp(){
       var raw = window.SD.studyStore.raw(PRIVATE_STORE);
       if(!raw) return;
       var data = JSON.parse(raw);
-      if(data && Object.prototype.toString.call(data.rules) === '[object Array]') privateRules = data.rules.filter(validPrivate);
+      if(data && data.gone && typeof data.gone === 'object') privateGone = data.gone;
+      if(data && Object.prototype.toString.call(data.rules) === '[object Array]'){
+        privateRules = data.rules.filter(validPrivate).filter(function(r){ return !privateGone[r.id]; });
+      }
       if(data && data.done && typeof data.done === 'object') privateDone = data.done;
     } catch(e){ /* unreadable: start with none */ }
   }
 
   function savePrivate(){
-    try { window.SD.studyStore.write(PRIVATE_STORE, JSON.stringify({ v:1, rules:privateRules, done:privateDone })); }
+    try { window.SD.studyStore.write(PRIVATE_STORE, JSON.stringify({ v:1, rules:privateRules, done:privateDone, gone:privateGone })); }
     catch(e){ toast('This browser blocked local storage, so private lessons last only until you close the page.'); }
     doc.dispatchEvent(new Event('studydesk-timetable'));
   }
@@ -882,6 +951,9 @@ function initApp(){
   }
 
   function removePrivate(id){
+    /* the tombstone is what makes the deletion travel; the empty list alone
+       would lose to the other device's copy */
+    privateGone[id] = new Date().toISOString();
     privateRules = privateRules.filter(function(r){ return r.id !== id; });
     Object.keys(privateDone).forEach(function(k){ if(k.indexOf(id + '|') === 0) delete privateDone[k]; });
     savePrivate();
