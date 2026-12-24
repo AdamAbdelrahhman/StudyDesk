@@ -94,7 +94,7 @@ public class LessonChannelPlugin extends Plugin {
             context.startActivity(intent);
             call.resolve(new JSObject().put("opened", true));
         } catch (Exception e) {
-            Log.w(TAG, "could not open " + what + ": " + e.getMessage());
+            Log.w(LessonChannels.TAG, "could not open " + what + ": " + e.getMessage());
             call.reject("could-not-open");
         }
     }
