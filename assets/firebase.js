@@ -44,7 +44,9 @@ function applyRemote(s, data){
   if(!current(s)) return;
   if(store.accept(s.uid, data)) SD.refreshWorkspace();
 }
+let lastSyncError = null;
 function failure(s, err){
+  lastSyncError = String((err && (err.code || err.message)) || err || 'unknown');
   if(!current(s)) return;
   const code=err && (err.code || err.message);
   if(['permission-denied','unauthenticated','sync/schema','sync/too-large'].includes(code)){
@@ -77,7 +79,7 @@ async function flush(s){
           const mineClean=store.cleanPrefs(mine.raw), theirsClean=store.cleanPrefs(theirs.raw);
           if(mineClean!==theirsClean || store.packNewer(mine.raw, theirs.pack)){
             const base=mineClean!==theirsClean ? (store.newer(mine,theirs)?mineClean:theirsClean) : theirsClean;
-            const built=store.packFor(s.uid, remote);
+            const built=s.stripPack ? {pack:{},top:0} : store.packFor(s.uid, remote);
             remote[k]={raw:store.attachPackObject(base, built.pack), updatedAt:Math.max(mine.updatedAt||0, theirs.updatedAt||0, built.top||0)+1, writer:mine.writer};
             dirty=true;
           }
@@ -222,7 +224,8 @@ SD.auth = {
   },
   retrySync(){ later(0); },
   async idToken(){ ensureReady(); return (auth && auth.currentUser) ? auth.currentUser.getIdToken() : null; },
-  uid(){ return publicUser ? publicUser.uid : null; }
+  uid(){ return publicUser ? publicUser.uid : null; },
+  lastError(){ return lastSyncError; }
 };
 store.changed=()=>{
   status(navigator.onLine?'pending':'offline');
