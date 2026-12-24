@@ -1621,7 +1621,7 @@
     if(code === st.code){
       succeed(function(){
         if(SD.toast) SD.toast(L('Session started', 'الحصة بدأت'), 'ok');
-        if(done) done();
+        if(done) sdProofDone();
       });
       return;
     }
@@ -3566,10 +3566,16 @@
      alarm. Native only, and each action is one a tap can do anyway: start a
      session, or add a lesson to the timetable. */
   if(NATIVE){
+    /* One place to record a proof result: every action below reports through
+       it, and the native side reads it back out of the page. */
+    function sdProofDone(v){ window.__sdProofResult = String(v); return v; }
     window.SDProof = {
       run: function(mode, minutes){
+        /* The native side only ever calls run(), so the actions that do not
+           start a session are routed here. */
+        if(mode === 'settings') return window.SDProof.settings();
+        if(mode === 'guest') return window.SDProof.guest();
         minutes = Math.max(1, Math.min(240, parseInt(minutes, 10) || 1));
-        function done(v){ window.__sdProofResult = String(v); return v; }
         if(mode === 'lesson'){
           var d = new Date(Date.now() + minutes * 60000);
           var at = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
@@ -3587,17 +3593,17 @@
               throw err;
             });
           }
-          return arm().then(function(){ return done('lesson-added:' + added + ':at:' + at); });
+          return arm().then(function(){ return sdProofDone('lesson-added:' + added + ':at:' + at); });
         }
         start(minutes, 'Proof subject');
-        return Promise.resolve(done('focus-started:' + minutes));
+        return Promise.resolve(sdProofDone('focus-started:' + minutes));
       },
-      focus: function(){ openFromNotification(); return done('focus-open'); },
+      focus: function(){ openFromNotification(); return sdProofDone('focus-open'); },
       /* Opens Settings -> Reminders and reports what the rows say, so the
          emulator can prove the panel tells the truth about the phone. */
       settings: function(){
         var open = document.getElementById('profileBtn');
-        if(!open) return done('error:no-settings-button');
+        if(!open) return sdProofDone('error:no-settings-button');
         open.click();
         return new Promise(function(res){
           setTimeout(function(){
@@ -3606,13 +3612,13 @@
               var l = r.querySelector('.set-label');
               return l && /remind/i.test(l.textContent);
             })[0];
-            if(!remind) return res(done('error:no-reminders-row'));
+            if(!remind) return res(sdProofDone('error:no-reminders-row'));
             remind.click();
             setTimeout(function(){
               var out = { labels: [], details: [] };
               Array.prototype.forEach.call(document.querySelectorAll('.set-label'), function(x){ out.labels.push(x.textContent.trim()); });
               Array.prototype.forEach.call(document.querySelectorAll('.set-detail'), function(x){ out.details.push(x.textContent.trim()); });
-              res(done('settings:' + JSON.stringify(out)));
+              res(sdProofDone('settings:' + JSON.stringify(out)));
             }, 3000);
           }, 1500);
         });
@@ -3624,7 +3630,7 @@
         var btns = Array.prototype.slice.call(document.querySelectorAll('button'));
         var g = btns.filter(function(b){ return /without an account|\u0645\u0646 \u063a\u064a\u0631 \u062d\u0633\u0627\u0628/i.test(b.textContent); })[0];
         if(g) g.click();
-        return done('guest-ok');
+        return sdProofDone('guest-ok');
       },
       state: function(){
         var all = readAll();
