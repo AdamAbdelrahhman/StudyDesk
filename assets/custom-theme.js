@@ -270,11 +270,16 @@
       if (d.notes.indexOf('accent') >= 0) meter.appendChild(el('div','sd-cp-note', t('fixAccent')));
     }
     p.__update = update;
+    p.__lang = document.documentElement.lang || 'en';
     update();
     return p;
   }
 
   function openPicker(){
+    if (panelEl && panelEl.__lang && panelEl.__lang !== (document.documentElement.lang || 'en')){
+      if (panelEl.parentNode) panelEl.parentNode.removeChild(panelEl);
+      panelEl = null;
+    }
     var p = buildPicker();
     var menu = document.getElementById('themeMenu');
     if (menu) menu.hidden = true;
@@ -285,7 +290,13 @@
   /* Add the entry to the theme menu the app builds at runtime. */
   function decorateMenu(){
     var menu = document.getElementById('themeMenu');
-    if (!menu || menu.querySelector('.sd-custom-entry')) return;
+    if (!menu) return;
+    var existing = menu.querySelector('.sd-custom-entry');
+    if (existing){
+      var lab = existing.querySelector('.nm');
+      if (lab && lab.textContent !== t('open')) lab.textContent = t('open');
+      return;
+    }
     var btn = el('button','sd-custom-entry');
     btn.type = 'button';
     btn.setAttribute('role','menuitemradio');
