@@ -82,11 +82,14 @@ def wait_log(tag, needle, seconds):
 
 
 def proof_result(tag_text):
+    """The newest answer in the buffer: an earlier action's result can still be
+    in logcat, and the proof must read the one it just asked for."""
+    found = ""
     for line in tag_text.splitlines():
         m = re.search(r"RESULT (\{.*\}|[a-z][^\n]*)$", line)
         if m:
-            return m.group(1)
-    return ""
+            found = m.group(1)
+    return found
 
 
 def foreground():
@@ -114,6 +117,8 @@ def screen_text():
 
 
 def launch(extra_args=None):
+    # Start every action from an empty log, so its answer is the only one there.
+    adb("logcat", "-c")
     args = ["shell", "am", "start", "-W", "-n", PKG + "/.MainActivity"]
     if extra_args:
         args += extra_args
