@@ -92,3 +92,36 @@ html[data-motion="off"] .page.on .stat,
 html[data-motion="off"] .page.on .kpi,
 html[data-motion="off"] .chat-log .msg,
 html[data-motion="off"] .ai-busy i{ animation:none !important; }
+
+/* =========================================================================
+   Desktop extras: the two effects that read as premium, and the heading
+   sharpen. Every one of them is behind a fine pointer AND a wide viewport,
+   so a phone or a tablet never runs them, and none of them reads layout.
+   ========================================================================= */
+@media (hover:hover) and (pointer:fine) and (min-width:1024px){
+  @keyframes sd-float{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  .page.on .stat,.page.on .kpi,.page.on .mini{ animation:sd-float 7s ease-in-out infinite; }
+  .page.on .stat:nth-child(2n),.page.on .kpi:nth-child(2n){ animation-duration:8.5s; animation-delay:-2s }
+  .page.on .stat:nth-child(3n),.page.on .kpi:nth-child(3n){ animation-duration:9.5s; animation-delay:-4s }
+
+  @keyframes sd-sharpen{ from{opacity:0;filter:blur(7px);transform:translateY(4px)} to{opacity:1;filter:blur(0);transform:none} }
+  .page.on h1,.page.on .page-h h1{ animation:sd-sharpen 320ms var(--sd-ease) both; }
+
+  .page.on .fcard,.page.on .note,.page.on .exam,.page.on .stat,.page.on .kpi{ position:relative; overflow:hidden; }
+  .page.on .fcard::after,.page.on .note::after,.page.on .exam::after{
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.06) 50%,transparent 65%);
+    transform:translateX(-60%);transition:opacity 160ms ease,transform 520ms var(--sd-ease);
+  }
+  .page.on .fcard,.page.on .note,.page.on .exam,.page.on .stat,.page.on .kpi{
+    transition:transform 180ms var(--sd-ease),border-color 160ms ease;
+  }
+  .page.on .fcard:hover,.page.on .note:hover,.page.on .exam:hover,.page.on .stat:hover,.page.on .kpi:hover{ transform:translateY(-2px); }
+  .page.on .fcard:hover::after,.page.on .note:hover::after,.page.on .exam:hover::after{ opacity:1;transform:translateX(60%); }
+}
+@media (prefers-reduced-motion: reduce){
+  .page.on .stat,.page.on .kpi,.page.on .mini,.page.on h1,.page.on .page-h h1,
+  .page.on .fcard::after,.page.on .note::after,.page.on .exam::after{
+    animation:none !important; transition:none !important; transform:none !important; filter:none !important;
+  }
+}
