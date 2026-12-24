@@ -98,10 +98,10 @@ async function flush(s){
            flashcards, exams, notes, mistakes and XP too, so instead of failing
            the whole push when one store is huge, drop the biggest rebuildable
            store and keep everything else syncing. */
-        let stores=remote;
+        let stores=store.wire(remote);
         if(numberOfBytes(JSON.stringify({version:1,stores}))>900000){
           /* one oversized store must not stop the rest of the workspace */
-          stores=store.fit(remote, 900000);
+          stores=store.fit(stores, 900000);
           status('too-large');
         }
         tx.set(s.ref,{version:1,stores:stores});
