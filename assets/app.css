@@ -2768,3 +2768,11 @@ html[dir="rtl"] .sd-net{letter-spacing:0;text-transform:none;font-size:9.5px}
   .q-overlay .q-modal{max-width:640px}
 }
 
+
+/* The page-open reveal must not light up the decorative handoff band:
+   .page.is-in > * animates opacity, which overrode the band's own opacity:0
+   and left a static skewed gold stripe across the page. Mobile drops it. */
+.page.is-in > .sk-band{animation:none!important}
+@media (max-width:767px){
+  .page .sk-band{display:none!important}
+}
