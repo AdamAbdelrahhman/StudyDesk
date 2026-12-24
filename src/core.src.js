@@ -5598,11 +5598,11 @@ initApp();
     doc.addEventListener('click', function(e){
       var t = e.target;
       if(!t || !t.closest) return;
-      var hold = t.closest('button.iconbtn.danger, button.btn.danger, [data-hold]');
+      var hold = t.closest('button.iconbtn.danger, button.btn.danger, #noteDelete, [data-hold]');
       if(hold){
         if(hold.__armed){ hold.__armed = false; if(hold.__reset) hold.__reset(); return; }
         if(hold.__ok) return;
-        var zone = hold.closest('#cardGrid, #examList, #examPast, #noteList, #cardEditor, #examEditor, #noteEditor, #cardReviewPanel');
+        var zone = hold.closest('#cardGrid, #examList, #examPast, #noteList, #cardEditor, #examEditor, #noteEditor, #cardReviewPanel, #tasks, #todayRows, #dayRows');
         if(!zone && !hold.hasAttribute('data-hold')) return;
         e.preventDefault();
         e.stopPropagation();
