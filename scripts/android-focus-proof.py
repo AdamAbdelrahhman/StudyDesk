@@ -146,6 +146,17 @@ def main():
     adb("shell", "am", "force-stop", PKG)
     time.sleep(2)
 
+    # ------------------------------------------------- first-launch card
+    # A fresh install shows the sign-in card until the person chooses to go on
+    # without an account. Do that first, so the notification tap is checked the
+    # way it behaves on a phone that has already been through this once.
+    log("== dismissing the first-launch sign-in card")
+    adb("logcat", "-c")
+    launch(["--es", "studydesk_proof", "guest:1"])
+    text = wait_log("StudyDeskProof", "RESULT", 120)
+    check("the app is past the first-launch sign-in card", "guest-ok" in proof_result(text), proof_result(text))
+    time.sleep(3)
+
     # ---------------------------------------------------------------- focus
     log("== starting a %d minute focus session" % FOCUS_MIN)
     launch(["--es", "studydesk_proof", "focus:%d" % FOCUS_MIN])
