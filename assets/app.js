@@ -3322,8 +3322,8 @@
         return b;
       }
       var rowNotif = statusRow('bell', L2('Notifications', 'الإشعارات'));
-      var rowExact = statusRow('clock', L2('Exact timing', 'التوقيت الدقيق'));
-      var rowBattery = statusRow('battery', L2('Battery', 'البطارية'));
+      var rowExact = statusRow('cal', L2('Exact timing', 'التوقيت الدقيق'));
+      var rowBattery = statusRow('shield', L2('Battery', 'البطارية'));
       function setRow(b, ok, okText, badText, what){
         var d = b.querySelector('.set-detail');
         if(d) d.textContent = ok ? okText : badText;
