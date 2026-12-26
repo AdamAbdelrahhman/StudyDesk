@@ -24,6 +24,7 @@ var SHELL = ['./', './index.html', './manifest.json', './reminder-schedule.js',
   './assets/core.js',
   './assets/data.js',
   './assets/firebase.js',
+  './assets/security.js',
   './assets/themes.css',
   './assets/ui.css',
   './assets/ui.js'];

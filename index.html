@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<!-- Security policy. The three inline boot scripts are allowed by hash; if you edit
+     one, run: node scripts/check-csp.js --print  and paste the new tag here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com 'sha256-fbPokaDle2w97pTgqmG2rp/2a08hsA1feHktjrTwdoU=' 'sha256-WXmmlKAy8Og9EeJk92yMe4xo/ffUnt5pqofGhIlcjRA=' 'sha256-f6US1tfxcwetUO0akK1dqlcR0DMqs7RNLxuDpL7uaTA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://studydesk-ai-zeta.vercel.app https://*.googleapis.com https://*.firebaseio.com https://firebaseinstallations.googleapis.com https://securetoken.googleapis.com https://elearnningcontent.blob.core.windows.net https://cdn.jsdelivr.net https://unpkg.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <title>StudyDesk — Your study overview</title>
 <link rel="icon" href="./favicon-gold.ico" sizes="any">
 <link rel="shortcut icon" href="./favicon-gold.ico">
@@ -21,6 +24,7 @@
 
 
 <script defer src="./reminder-schedule.js"></script>
+<script src="./assets/security.js?v=20261224-2240"></script>
 <link rel="stylesheet" href="./assets/app.css?v=20261224-2240">
 <link rel="stylesheet" href="./assets/themes.css?v=20261224-2240">
 <link rel="stylesheet" href="./assets/ui.css?v=20261224-2240">

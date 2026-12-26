@@ -22,6 +22,7 @@ const FILES = [
   'assets/app.js',
   'assets/data.js',
   'assets/firebase.js',
+  'assets/security.js',
   'assets/app.css',
   'assets/themes.css',
   'assets/ui.css',

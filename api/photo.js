@@ -7,6 +7,8 @@
 // -> { lessons: [ { date, start, end, subject, lesson, weight } ], model, ms }
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
+const gate = require('../lib/security');
+
 const MAX_BYTES = 6 * 1024 * 1024;
 // Only one model actually answers for this project: the others 404 as unavailable to new users.
 const MODEL = 'gemini-3.5-flash-lite';
@@ -17,9 +19,8 @@ const buckets = new Map();
 function send(res, status, payload) {
   res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8').end(JSON.stringify(payload));
 }
-function allowedOrigin(origin) {
-  return !origin || origin === ALLOWED_ORIGIN || origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000';
-}
+// Exact origin only (lib/security.js).
+function allowedOrigin(origin) { return gate.allowedOrigin(origin); }
 function rateLimited(key) {
   const now = Date.now();
   let bucket = buckets.get(key);
@@ -187,6 +188,7 @@ function textOf(json) {
 }
 
 module.exports = async function handler(req, res) {
+  gate.securityHeaders(res);
   const origin = req.headers.origin || '';
   if (!allowedOrigin(origin)) return send(res, 403, { error: 'Origin not allowed.' });
   res.setHeader('Access-Control-Allow-Origin', origin || ALLOWED_ORIGIN);
@@ -199,12 +201,22 @@ module.exports = async function handler(req, res) {
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   if (rateLimited(ip)) return send(res, 429, { error: 'استنى شوية وجرب تاني بعد دقيقة.' });
 
+  /* Identity and quota before the model is touched. */
+  let early;
+  try {
+    early = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+  } catch (e) {
+    return send(res, 400, { error: 'BADBODY' });
+  }
+  const admission = await gate.aiGate(req, early, 'photo');
+  if (!admission.ok) return send(res, admission.status, admission.body);
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return send(res, 503, { error: 'قارئ الصور لسه مش متظبط. جرب تاني بعد شوية.' });
 
   try {
     const t0 = Date.now();
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const body = early;
     let image = String(body.image || '').replace(/^data:[^,]*,/, '');
     const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase();
     if (!image) return send(res, 400, { error: 'مفيش صورة في الطلب.' });
@@ -258,14 +270,20 @@ module.exports = async function handler(req, res) {
         lastText = text; lastModel = MODEL;
       }
     }
+    /* The old answer carried the model's raw output and the attempt trail to
+       the browser. That is server detail, so it is logged here instead: statuses
+       and model names only, never the student's page. */
+    console.warn('[photo] no lessons', JSON.stringify({
+      notice: sawEmptyTimetable ? 'no_lessons' : 'provider_busy',
+      status: lastStatus,
+      attempts: trail.map(t => ({ attempt: t.attempt, api: t.api, status: t.status, text: !!t.text }))
+    }));
     return send(res, 200, {
       lessons: [],
       notice: sawEmptyTimetable ? 'no_lessons' : 'provider_busy',
       retryable: true,
       status: lastStatus,
       model: lastModel || null,
-      debug: lastText ? String(lastText).slice(0, 300) : null,
-      trail: trail.slice(-6),
       ms: Date.now() - t0
     });
   } catch (err) {

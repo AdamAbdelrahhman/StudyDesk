@@ -8,3 +8,15 @@ android/build/
 android/app/build/
 android/local.properties
 android/.idea/
+
+# Secrets never belong in this repo. It is public, and every commit is forever.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*service-account*.json
+*-firebase-adminsdk-*.json
+.vercel

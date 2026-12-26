@@ -299,6 +299,17 @@ function savedSession(){
     }).catch(function(){ return true; });
   } catch(e){ return Promise.resolve(true); }
 }
+/* The AI endpoints count a signed-in student against their account rather than
+   their IP. assets/security.js asks for a token before each call; this is the
+   only place that can mint one. A guest simply gets null and stays a guest. */
+SD.getIdToken = async function(){
+  try{
+    if(!auth || !auth.currentUser) return null;
+    return await auth.currentUser.getIdToken();
+  }catch(e){ return null; }
+};
+window.SD_GET_ID_TOKEN = function(){ return SD.getIdToken(); };
+
 SD.firebaseLoad = loadSdk;
 if(!configured){ dispatch('studydesk-auth'); }
 else afterPaint(async function(){

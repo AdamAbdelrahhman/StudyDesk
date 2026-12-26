@@ -17,6 +17,7 @@
 //
 // Env: FIREBASE_SERVICE_ACCOUNT (service-account JSON), ALLOWED_ORIGIN.
 const crypto = require('crypto');
+const gate = require('../lib/security');
 
 const BUILD = 'account-1';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
@@ -25,22 +26,15 @@ const COL_SUBS = 'sdPushSubs';
 const COL_CODES = 'sdResetCodes';
 
 function send(res, status, payload) {
+  gate.securityHeaders(res);
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(payload));
 }
-function allowedOrigin(origin) {
-  if (!origin) return true;
-  if (origin === ALLOWED_ORIGIN) return true;
-  try {
-    const u = new URL(origin);
-    if (u.hostname === 'adamabdelrahhman.github.io') return true;
-    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true;
-    if (u.hostname.endsWith('.vercel.app')) return true;
-  } catch (e) { return false; }
-  return false;
-}
+// Exact origin only (lib/security.js). The wildcard *.vercel.app branch is gone:
+// anyone can host a page there, and these endpoints act on a user's account.
+function allowedOrigin(origin) { return gate.allowedOrigin(origin); }
 function now() { return Math.floor(Date.now() / 1000); }
 function b64url(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function sha(value) { return crypto.createHash('sha256').update(String(value)).digest('hex'); }

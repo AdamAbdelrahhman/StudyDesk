@@ -8,6 +8,7 @@
 //   data/curriculum-index.json        legacy single-file index, read only when a shard is missing.
 const fs = require('fs');
 const path = require('path');
+const gate = require('../lib/security');
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://adamabdelrahhman.github.io';
 const DATA_DIR = path.join(__dirname, '..', 'data');
@@ -335,9 +336,9 @@ const buckets = new Map();
 function send(res, status, payload) {
   res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8').end(JSON.stringify(payload));
 }
-function allowedOrigin(origin) {
-  return !origin || origin === ALLOWED_ORIGIN || origin === 'http://localhost:3000' || origin === 'http://127.0.0.1:3000';
-}
+// Exact origin only (lib/security.js). The old check also let in localhost dev
+// origins, which is fine, but never a wildcard host.
+function allowedOrigin(origin) { return gate.allowedOrigin(origin); }
 function rateLimited(key) {
   const now = Date.now();
   let bucket = buckets.get(key);
@@ -383,6 +384,7 @@ function systemInstructionFor(options) {
 module.exports.config = { maxDuration: 60 };
 
 module.exports = async function handler(req, res) {
+  gate.securityHeaders(res);
   const origin = req.headers.origin || '';
   if (!allowedOrigin(origin)) return send(res, 403, { error: 'Origin not allowed.' });
   res.setHeader('Access-Control-Allow-Origin', origin || ALLOWED_ORIGIN);
@@ -393,13 +395,24 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' });
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   if (rateLimited(ip)) return send(res, 429, { error: 'استنى شوية وجرب تاني بعد دقيقة.' });
+  /* Who is calling and how much of the quota they may use. Read before the
+     model is touched, so a guest cap or a stale token never costs a call. */
+  let early;
+  try {
+    early = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+  } catch (e) {
+    return send(res, 400, { error: 'BADBODY' });
+  }
+  const admission = await gate.aiGate(req, early, 'chat');
+  if (!admission.ok) return send(res, admission.status, admission.body);
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return send(res, 503, { error: 'المساعد لسه مش متظبط. جرب تاني بعد شوية.' });
 
   let language = 'English';
   try {
     const t0 = Date.now();
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const body = early;
     const message = String(body.message || '').trim();
     language = replyLanguage(message);
     if (!message || message.length > 2000) return send(res, 400, { error: 'الرسالة لازم تكون بين حرف و2000 حرف.' });

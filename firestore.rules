@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// StudyDesk database rules, kept in the repo so they can be reviewed and diffed.
+// Before this file the rules existed only in the Firebase console.
+//
+// Shape of the data:
+//   studydeskUsers/{uid}  the synced workspace (tasks, timetable, curriculum,
+//                         prefs, focus, catalogue) - one document per account,
+//                         read and written by that account and nobody else.
+//   sdPushSubs/*          daily-reminder subscriptions, written by api/push.js
+//   sdResetCodes/*        pending password-reset codes, api/reset.js
+//   sdResetTokens/*       verified reset tokens, api/reset.js
+//   sdResetLimits/*       reset rate-limit counters, api/reset.js
+//   sdAiLimits/*          AI quota counters, lib/security.js
+//
+// The server collections are written with the service account, which bypasses
+// these rules on purpose. No browser has any business reading them, so they are
+// closed to clients entirely.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /studydeskUsers/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /sdPushSubs/{id}    { allow read, write: if false; }
+    match /sdResetCodes/{id}  { allow read, write: if false; }
+    match /sdResetTokens/{id} { allow read, write: if false; }
+    match /sdResetLimits/{id} { allow read, write: if false; }
+    match /sdAiLimits/{id}    { allow read, write: if false; }
+
+    // Anything added later starts closed, not open.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
